@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Daily You — front page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#F4F0E8; --paper2:#EAE4D8; --ink:#16151A; --rule:#16151A; --hair:#CFC7B9; --muted:#5C574F;
+          --body:#2A2723; --spot:#B23A1E; --spotBg:#F6DDD3; --up:#0E6B3A; --upBg:#DDF1E4; --dn:#B4321C; --mint:#9FF0D6; --blue:#3A5BFF; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:#DCD6CB; font-family:Geist,-apple-system,sans-serif; color:var(--ink); padding:36px 28px 90px; }
+  .mono { font-family:'Geist Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums; }
+  .serif { font-family:'Instrument Serif',serif; font-weight:400; }
+  .up { color:var(--up); } .dn { color:var(--dn); }
+  .bar { max-width:1240px; margin:0 auto 18px; display:flex; justify-content:space-between; align-items:center; }
+  .bar h1 { font-size:26px; font-weight:600; letter-spacing:-.02em; }
+  .bar h1 em { font-family:'Instrument Serif',serif; font-weight:400; }
+  .bar p { color:var(--muted); font-size:14px; margin-top:4px; }
+  .btns { display:flex; gap:8px; }
+  .btn { font:600 13px Geist; border:0; border-radius:99px; padding:11px 16px; cursor:pointer; background:var(--ink); color:#fff; }
+  .btn.ghost { background:#fff; color:var(--ink); }
+  .btn small { font-weight:400; opacity:.7; margin-left:6px; }
+
+  .frame { max-width:1240px; margin:0 auto; background:#fff; border-radius:22px; overflow:hidden; box-shadow:0 30px 60px -30px rgba(40,30,10,.35); }
+  .nav { display:flex; align-items:center; gap:18px; padding:13px 26px; border-bottom:1px solid #E7E2DA; font-size:13px; color:var(--muted); background:#F2EFEA; }
+  .nav .logo { color:var(--ink); font-weight:600; font-size:16px; }
+  .nav .pill { background:#E9E5DE; border-radius:99px; padding:4px; display:flex; gap:2px; }
+  .nav .pill span { padding:6px 12px; border-radius:99px; }
+  .nav .pill .on { background:var(--ink); color:#fff; }
+
+  /* paper */
+  .paper { background:var(--paper); color:var(--ink); padding:22px 40px 40px; position:relative; }
+  .paper::before { content:''; position:absolute; inset:0; pointer-events:none; opacity:.5;
+    background-image: radial-gradient(rgba(60,45,20,.06) 1px, transparent 1px); background-size:3px 3px; }
+  .paper > * { position:relative; }
+  .strip { display:flex; justify-content:space-between; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); padding-bottom:8px; border-bottom:1px solid var(--rule); }
+  .strip b { color:var(--ink); font-weight:600; }
+  .mast { text-align:center; padding:14px 0 10px; border-bottom:4px double var(--rule); }
+  .mast h2 { font-family:'Instrument Serif',serif; font-weight:400; font-size:104px; line-height:.86; letter-spacing:-.02em; }
+  .mast h2 em { font-style:italic; }
+  .mast .motto { font-family:'Instrument Serif',serif; font-style:italic; font-size:19px; color:var(--body); margin-top:8px; }
+  .dateline { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:9px 0; border-bottom:1px solid var(--rule); font-size:12px; }
+  .dateline .c { font-family:'Instrument Serif',serif; font-size:17px; }
+  .dateline .r { text-align:right; }
+  .wx { display:inline-flex; align-items:center; gap:8px; }
+  .wx i { font-style:normal; display:inline-grid; place-items:center; width:26px; height:26px; border:1px solid var(--rule); border-radius:50%; font-size:14px; }
+
+  .tape { overflow:hidden; white-space:nowrap; background:#0B0A12; color:#F3F0F8; margin:12px -40px 0; }
+  .tape .run { display:inline-flex; gap:0; animation:tape 46s linear infinite; }
+  .tape:hover .run { animation-play-state:paused; }
+  @keyframes tape { to { transform:translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .tape .run { animation:none; } }
+  .tk { display:inline-flex; gap:8px; align-items:baseline; font-size:13px; padding:10px 18px; border-right:1px solid #2B2933; }
+  .tk b { font-weight:600; letter-spacing:.03em; }
+  .tk .u { color:#7FE3A8; } .tk .d { color:#FF9B85; }
+
+  /* front page grid */
+  .front { display:grid; grid-template-columns:repeat(12,1fr); column-gap:28px; padding-top:22px; }
+  .lead { grid-column:span 8; border-right:1px solid var(--hair); padding-right:28px; }
+  .rail { grid-column:span 4; display:flex; flex-direction:column; gap:18px; }
+  .kicker { display:flex; gap:10px; align-items:center; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; color:var(--spot); }
+  .kicker::before { content:''; width:28px; height:3px; background:var(--spot); }
+  .headline { font-family:'Instrument Serif',serif; font-size:68px; line-height:.95; letter-spacing:-.02em; margin:12px 0 12px; }
+  .headline em { font-style:italic; color:var(--spot); }
+  .byline { display:flex; gap:14px; font-size:12px; color:var(--muted); padding:8px 0; border-top:1px solid var(--hair); border-bottom:1px solid var(--hair); }
+  .byline b { color:var(--ink); font-weight:600; }
+
+  .figure { margin:18px 0 6px; }
+  .figure svg { width:100%; height:auto; display:block; }
+  .caption { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); padding-top:6px; border-top:1px solid var(--hair); line-height:1.4; }
+  .caption em { font-family:'Instrument Serif',serif; font-size:15px; color:var(--ink); }
+
+  .story { columns:2; column-gap:26px; column-rule:1px solid var(--hair); margin-top:16px; font-size:15px; line-height:1.6; color:var(--body); }
+  .story p { margin-bottom:10px; text-align:justify; hyphens:auto; }
+  .story p:first-child::first-letter { font-family:'Instrument Serif',serif; float:left; font-size:74px; line-height:.8; padding:6px 10px 0 0; color:var(--spot); }
+  .story b { color:var(--ink); }
+
+  .box { border-top:3px solid var(--rule); padding-top:10px; }
+  .box h4 { font-size:11px; letter-spacing:.14em; text-transform:uppercase; display:flex; justify-content:space-between; }
+  .box h4 span { color:var(--muted); font-weight:400; letter-spacing:.06em; }
+  .quote .big { font-size:54px; font-weight:600; letter-spacing:-.045em; margin:8px 0 2px; line-height:1; }
+  .quote .big .serif { color:var(--spot); }
+  .quote .row { display:flex; justify-content:space-between; font-size:13px; padding:7px 0; border-bottom:1px dotted var(--hair); }
+  .movers .m { display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center; padding:12px 0; border-bottom:1px dotted var(--hair); }
+  .movers .arrow { font-size:40px; line-height:1; font-family:'Instrument Serif',serif; width:40px; text-align:center; }
+  .movers .m b { display:block; font-size:16px; }
+  .movers .m small { font-size:12px; color:var(--muted); }
+  .movers .pct { font-size:22px; font-weight:600; }
+  .brk .stack { display:flex; height:44px; margin:12px 0 8px; border:1px solid var(--rule); }
+  .brk .stack i { display:block; height:100%; border-right:1px solid var(--rule); }
+  .brk .stack i:last-child { border-right:0; }
+  .h1 { background:repeating-linear-gradient(135deg,var(--ink) 0 1.4px,transparent 1.4px 5px); }
+  .h2 { background:repeating-linear-gradient(45deg,var(--ink) 0 1px,transparent 1px 6px); }
+  .h3 { background:radial-gradient(var(--ink) 1.1px, transparent 1.3px) 0 0/6px 6px; }
+  .h4 { background:var(--spot); }
+  .h5 { background:#fff; }
+  .brk .leg { display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; font-size:12px; }
+  .brk .leg span { display:flex; align-items:center; gap:8px; }
+  .brk .leg i { width:16px; height:12px; border:1px solid var(--rule); display:inline-block; }
+
+  /* below the fold */
+  .fold { display:grid; grid-template-columns:repeat(4,1fr); gap:0; margin-top:26px; border-top:4px double var(--rule); padding-top:16px; }
+  .col { padding:0 20px; border-right:1px solid var(--hair); }
+  .col:first-child { padding-left:0; } .col:last-child { padding-right:0; border-right:0; }
+  .col h5 { font-family:'Instrument Serif',serif; font-weight:400; font-size:30px; line-height:1; padding-bottom:6px; border-bottom:1px solid var(--rule); margin-bottom:6px; display:flex; justify-content:space-between; align-items:baseline; }
+  .col h5 small { font-family:'Geist Mono',monospace; font-size:11px; color:var(--muted); letter-spacing:.08em; }
+  .lst { width:100%; border-collapse:collapse; font-size:13px; }
+  .lst td { padding:7px 0; border-bottom:1px dotted var(--hair); vertical-align:baseline; }
+  .lst td.r { text-align:right; padding-left:8px; }
+  .lst b { font-weight:600; }
+  .lst small { color:var(--muted); font-size:11px; }
+  .loan .big { font-family:'Instrument Serif',serif; font-size:40px; line-height:1; margin:8px 0 4px; }
+  .loan .prog { height:14px; border:1px solid var(--rule); margin:10px 0 6px; position:relative; }
+  .loan .prog i { position:absolute; inset:0 auto 0 0; width:20%; background:repeating-linear-gradient(135deg,var(--ink) 0 1.4px,transparent 1.4px 5px); }
+  .loan p { font-size:13px; line-height:1.5; color:var(--body); }
+  .cover .pol { padding:10px 0; border-bottom:1px dotted var(--hair); font-size:13px; line-height:1.45; }
+  .cover .pol b { display:block; font-size:15px; }
+  .cover .tag { display:inline-block; margin-top:4px; padding:3px 8px; border:1px solid var(--spot); color:var(--spot); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+
+  .classifieds { margin-top:24px; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); padding:12px 0; display:grid; grid-template-columns:150px repeat(3,1fr); gap:18px; align-items:start; }
+  .classifieds h6 { font-family:'Instrument Serif',serif; font-weight:400; font-size:28px; line-height:1; }
+  .classifieds h6 small { display:block; font-family:Geist; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-top:6px; }
+  .ad { border:1px solid var(--rule); padding:12px 14px; font-size:13px; line-height:1.45; background:var(--paper); }
+  .ad b { display:block; font-size:12px; letter-spacing:.12em; text-transform:uppercase; margin-bottom:4px; }
+  .ad em { font-family:'Instrument Serif',serif; font-size:16px; }
+
+  /* phones */
+  .phones { max-width:1240px; margin:36px auto 0; display:flex; gap:36px; justify-content:center; flex-wrap:wrap; }
+  .phone { width:350px; border-radius:46px; background:#111; padding:10px; }
+  .phone .scr { background:var(--paper); border-radius:38px; overflow:hidden; height:720px; position:relative; }
+  .phone .tabbar { position:absolute; left:12px; right:12px; bottom:12px; height:58px; border-radius:22px; background:#0B0A12; display:flex; justify-content:space-around; align-items:center; color:#8d8a99; font-size:11px; }
+  .phone .tabbar .on { color:#fff; }
+  .plabel { text-align:center; margin-top:12px; font-size:14px; color:#4b4842; }
+  .pp { padding:16px 18px 0; }
+  .pp .strip { font-size:11px; letter-spacing:.08em; }
+  .pp .mast { padding:8px 0 6px; }
+  .pp .mast h2 { font-size:52px; }
+  .sections { display:flex; gap:6px; margin:10px 0 0; font-size:12px; }
+  .sections span { padding:6px 10px; border:1px solid var(--rule); border-radius:99px; }
+  .sections .on { background:var(--ink); color:#fff; }
+  .pp .tape { margin:10px -18px 0; }
+  .pp .headline { font-size:38px; margin:12px 0 8px; }
+  .pp .qbig { font-size:34px; font-weight:600; letter-spacing:-.04em; }
+  .pp .qbig .serif { color:var(--spot); }
+  .pp .pageno { position:absolute; bottom:82px; left:0; right:0; text-align:center; font-size:11px; letter-spacing:.14em; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div>
+    <h1>The Daily You, <em>front page</em></h1>
+    <p>Remix 2, made richer. The headline, story, sticker of the day and classifieds come from your real numbers and change each day. Shuffle to see other editions.</p>
+  </div>
+  <div class="btns">
+    <button class="btn ghost" onclick="night()">◐ Night edition</button>
+    <button class="btn" onclick="shuffle()">↻ Next edition<small id="ed">Thu 17 Dec</small></button>
+  </div>
+</div>
+
+<div class="frame">
+  <div class="nav"><span class="logo">Fin<span class="serif" style="font-style:italic">track</span></span><div class="pill"><span>Dashboard</span><span>Transactions</span><span>Budget</span><span>Insights</span><span>Goals</span><span class="on">Wealth</span><span>Copilot</span></div></div>
+  <div class="paper" id="paper">
+    <div class="strip mono"><span>Markets edition · Vol. I · <b id="no">No. 312</b></span><span>Prices as of <b>14:00</b> · next check 18:00</span></div>
+    <div class="mast">
+      <h2>The Daily <em>You</em></h2>
+      <div class="motto">Everything you own, everything you owe, every morning.</div>
+    </div>
+    <div class="dateline mono">
+      <span class="wx"><i>☀</i><span id="wxline">Money weather: <b>bright</b>, investments ▲ 21.4%</span></span>
+      <span class="c" id="dateline">Thursday, 17 December 2026</span>
+      <span class="r">One reader · <b>₹48,62,310</b></span>
+    </div>
+
+    <div class="tape"><div class="run mono">
+      <span class="tk"><b>NVDA</b>$142.10<span class="u">▲ 64.0%</span></span><span class="tk"><b>AAPL</b>$231.40<span class="u">▲ 18.2%</span></span><span class="tk"><b>RELIANCE</b>₹1,412<span class="u">▲ 9.6%</span></span><span class="tk"><b>INFY</b>₹1,688<span class="d">▼ 4.1%</span></span><span class="tk"><b>BTC</b>$96,240<span class="u">▲ 31.5%</span></span><span class="tk"><b>PARAG PARIKH FLEXI</b>84.21<span class="u">▲ 22.3%</span></span><span class="tk"><b>NIFTY 50 INDEX</b>25.90<span class="u">▲ 11.8%</span></span><span class="tk"><b>GOLD</b>₹2.4L<span class="u">▲ 6.0%</span></span><span class="tk"><b>CAR LOAN</b>₹6.4L left<span class="d">9.1%</span></span>
+      <span class="tk"><b>NVDA</b>$142.10<span class="u">▲ 64.0%</span></span><span class="tk"><b>AAPL</b>$231.40<span class="u">▲ 18.2%</span></span><span class="tk"><b>RELIANCE</b>₹1,412<span class="u">▲ 9.6%</span></span><span class="tk"><b>INFY</b>₹1,688<span class="d">▼ 4.1%</span></span><span class="tk"><b>BTC</b>$96,240<span class="u">▲ 31.5%</span></span><span class="tk"><b>PARAG PARIKH FLEXI</b>84.21<span class="u">▲ 22.3%</span></span><span class="tk"><b>NIFTY 50 INDEX</b>25.90<span class="u">▲ 11.8%</span></span><span class="tk"><b>GOLD</b>₹2.4L<span class="u">▲ 6.0%</span></span><span class="tk"><b>CAR LOAN</b>₹6.4L left<span class="d">9.1%</span></span>
+    </div></div>
+
+    <div class="front">
+      <article class="lead">
+        <div class="kicker" id="kicker">Lead story · Stocks</div>
+        <h3 class="headline" id="headline">Nvidia carries your portfolio <em>to a 21% gain</em></h3>
+        <div class="byline mono"><span>By <b>your portfolio desk</b></span><span>2 min read</span><span>Filed 14:00</span></div>
+
+        <figure class="figure">
+          <svg viewBox="0 0 760 280" role="img" aria-label="Net worth over the last 12 months, rising from ₹31 lakh to ₹48.6 lakh">
+            <defs>
+              <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#16151A" stroke-width="1"/></pattern>
+              <pattern id="hatch2" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#B23A1E" stroke-width="1.2"/></pattern>
+            </defs>
+            <g font-family="Geist Mono, monospace" font-size="11" fill="#5C574F">
+              <line x1="40" y1="230" x2="740" y2="230" stroke="#16151A"/>
+              <line x1="40" y1="160" x2="740" y2="160" stroke="#CFC7B9" stroke-dasharray="2 4"/>
+              <line x1="40" y1="90" x2="740" y2="90" stroke="#CFC7B9" stroke-dasharray="2 4"/>
+              <text x="0" y="234">₹30L</text><text x="0" y="164">₹40L</text><text x="0" y="94">₹50L</text>
+              <text x="40" y="250">Jan</text><text x="160" y="250">Mar</text><text x="280" y="250">May</text><text x="400" y="250">Jul</text><text x="520" y="250">Sep</text><text x="640" y="250">Nov</text><text x="710" y="250">Now</text>
+            </g>
+            <path d="M40 222 C90 214 120 205 160 200 S230 184 270 180 S330 186 360 172 S440 150 470 146 S540 140 570 126 S650 112 680 104 S720 99 735 98 L735 230 L40 230 Z" fill="url(#hatch)" opacity=".55"/>
+            <path d="M40 222 C90 214 120 205 160 200 S230 184 270 180 S330 186 360 172 S440 150 470 146 S540 140 570 126 S650 112 680 104 S720 99 735 98" fill="none" stroke="#16151A" stroke-width="2.4"/>
+            <rect x="330" y="166" width="70" height="64" fill="url(#hatch2)" opacity=".7"/>
+            <g font-family="Instrument Serif, serif" font-style="italic" font-size="17" fill="#16151A">
+              <line x1="160" y1="200" x2="160" y2="120" stroke="#16151A"/><circle cx="160" cy="200" r="4" fill="#F4F0E8" stroke="#16151A" stroke-width="1.6"/>
+              <text x="166" y="118">Bought Nvidia, 60 shares</text>
+              <line x1="365" y1="172" x2="365" y2="60" stroke="#B23A1E"/><circle cx="365" cy="172" r="4" fill="#F4F0E8" stroke="#B23A1E" stroke-width="1.6"/>
+              <text x="371" y="58" fill="#B23A1E">Car loan taken, ₹8L</text>
+              <line x1="570" y1="126" x2="570" y2="40" stroke="#16151A"/><circle cx="570" cy="126" r="4" fill="#F4F0E8" stroke="#16151A" stroke-width="1.6"/>
+              <text x="576" y="38">Added gold</text>
+            </g>
+            <circle cx="735" cy="98" r="7" fill="#B23A1E"/><circle cx="735" cy="98" r="13" fill="none" stroke="#B23A1E" stroke-width="1.2"/>
+            <text x="726" y="76" text-anchor="end" font-family="Geist Mono, monospace" font-size="12" font-weight="600" fill="#16151A">You are here · ₹48.6L</text>
+          </svg>
+          <figcaption class="caption"><em>Twelve months of you.</em><span class="mono">Net worth, monthly. Shaded red: the month the car loan began.</span></figcaption>
+        </figure>
+
+        <div class="story" id="story">
+          <p>Your <b>60 Nvidia shares</b> have climbed 64% since you bought them and now make up 15% of everything you own. Together with Bitcoin, up 31%, they did most of this year's lifting.</p>
+          <p>Not everything rose. <b>Infosys</b> is the one holding in the red, down 4%, a small dent at ₹2 lakh. Your funds kept walking uphill: Parag Parikh Flexi Cap is up 22% and the Nifty 50 index 12%.</p>
+          <p>Meanwhile ₹9 lakh sits in savings and a fixed deposit, enough for about nine months of spending, and the car loan is one-fifth gone.</p>
+        </div>
+      </article>
+
+      <aside class="rail">
+        <div class="box quote">
+          <h4>Your net worth <span class="mono">as of 14:00</span></h4>
+          <div class="big mono"><span class="serif">₹</span>48,62,310</div>
+          <div class="mono up" style="font-size:14px">▲ ₹6,84,200 on investments (+21.4%)</div>
+          <div class="mono" style="margin-top:10px">
+            <div class="row"><span>You own</span><b>₹55,02,310</b></div>
+            <div class="row"><span>You owe</span><b class="dn">₹6,40,000</b></div>
+            <div class="row"><span>Insured for</span><b>₹1.5 Cr</b></div>
+          </div>
+        </div>
+        <div class="box movers">
+          <h4>Movers <span class="mono">since you bought</span></h4>
+          <div class="m"><span class="arrow up">↑</span><span><b>Nvidia</b><small class="mono">NVDA · US · $142.10</small></span><span class="pct mono up">+64.0%</span></div>
+          <div class="m"><span class="arrow up">↑</span><span><b>Bitcoin</b><small class="mono">BTC · crypto · $96,240</small></span><span class="pct mono up">+31.5%</span></div>
+          <div class="m"><span class="arrow dn">↓</span><span><b>Infosys</b><small class="mono">INFY · NSE · ₹1,688</small></span><span class="pct mono dn">−4.1%</span></div>
+        </div>
+        <div class="box brk">
+          <h4>The breakdown <span class="mono">of ₹55L owned</span></h4>
+          <div class="stack" aria-hidden="true"><i class="h1" style="width:39%"></i><i class="h2" style="width:27%"></i><i class="h3" style="width:17%"></i><i class="h5" style="width:11%"></i><i class="h4" style="width:6%"></i></div>
+          <div class="leg mono"><span><i class="h1"></i>Stocks 39%</span><span><i class="h2"></i>Funds 27%</span><span><i class="h3"></i>Cash &amp; FD 17%</span><span><i class="h5"></i>Crypto 11%</span><span><i class="h4"></i>Gold 6%</span></div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="fold">
+      <div class="col">
+        <h5>Stocks <small>B1</small></h5>
+        <table class="lst mono">
+          <tr><td><b>NVDA</b><br><small>Nvidia · US</small></td><td class="r">$142.10</td><td class="r up">+64.0</td><td class="r">7.1L</td></tr>
+          <tr><td><b>AAPL</b><br><small>Apple · US</small></td><td class="r">$231.40</td><td class="r up">+18.2</td><td class="r">3.9L</td></tr>
+          <tr><td><b>RELIANCE</b><br><small>NSE</small></td><td class="r">₹1,412</td><td class="r up">+9.6</td><td class="r">2.8L</td></tr>
+          <tr><td><b>INFY</b><br><small>Infosys · NSE</small></td><td class="r">₹1,688</td><td class="r dn">−4.1</td><td class="r">2.0L</td></tr>
+          <tr><td><b>BTC</b><br><small>Bitcoin</small></td><td class="r">$96,240</td><td class="r up">+31.5</td><td class="r">4.8L</td></tr>
+        </table>
+      </div>
+      <div class="col">
+        <h5>Funds <small>B2</small></h5>
+        <table class="lst mono">
+          <tr><td><b>Parag Parikh Flexi</b><br><small>SIP ₹15,000 on the 5th</small></td><td class="r up">+22.3</td><td class="r">4.4L</td></tr>
+          <tr><td><b>Nifty 50 Index</b><br><small>lump sum</small></td><td class="r up">+11.8</td><td class="r">3.1L</td></tr>
+          <tr><td><b>S&amp;P 500 FoF</b><br><small>lump sum</small></td><td class="r up">+15.2</td><td class="r">1.6L</td></tr>
+        </table>
+        <h5 style="margin-top:14px">At home <small>B3</small></h5>
+        <table class="lst mono">
+          <tr><td>Savings account</td><td class="r">6.0L</td></tr><tr><td>Fixed deposit</td><td class="r">3.0L</td></tr><tr><td>Gold</td><td class="r up">2.4L</td></tr>
+        </table>
+      </div>
+      <div class="col loan">
+        <h5>Debt desk <small>C1</small></h5>
+        <div class="mono" style="font-size:12px;color:var(--muted)">Car loan · 9.1% a year</div>
+        <div class="big">₹6,40,000 to go</div>
+        <div class="prog" role="img" aria-label="20% paid"><i></i></div>
+        <div class="mono" style="display:flex;justify-content:space-between;font-size:12px"><span>20% paid</span><span>Next EMI 5 Jan</span></div>
+        <p style="margin-top:10px">At this pace it is <b>cleared in April 2030</b>. One extra EMI a year brings that to <b>September 2029</b>.</p>
+      </div>
+      <div class="col cover">
+        <h5>Cover <small>D1</small></h5>
+        <div class="pol"><b>Term life · ₹1 Cr</b>Premium ₹14,200 a year<br><span class="tag">Renews 12 Feb</span></div>
+        <div class="pol"><b>Health · ₹10L</b>Family floater, premium ₹21,800<br><span style="color:var(--up)" class="mono">Paid · next Oct 2027</span></div>
+        <div class="pol" style="border:0"><b>Cover check</b>Your family would need about ₹1.6 Cr. You have ₹1 Cr, <b class="dn">₹60L short</b>.</div>
+      </div>
+    </section>
+
+    <section class="classifieds">
+      <h6>Classifieds<small>from your own numbers</small></h6>
+      <div class="ad" id="ad1"><b>For hire</b><em>Idle cash, ₹6 lakh.</em> Sitting in savings at 3%. Would happily work harder. Apply within.</div>
+      <div class="ad" id="ad2"><b>Wanted</b><em>₹60 lakh of life cover.</em> Your family's plan is short. Short reads welcome.</div>
+      <div class="ad" id="ad3"><b>Lost &amp; found</b><em>4% of Infosys.</em> Last seen in July. If found, please return to portfolio.</div>
+    </section>
+  </div>
+</div>
+
+<!-- phones -->
+<div class="phones">
+  <div><div class="phone"><div class="scr"><div class="pp">
+    <div class="strip mono"><span>No. 312</span><span>Prices 14:00</span></div>
+    <div class="mast"><h2>The Daily <em>You</em></h2></div>
+    <div class="sections"><span class="on">A · Front</span><span>B · Markets</span><span>C · Debt</span><span>D · Cover</span></div>
+    <div class="tape"><div class="run mono"><span class="tk"><b>NVDA</b><span class="u">▲64%</span></span><span class="tk"><b>BTC</b><span class="u">▲31%</span></span><span class="tk"><b>INFY</b><span class="d">▼4%</span></span><span class="tk"><b>GOLD</b><span class="u">▲6%</span></span><span class="tk"><b>NVDA</b><span class="u">▲64%</span></span><span class="tk"><b>BTC</b><span class="u">▲31%</span></span><span class="tk"><b>INFY</b><span class="d">▼4%</span></span><span class="tk"><b>GOLD</b><span class="u">▲6%</span></span></div></div>
+    <div class="kicker" style="margin-top:14px" id="pkicker">Lead story · Stocks</div>
+    <h3 class="headline" id="pheadline">Nvidia carries your portfolio <em>to a 21% gain</em></h3>
+    <svg viewBox="0 0 320 110" width="100%" aria-hidden="true"><path d="M0 100 C40 92 70 86 100 80 S150 70 170 64 S230 50 260 40 S300 30 320 28 L320 108 L0 108Z" fill="url(#hatch)" opacity=".5"/><path d="M0 100 C40 92 70 86 100 80 S150 70 170 64 S230 50 260 40 S300 30 320 28" fill="none" stroke="#16151A" stroke-width="2"/><circle cx="314" cy="29" r="5" fill="#B23A1E"/></svg>
+    <div class="qbig mono"><span class="serif">₹</span>48,62,310</div>
+    <div class="mono up" style="font-size:12px">▲ ₹6.8L on investments · owe ₹6.4L</div>
+  </div><div class="pageno mono">A1 · swipe for markets →</div>
+  <div class="tabbar"><span>Home</span><span>Activity</span><span>Budget</span><span class="on">Wealth</span><span>More</span></div></div></div><p class="plabel"><b>Front page</b> on a phone</p></div>
+
+  <div><div class="phone"><div class="scr"><div class="pp">
+    <div class="strip mono"><span>No. 312</span><span>Prices 14:00</span></div>
+    <div class="sections" style="margin-top:4px"><span>A · Front</span><span class="on">B · Markets</span><span>C · Debt</span><span>D · Cover</span></div>
+    <h5 class="serif" style="font-size:34px;margin:16px 0 4px;border-bottom:1px solid var(--rule);padding-bottom:4px">Markets</h5>
+    <table class="lst mono">
+      <tr><td><b>NVDA</b><br><small>Nvidia · US</small></td><td class="r up">+64.0</td><td class="r">7.1L</td></tr>
+      <tr><td><b>BTC</b><br><small>Bitcoin</small></td><td class="r up">+31.5</td><td class="r">4.8L</td></tr>
+      <tr><td><b>PPFAS</b><br><small>Flexi Cap · SIP</small></td><td class="r up">+22.3</td><td class="r">4.4L</td></tr>
+      <tr><td><b>AAPL</b><br><small>Apple · US</small></td><td class="r up">+18.2</td><td class="r">3.9L</td></tr>
+      <tr><td><b>INFY</b><br><small>Infosys · NSE</small></td><td class="r dn">−4.1</td><td class="r">2.0L</td></tr>
+    </table>
+    <div class="ad" style="margin-top:14px"><b>For hire</b><em>Idle cash, ₹6 lakh.</em> Would happily work harder.</div>
+  </div><div class="pageno mono">B1 · ← front · debt →</div>
+  <div class="tabbar"><span>Home</span><span>Activity</span><span>Budget</span><span class="on">Wealth</span><span>More</span></div></div></div><p class="plabel"><b>Markets section</b> on a phone</p></div>
+</div>
+
+<script>
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  const ED = [
+    { k:'Lead story · Stocks', h:'Nvidia carries your portfolio <em>to a 21% gain</em>', wx:['☀','bright'] },
+    { k:'Lead story · Cash', h:'A ₹9 lakh cushion <em>sits quietly in the bank</em>', wx:['◐','calm'] },
+    { k:'Lead story · Debt', h:'The car loan is <em>one-fifth gone</em>', wx:['☀','clearing'] },
+    { k:'Lead story · Cover', h:'Your family plan is <em>₹60 lakh short</em>', wx:['☂','unsettled'] },
+    { k:'Lead story · Crypto', h:'Bitcoin swings, <em>and you are 31% ahead</em>', wx:['≋','gusty'] },
+  ];
+  const ADS = [
+    ['For hire','Idle cash, ₹6 lakh.','Sitting in savings at 3%. Would happily work harder. Apply within.'],
+    ['Wanted','₹60 lakh of life cover.','Your family\'s plan is short. Short reads welcome.'],
+    ['Lost &amp; found','4% of Infosys.','Last seen in July. If found, please return to portfolio.'],
+    ['Notice','Gold, ₹2.4 lakh.','Has done nothing all year and is up 6%. Admired by all.'],
+    ['Free to a good home','One extra EMI a year.','Takes 7 months off your car loan. Collect from salary day.'],
+    ['Seen around town','Your SIP, every 5th.','Twelve months without a miss. Very reliable.'],
+  ];
+  let day = 0; const base = new Date(2026, 11, 17);
+  function apply(){
+    const r = mulberry32(20261217 + day * 7919);
+    const e = ED[Math.floor(r() * ED.length)];
+    for (const id of ['kicker','pkicker']) document.getElementById(id).textContent = e.k;
+    for (const id of ['headline','pheadline']) document.getElementById(id).innerHTML = e.h;
+    document.querySelector('.wx i').textContent = e.wx[0];
+    document.getElementById('wxline').innerHTML = `Money weather: <b>${e.wx[1]}</b>, investments ▲ 21.4%`;
+    const pool = ADS.slice(); const pick = [];
+    while (pick.length < 3) pick.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+    pick.forEach((a, i) => { document.getElementById('ad' + (i + 1)).innerHTML = `<b>${a[0]}</b><em>${a[1]}</em> ${a[2]}`; });
+    const d = new Date(base); d.setDate(base.getDate() + day);
+    document.getElementById('dateline').textContent = d.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    document.getElementById('ed').textContent = d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' });
+    document.getElementById('no').textContent = 'No. ' + (312 + day);
+  }
+  function shuffle(){ day++; apply(); }
+  let dark = false;
+  function night(){
+    dark = !dark; const s = document.getElementById('paper').style;
+    const set = (k, v) => s.setProperty(k, v);
+    if (dark) { set('--paper','#15141A'); set('--ink','#EDE8DE'); set('--rule','#EDE8DE'); set('--hair','#34313B'); set('--muted','#A8A29A'); set('--spot','#FF8A66'); set('--body','#D9D3C8'); set('--up','#7FE3A8'); set('--dn','#FF9B85'); }
+    else { ['--paper','--ink','--rule','--hair','--muted','--spot','--up','--dn','--body'].forEach((k) => s.removeProperty(k)); }
+    document.querySelectorAll('#paper svg [data-ink-stroke]').forEach((el) => el.setAttribute('stroke', dark ? '#EDE8DE' : '#16151A'));
+    document.querySelectorAll('#paper svg [data-ink-fill]').forEach((el) => el.setAttribute('fill', dark ? '#EDE8DE' : '#16151A'));
+    document.querySelectorAll('#paper svg [data-muted-fill]').forEach((el) => el.setAttribute('fill', dark ? '#A8A29A' : '#5C574F'));
+    document.querySelectorAll('#paper svg [data-spot]').forEach((el) => el.setAttribute(el.getAttribute('data-spot'), dark ? '#FF8A66' : '#B23A1E'));
+    document.querySelectorAll('#paper svg [data-paper-fill]').forEach((el) => el.setAttribute('fill', dark ? '#15141A' : '#F4F0E8'));
+  }
+  document.querySelectorAll('svg [stroke="#16151A"]').forEach((el) => el.setAttribute('data-ink-stroke', ''));
+  document.querySelectorAll('svg [fill="#16151A"]').forEach((el) => el.setAttribute('data-ink-fill', ''));
+  document.querySelectorAll('svg [fill="#5C574F"]').forEach((el) => el.setAttribute('data-muted-fill', ''));
+  document.querySelectorAll('svg [fill="#B23A1E"]').forEach((el) => el.setAttribute('data-spot', 'fill'));
+  document.querySelectorAll('svg [stroke="#B23A1E"]').forEach((el) => el.setAttribute('data-spot', 'stroke'));
+  document.querySelectorAll('svg [fill="#F4F0E8"]').forEach((el) => el.setAttribute('data-paper-fill', ''));
+  apply();
+</script>
+</body>
+</html>
