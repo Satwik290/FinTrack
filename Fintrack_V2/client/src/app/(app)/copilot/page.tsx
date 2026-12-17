@@ -12,8 +12,8 @@ import { useSpeechController, type CopilotState } from "./useSpeechController";
 /* ═══════════════════════════════════════════════════════════════════
  *  TOKEN CONSTANTS — all colours use CSS vars for theme support
  * ═══════════════════════════════════════════════════════════════════ */
-const ACCENT  = '#6366f1';
-const ACCENT2 = '#8b5cf6';
+const ACCENT  = '#3A5BFF';
+const ACCENT2 = '#5B7BFF';
 const GAIN    = '#10b981';
 const WARN    = '#f59e0b';
 const LOSS    = '#ef4444';

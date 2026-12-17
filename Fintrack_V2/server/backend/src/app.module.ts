@@ -15,6 +15,7 @@ import { SharedModule } from './modules/shared/shared.module';
 import { InsuranceModule } from './modules/insurance/insurance.module';
 import { CopilotModule } from './modules/copilot/copilot.module';
 import { GoalsModule } from './modules/goals/goal.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { GoalsModule } from './modules/goals/goal.module';
     InsuranceModule,
     CopilotModule,
     GoalsModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],

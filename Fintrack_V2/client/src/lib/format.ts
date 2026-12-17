@@ -1,0 +1,36 @@
+export interface MoneyOpts {
+  currency?: string;
+  locale?: string;
+  compact?: boolean;
+  masked?: boolean;
+}
+
+// The one place the default currency lives; make it a user setting later.
+const DEFAULT_CURRENCY = 'INR';
+const DEFAULT_LOCALE = 'en-IN';
+
+export function formatMoney(amount: number, opts: MoneyOpts = {}): string {
+  if (opts.masked) return '••••';
+  return new Intl.NumberFormat(opts.locale ?? DEFAULT_LOCALE, {
+    style: 'currency',
+    currency: opts.currency ?? DEFAULT_CURRENCY,
+    ...(opts.compact
+      ? { notation: 'compact', maximumFractionDigits: 1 }
+      : { maximumFractionDigits: 0 }),
+  }).format(amount);
+}
+
+export function formatPct(pct: number, signed = false): string {
+  return `${signed && pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+}
+
+/** The currency's own symbol, so components never hard-code one. */
+export function currencySymbol(opts: Pick<MoneyOpts, 'currency' | 'locale'> = {}): string {
+  return new Intl.NumberFormat(opts.locale ?? DEFAULT_LOCALE, { style: 'currency', currency: opts.currency ?? DEFAULT_CURRENCY })
+    .formatToParts(0).find((p) => p.type === 'currency')?.value ?? '';
+}
+
+/** True when the full figure is too wide for a phone hero (over 11 characters), in any currency. */
+export function needsCompact(amount: number, opts: Pick<MoneyOpts, 'currency' | 'locale'> = {}): boolean {
+  return formatMoney(amount, opts).length > 11;
+}
