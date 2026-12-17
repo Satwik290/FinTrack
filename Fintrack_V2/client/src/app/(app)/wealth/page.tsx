@@ -27,8 +27,8 @@ const SANS = "'DM Sans', 'Outfit', sans-serif";
 const MONO = "'Space Mono', 'JetBrains Mono', monospace";
 const GAIN   = "#0DDC9B";
 const LOSS   = "#FF5C67";
-const INDIGO = "#6C74FF";
-const VIOLET = "#7E5BFB";
+const INDIGO = "#3A5BFF";
+const VIOLET = "#2F4BE0";
 const AMBER  = "#F59E0B";
 
 /* ─── Global styles injected once ───────────────────────────── */

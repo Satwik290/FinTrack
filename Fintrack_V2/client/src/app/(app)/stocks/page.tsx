@@ -44,7 +44,7 @@ const fmtPrice = (n: number) =>
 const EXCHANGE_CONFIG = {
   NSE: {
     label: "NSE India",
-    color: "#6366f1",
+    color: "#3A5BFF",
     emoji: "🇮🇳",
     hint: "e.g. TCS, INFY, RELIANCE",
   },

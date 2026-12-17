@@ -1,0 +1,45 @@
+'use client';
+import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Settings, LogOut } from 'lucide-react';
+import { MORE_ITEMS } from './nav';
+import { useAuth } from '@/hooks/useAuth';
+
+export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { logout } = useAuth();
+  const items = [...MORE_ITEMS, { href: '/settings', icon: Settings, label: 'Settings' }];
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div className="ft-sheet-scrim" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+          <motion.div
+            className="ft-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="More"
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', bounce: 0.12, duration: 0.45 }}
+            drag="y"
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.6 }}
+            onDragEnd={(_, info) => { if (info.offset.y > 80) onClose(); }}
+          >
+            <div className="ft-sheet-grip" aria-hidden />
+            {items.map(({ href, icon: Icon, label }) => (
+              <Link key={href} href={href} className="ft-sheet-item" onClick={onClose}>
+                <Icon size={19} /> {label}
+              </Link>
+            ))}
+            <button className="ft-sheet-item is-danger" onClick={() => { onClose(); logout(); }}>
+              <LogOut size={19} /> Logout
+            </button>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}

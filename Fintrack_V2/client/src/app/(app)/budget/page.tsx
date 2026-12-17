@@ -67,7 +67,7 @@ export default function BudgetPage() {
         animate={{ opacity: 1, y: 0 }}
         style={{
           borderRadius: 20, padding: 24, marginBottom: 24, color: '#fff',
-          background: 'linear-gradient(135deg,#4f46e5,#7c3aed)',
+          background: 'linear-gradient(135deg,#4f46e5,#2F4BE0)',
           display: 'flex', alignItems: 'center', gap: 32,
         }}
       >
@@ -122,7 +122,7 @@ export default function BudgetPage() {
         {allBudgets.map((b, i) => {
           const pct = b.limit > 0 ? Math.round((b.spent / b.limit) * 100) : 0;
           const level = getProgressColor(pct);
-          const color = CATEGORY_COLORS[b.category] ?? '#6366f1';
+          const color = CATEGORY_COLORS[b.category] ?? '#3A5BFF';
           return (
             <motion.div
               key={b.id}

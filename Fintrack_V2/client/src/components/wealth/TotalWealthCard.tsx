@@ -24,7 +24,7 @@ export function TotalWealthCard({ netWorthInCents, totalAssetsInCents, totalLiab
       animate={{ opacity: 1, y: 0 }}
       style={{
         borderRadius: 20, padding: 28, color: '#fff', position: 'relative', overflow: 'hidden',
-        background: 'linear-gradient(145deg, #4f46e5 0%, #7c3aed 60%, #6d28d9 100%)',
+        background: 'linear-gradient(145deg, #4f46e5 0%, #2F4BE0 60%, #6d28d9 100%)',
         boxShadow: '0 8px 32px rgba(99,102,241,0.4)',
       }}
     >

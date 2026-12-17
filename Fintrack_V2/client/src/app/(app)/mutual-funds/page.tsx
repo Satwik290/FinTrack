@@ -177,8 +177,8 @@ function NavChart({
                 x2="0"
                 y2="1"
               >
-                <stop offset="0%" stopColor="#6366f1" stopOpacity={0.3} />
-                <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
+                <stop offset="0%" stopColor="#3A5BFF" stopOpacity={0.3} />
+                <stop offset="100%" stopColor="#3A5BFF" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid
@@ -211,11 +211,11 @@ function NavChart({
             <Area
               type="monotone"
               dataKey="nav"
-              stroke="#6366f1"
+              stroke="#3A5BFF"
               strokeWidth={2}
               fill={`url(#navGrad-${schemeCode})`}
               dot={false}
-              activeDot={{ r: 4, fill: "#6366f1" }}
+              activeDot={{ r: 4, fill: "#3A5BFF" }}
             />
           </AreaChart>
         </ResponsiveContainer>

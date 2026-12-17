@@ -48,11 +48,11 @@ const calcDaysLeft = (deadline: string) =>
   Math.ceil((new Date(deadline).getTime() - Date.now()) / 86_400_000);
 
 const PRESET_COLORS = [
-  "#6366f1",
+  "#3A5BFF",
   "#ec4899",
   "#10b981",
   "#f59e0b",
-  "#8b5cf6",
+  "#5B7BFF",
   "#ef4444",
   "#0ea5e9",
   "#14b8a6",
@@ -567,7 +567,7 @@ function GoalCard({
                         {
                           icon: ArrowUpCircle,
                           label: "Update Progress",
-                          color: "#6366f1",
+                          color: "#3A5BFF",
                           onClick: () => {
                             onUpdateProgress(g);
                             setMenuOpen(false);
@@ -931,7 +931,7 @@ export default function GoalsPage() {
             padding: "9px 18px",
             borderRadius: 12,
             border: "none",
-            background: "#6366f1",
+            background: "#3A5BFF",
             color: "#fff",
             fontSize: 13,
             fontWeight: 600,
@@ -943,7 +943,7 @@ export default function GoalsPage() {
             (e.currentTarget as HTMLButtonElement).style.background = "#4f46e5";
           }}
           onMouseLeave={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.background = "#6366f1";
+            (e.currentTarget as HTMLButtonElement).style.background = "#3A5BFF";
           }}
         >
           <Plus size={15} /> New Goal
@@ -965,7 +965,7 @@ export default function GoalsPage() {
           {[
             {
               icon: Target,
-              iconColor: "#6366f1",
+              iconColor: "#3A5BFF",
               bg: "rgba(99,102,241,0.1)",
               label: "Total Target",
               val: fmtCurrency(stats.totalTarget),
@@ -1185,7 +1185,7 @@ export default function GoalsPage() {
               justifyContent: "center",
             }}
           >
-            <Target size={26} color="#6366f1" />
+            <Target size={26} color="#3A5BFF" />
           </div>
           <div>
             <h3
@@ -1206,7 +1206,7 @@ export default function GoalsPage() {
             style={{
               fontSize: 13,
               fontWeight: 600,
-              color: "#6366f1",
+              color: "#3A5BFF",
               background: "none",
               border: "none",
               cursor: "pointer",

@@ -12,10 +12,7 @@ const queryClient = new QueryClient({
   },
 });
 
-/**
- * ThemeSyncer — applies data-theme on <html> at boot (before TopBar mounts).
- * TopBar.tsx also calls this on every toggle, so they stay in sync.
- */
+/** ThemeSyncer — the single place that applies the theme to <html>. */
 function ThemeSyncer() {
   const isDarkMode = useAppStore((s) => s.isDarkMode);
   useEffect(() => {
@@ -48,7 +45,7 @@ function AppBootstrap({ children }: { children: React.ReactNode }) {
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Boot-time theme sync — TopBar keeps it in sync after mount */}
+      {/* Single source of truth for the theme */}
       <ThemeSyncer />
       <AppBootstrap>
         {children}
@@ -63,7 +60,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             border: '1px solid var(--border)',
             borderRadius: '12px',
             fontSize: '14px',
-            fontFamily: 'Inter, sans-serif',
+            fontFamily: 'var(--font-sans), sans-serif',
             boxShadow: 'var(--shadow-md)',
           },
         }}
