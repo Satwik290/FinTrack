@@ -18,6 +18,9 @@ import { HoldingsTicker } from '@/components/dashboard/HoldingsTicker';
 import { RingsCard } from '@/components/dashboard/RingsCard';
 import { MonthCalendar } from '@/components/dashboard/MonthCalendar';
 import { NoteDeck } from '@/components/dashboard/NoteDeck';
+import { Pebbles } from '@/components/dashboard/Pebbles';
+import { ActivityList } from '@/components/dashboard/ActivityList';
+import { BalanceCard } from '@/components/dashboard/BalanceCard';
 
 export default function DashboardPage() {
   const [loaded, setLoaded] = useState(false);
@@ -246,6 +249,10 @@ export default function DashboardPage() {
             <RingsCard />
             <MonthCalendar />
             <NoteDeck />
+            <Pebbles />
+            <ActivityList />
+            <BalanceCard />
+            <PortfolioHeatmap />
           </div>
         </div>
 

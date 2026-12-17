@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { periodTotals, budgetUsedPct, monthAggs, type Txn } from './period.ts';
+import { periodTotals, budgetUsedPct, monthAggs, inRange, type Txn } from './period.ts';
 import { monthCalendar, dotSize, weekendPattern } from './calendar.ts';
 import { spendShares, packPebbles } from './pebbles.ts';
 
@@ -29,6 +29,12 @@ test('periodTotals: ALL has no previous window', () => {
   const t = periodTotals([tx('2020-01-01', 'income', 100), tx('2026-12-01', 'income', 100)], 'ALL', now);
   assert.equal(t.income, 200);
   assert.equal(t.prevIncome, 0);
+});
+
+test('inRange keeps the last N days (exclusive cutoff) and ALL keeps everything', () => {
+  const t = [tx('2026-12-16', 'expense', 1), tx('2026-11-17', 'expense', 2), tx('2026-11-16', 'expense', 3), tx('2025-01-01', 'expense', 4)];
+  assert.deepEqual(inRange(t, '1M', now).map((x) => x.amount), [1, 2]);
+  assert.deepEqual(inRange(t, 'ALL', now).map((x) => x.amount), [1, 2, 3, 4]);
 });
 
 test('budgetUsedPct', () => {

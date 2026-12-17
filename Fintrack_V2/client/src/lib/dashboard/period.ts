@@ -32,14 +32,23 @@ function sum(txns: Txn[], type: Txn['type']): number {
   return txns.filter((t) => t.type === type).reduce((s, t) => s + t.amount, 0);
 }
 
+function cutoffFor(range: Exclude<Range, 'ALL'>, now: Date): number {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - RANGE_DAYS[range] * DAY;
+}
+
+/** Transactions in the last N days of the range (all of them for ALL). */
+export function inRange<T extends Txn>(txns: T[], range: Range, now: Date): T[] {
+  if (range === 'ALL') return txns;
+  const cutoff = cutoffFor(range, now);
+  return txns.filter((t) => localDate(t.date).getTime() > cutoff);
+}
+
 export function periodTotals(txns: Txn[], range: Range, now: Date): Totals {
-  let cur = txns;
+  const cur = inRange(txns, range, now);
   let prev: Txn[] = [];
   if (range !== 'ALL') {
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const cutoff = today - RANGE_DAYS[range] * DAY;
+    const cutoff = cutoffFor(range, now);
     const prevCutoff = cutoff - RANGE_DAYS[range] * DAY;
-    cur = txns.filter((t) => localDate(t.date).getTime() > cutoff);
     prev = txns.filter((t) => {
       const d = localDate(t.date).getTime();
       return d > prevCutoff && d <= cutoff;
