@@ -14,6 +14,10 @@ import { RecentTransactions }  from '../../../components/dashboard/components/Re
 import { InsightsPanel }       from '@/components/dashboard/components/InsightsPanel';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { Hero } from '@/components/dashboard/Hero';
+import { HoldingsTicker } from '@/components/dashboard/HoldingsTicker';
+import { RingsCard } from '@/components/dashboard/RingsCard';
+import { MonthCalendar } from '@/components/dashboard/MonthCalendar';
+import { NoteDeck } from '@/components/dashboard/NoteDeck';
 
 export default function DashboardPage() {
   const [loaded, setLoaded] = useState(false);
@@ -236,7 +240,14 @@ export default function DashboardPage() {
       }}>
         <DashboardHeader />
         <Hero />
-        <div style={{ height: 20 }} />
+        <div style={{ display: 'grid', gap: 16, margin: '16px 0 20px' }}>
+          <HoldingsTicker />
+          <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+            <RingsCard />
+            <MonthCalendar />
+            <NoteDeck />
+          </div>
+        </div>
 
         {!wealthLoading && <MacroBento />}
 
