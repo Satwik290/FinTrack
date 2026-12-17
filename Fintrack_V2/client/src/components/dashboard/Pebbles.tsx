@@ -12,8 +12,8 @@ const W = 260;
 const H = 150;
 const TINTS: [RegExp, string, string][] = [
   [/food|grocer|dining|restaurant/i, '#DCE5FF', '#1E4FB8'],
-  [/transport|travel|fuel|cab|commute/i, '#D3F3EC', '#0E7C6B'],
-  [/shop/i, '#FFE6D6', '#B4501C'],
+  [/transport|travel|fuel|cab|commute/i, '#D3F3EC', '#0B6B5C'],
+  [/shop/i, '#FFE6D6', '#9E4418'],
   [/bill|utilit|rent/i, '#F3E3F7', '#7B3A8C'],
   [/entertain|movie|fun|subscri/i, '#FFF0C2', '#7a6420'],
 ];
@@ -59,6 +59,8 @@ export function Pebbles() {
           pebbles.map((p, i) => {
             const [bg, fg] = tints[p.category];
             const on = active === p.category;
+            // Fit the label inside the circle: ~0.58em per character across ~85% of the diameter.
+            const fit = Math.min(10, p.r / 2.6, (1.7 * p.r) / (p.category.length * 0.58));
             return (
               <g key={p.category} transform={`translate(${p.x} ${p.y})`}>
               <motion.g
@@ -75,13 +77,13 @@ export function Pebbles() {
                 onHoverEnd={() => setActive(null)}
               >
                 <circle r={p.r} fill={bg} />
-                {p.r >= 18 && (
-                  <text textAnchor="middle" y={on ? -2 : 3} fill={fg} className="ft-pebble-name" style={{ fontSize: Math.min(10, Math.max(7, p.r / 2.6)) }}>
+                {fit >= 6 && (
+                  <text textAnchor="middle" y={on ? -2 : 3} fill={fg} className="ft-pebble-name" style={{ fontSize: fit }}>
                     {p.category}
                   </text>
                 )}
                 {on && (
-                  <text textAnchor="middle" y={p.r >= 18 ? 9 : 3} fill={fg} className="ft-pebble-amt" style={{ fontSize: Math.min(9, Math.max(7, p.r / 3)) }}>
+                  <text textAnchor="middle" y={fit >= 6 ? 9 : 3} fill={fg} className="ft-pebble-amt" style={{ fontSize: Math.min(9, Math.max(7, p.r / 3)) }}>
                     {formatMoney(p.amount, { masked, compact: true })}
                   </text>
                 )}

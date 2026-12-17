@@ -20,7 +20,7 @@ export function AccountControls({ showBell = true }: { showBell?: boolean }) {
         {isDark ? <Sun size={16} /> : <Moon size={16} />}
       </button>
       {showBell && (
-        <button className="ft-iconbtn" aria-label="Notifications">
+        <button className="ft-iconbtn ft-bell" aria-label="Notifications">
           <Bell size={16} />
         </button>
       )}

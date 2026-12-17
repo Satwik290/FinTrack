@@ -46,7 +46,8 @@ export function RingsCard() {
 
   const rings = [
     { id: 'savings', label: 'Savings rate', value: clamp(periodTotals(txns, range, now).savingsRate), color: 'var(--success)' },
-    { id: 'freedom', label: 'Financial freedom', value: clamp(wealth?.financialFreedomPct ?? 0), color: 'var(--accent-blue)' },
+    // The API reports 100% (nothing owed) for an account with no data at all; show a dash until there is something to measure.
+    { id: 'freedom', label: 'Financial freedom', value: wealth && (wealth.totalAssets > 0 || wealth.totalLiabilities > 0) ? clamp(wealth.financialFreedomPct ?? 0) : null, color: 'var(--accent-blue)' },
     { id: 'budget', label: 'Budget left', value: used === null ? null : clamp(100 - used), color: 'var(--accent-ember)' },
   ];
 

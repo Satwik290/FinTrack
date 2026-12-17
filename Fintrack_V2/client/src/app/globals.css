@@ -637,8 +637,9 @@ select.input { cursor: pointer; }
 .ft-sheet-item.is-danger { color: var(--danger); }
 
 @media (max-width: 1099px) {
-  .ft-chip, .ft-search { display: none; }
-  .ft-topnav { padding: 0 20px; gap: 12px; }
+  .ft-chip, .ft-search, .ft-bell { display: none; }
+  .ft-topnav { padding: 0 16px; gap: 10px; }
+  .ft-seg-item { padding: 7px 10px; }
   .ft-main { padding: 24px 20px 40px; }
 }
 
@@ -665,7 +666,7 @@ select.input { cursor: pointer; }
 .ft-sky-blob.is-drifting { animation-name: ft-drift; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
 @keyframes ft-drift { from { transform: translate(-50%, -50%); } to { transform: translate(-38%, -60%) scale(1.12); } }
 
-.ft-hero-top { display: flex; justify-content: space-between; gap: 24px; padding: 26px 30px 0; }
+.ft-hero-top { position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 24px; padding: 26px 30px 0; }
 .ft-hero-main { min-width: 0; }
 .ft-hero-label { font-size: 13px; color: rgba(255, 255, 255, 0.72); margin-bottom: 4px; }
 .ft-hero-value { font-size: 56px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -686,7 +687,7 @@ select.input { cursor: pointer; }
 .ft-glass-bar i { display: block; height: 100%; border-radius: 4px; transform-origin: left; animation: ft-grow 1.2s cubic-bezier(.16, 1, .3, 1) both .3s; }
 @keyframes ft-grow { from { transform: scaleX(0); } }
 
-.ft-hero-ridges { position: relative; padding-right: 34px; }
+.ft-hero-ridges { position: absolute; left: 0; right: 0; bottom: 0; padding-right: 34px; }
 .ft-ridges { position: relative; }
 .ft-ridges svg { display: block; overflow: visible; }
 .ft-ridges g { outline: none; cursor: default; }
@@ -701,8 +702,8 @@ select.input { cursor: pointer; }
 @keyframes ft-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, .6); } 100% { box-shadow: 0 0 0 12px rgba(255, 255, 255, 0); } }
 .ft-ridge-label, .ft-ridge-mark, .ft-ridge-empty { position: absolute; font-family: var(--font-serif), serif; font-style: italic; font-size: 14px; color: rgba(255, 255, 255, 0.86); pointer-events: none; white-space: nowrap; }
 .ft-ridge-label { right: 0; top: -22px; color: var(--warm-hi); }
-.ft-ridge-mark { top: -24px; }
-.ft-ridge-empty { left: 30px; top: -26px; }
+.ft-ridge-mark { top: 6px; }
+.ft-ridge-empty { left: 30px; bottom: 18px; z-index: 1; }
 
 @media (max-width: 1099px) {
   .ft-ridge-mark { display: none; }
@@ -712,10 +713,11 @@ select.input { cursor: pointer; }
   .ft-greet { font-size: 24px; }
   .ft-dhead-actions { width: 100%; }
   .ft-hero { height: auto; border-radius: 24px; }
+  .ft-hero-ridges { position: relative; }
   .ft-hero-top { padding: 20px 20px 0; }
   .ft-hero-value { font-size: 40px; }
   .ft-weather { font-size: 13px; margin-bottom: 18px; }
-  .ft-ridge-empty { left: 20px; font-size: 12px; }
+  .ft-ridge-empty { left: 20px; bottom: 4px; font-size: 12px; }
 }
 
 /* ── Holdings ticker ── */
@@ -783,7 +785,7 @@ select.input { cursor: pointer; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 /* ── Pebbles ── */
-.ft-pebbles { display: block; width: 100%; height: auto; overflow: visible; touch-action: none; }
+.ft-pebbles { display: block; width: 100%; height: auto; max-height: 300px; margin: auto; overflow: visible; touch-action: none; }
 .ft-pebble-name { font-family: var(--font-sans), sans-serif; font-weight: 600; font-size: 9px; pointer-events: none; user-select: none; }
 .ft-pebble-amt { font-family: var(--font-sans), sans-serif; font-weight: 500; pointer-events: none; font-variant-numeric: tabular-nums; }
 
