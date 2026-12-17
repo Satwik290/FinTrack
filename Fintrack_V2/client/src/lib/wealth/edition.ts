@@ -83,13 +83,13 @@ function adTemplates(s: WealthSummary, money: Money): Ad[] {
   if (life && life.gap > 0) ads.push({ tag: 'Wanted', title: 'One term life policy', body: `To close a ${money(life.gap)} gap. Must be patient and reliable.` });
   const down = movers(rows).down;
   if (down) ads.push({ tag: 'Lost & found', title: `${down.symbol}, last seen higher`, body: `Down ${formatPct(Math.abs(down.pct!))} since you bought. Reward for its return.` });
-  const steady = rows.filter((r) => r.pct !== null).sort((a, b) => Math.abs(a.pct!) - Math.abs(b.pct!))[0];
+  const steady = rows.filter((r) => r.pct !== null && r.pct >= 0 && r.pct <= 3).sort((a, b) => Math.abs(a.pct!) - Math.abs(b.pct!))[0];
   if (steady) ads.push({ tag: 'Notice', title: `${steady.symbol} keeps its calm`, body: `Moved just ${formatPct(Math.abs(steady.pct!))} since you bought. No drama here.` });
   const loan = [...(s.liabilities ?? [])].filter((l) => l.emiInCents).sort((a, b) => b.remainingBalanceInCents - a.remainingBalanceInCents)[0];
   if (loan) {
     const emi = loan.emiInCents! / 100, bal = loan.remainingBalanceInCents / 100;
     const base = monthsToClear(bal, loan.interestRate, emi), fast = monthsToClear(bal, loan.interestRate, emi, emi / 12);
-    if (base && fast && base.months > fast.months) ads.push({ tag: 'Free to a good home', title: 'One extra EMI a year', body: `Saves ${base.months - fast.months} months on ${loan.loanName}. Collect today.` });
+    if (base && fast && base.months > fast.months) ads.push({ tag: 'Free to a good home', title: 'One extra EMI a year', body: `Saves ${base.months - fast.months} months on ${loan.loanName}. Collect any time.` });
   }
   const sip = (s.mfHoldings ?? []).find((m) => m.isSIP && m.sipDay);
   if (sip) ads.push({ tag: 'Seen around town', title: 'A SIP on the move', body: `Spotted on the ${sip.sipDay}th of every month, quietly buying ${sip.schemeName.split(/\s+/).slice(0, 2).join(' ')}.` });

@@ -8,7 +8,7 @@ import type { HistoryPoint } from '@/hooks/useWealthHistory';
 
 interface Props { history: HistoryPoint[]; now: number; notes: Note[]; variant: 'desktop' | 'phone' }
 
-export function NetWorthChart({ history, now, notes, variant }: Props) {
+export function NetWorthChart({ history, now, notes: allNotes, variant }: Props) {
   const { isMasked } = useDashboardStore();
   const id = useId().replace(/:/g, '');
   const [active, setActive] = useState<number | null>(null);
@@ -33,8 +33,9 @@ export function NetWorthChart({ history, now, notes, variant }: Props) {
   const label = isMasked
     ? 'Net worth over the last 12 months'
     : `Net worth over the last 12 months, from ${m(pts[0].v)} to ${m(pts[last].v)}`;
+  const notes = allNotes.filter((n) => new Date(n.at).getTime() >= pts[0].t);
   const loanNote = notes.find((n) => n.tone === 'spot');
-  const months = [0, 3, 6, 9, 11].map((k) => new Date(first.getFullYear(), first.getMonth() + k, 1));
+  const months = [0, 1, 2, 3, 4].map((k) => new Date(pts[0].t + ((pts[last].t - pts[0].t) * k) / 4));
 
   return (
     <figure className="wp-fig" style={{ margin: '18px 0 6px' }}>

@@ -16,7 +16,9 @@ export function CoverDesk({ s, onAdd }: { s: WealthSummary; onAdd?: () => void }
   return (
     <section className="wp-col" id="wp-cover">
       <h5 className="wp-sec">Cover <small>{policies.length}</small></h5>
-      {life ? (
+      {life && life.need <= 0 ? (
+        <p className="wp-p">Life cover {m(life.have)}.</p>
+      ) : life ? (
         <>
           <div className="wp-have" role="img" aria-label={isMasked ? 'Life cover compared with need' : `Life cover ${m(life.have)} of ${m(life.need)} needed`}>
             <i className="wp-hatch-1" style={{ width: `${(life.have / scale) * 100}%` }} />

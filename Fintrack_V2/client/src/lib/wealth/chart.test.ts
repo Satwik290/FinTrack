@@ -19,3 +19,9 @@ test('flat series stays finite', () => {
   assert.ok(!/NaN|Infinity/.test(g.path + g.area));
   assert.ok(g.ticks.every((k) => Number.isFinite(k.y) && Number.isFinite(k.v)));
 });
+
+test('ticks are nice, unique and placed at their own value', () => {
+  const g = chartGeometry([{ t: 1, v: 1234000 }, { t: 2, v: 1250000 }], 760, 230)!;
+  assert.equal(new Set(g.ticks.map((k) => k.v)).size, g.ticks.length);
+  assert.ok(g.ticks.length >= 2);
+});

@@ -24,6 +24,7 @@ export function chartGeometry(points: { t: number; v: number }[], w: number, h: 
     path += ` C${mx.toFixed(1)} ${ys[i - 1].toFixed(1)} ${mx.toFixed(1)} ${ys[i].toFixed(1)} ${xs[i].toFixed(1)} ${ys[i].toFixed(1)}`;
   }
   const area = `${path} L${xs[xs.length - 1].toFixed(1)} ${h} L${xs[0].toFixed(1)} ${h} Z`;
-  const ticks = [lo, (lo + hi) / 2, hi].map((v) => ({ v: nice(v), y: Math.min(h, Math.max(0, ty(v))) }));
+  const vals = [...new Set([lo, (lo + hi) / 2, hi].map(nice))];
+  const ticks = vals.map((v) => ({ v, y: Math.min(h, Math.max(0, ty(v))) }));
   return { path, area, ticks, xs, ys };
 }

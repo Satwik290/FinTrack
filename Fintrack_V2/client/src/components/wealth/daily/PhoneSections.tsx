@@ -13,6 +13,18 @@ export function PhoneSections({ section, onSection, header, children }: Props) {
   const idx = ORDER.indexOf(section);
 
   useEffect(() => {
+    window.scrollTo({ top: 0 });
+    const panel = document.getElementById(`wp-panel-${section}`);
+    const t = track.current;
+    if (!panel || !t) return;
+    const fit = () => { t.style.height = `${panel.offsetHeight}px`; };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(panel);
+    return () => ro.disconnect();
+  }, [section]);
+
+  useEffect(() => {
     const el = track.current;
     if (!el) return;
     const target = idx * el.clientWidth;

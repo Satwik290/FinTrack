@@ -61,3 +61,12 @@ test('weather', () => {
   assert.equal(w({ ...empty, stockHoldings: [stock({ exchange: 'CRYPTO', pnlPct: -1, pnl: -1 })] }), 'gusty');
   assert.equal(w({ ...empty, assets: rich.assets }), 'calm');
 });
+
+test('ads never contradict each other or say today', () => {
+  const s: any = { ...empty, stockHoldings: [stock({ id: 'a', ticker: 'AAA', pnlPct: -20, pnl: -200, currentValue: 800 })], liabilities: [loan] };
+  for (let i = 0; i < 40; i++) {
+    const ads = buildEdition(s, { seedKey: 'z' + i, date: new Date(2026, 11, 17), money }).ads;
+    assert.ok(!(ads.some((a) => a.tag === 'Lost & found') && ads.some((a) => a.tag === 'Notice')));
+    assert.ok(!/today/i.test(JSON.stringify(ads)));
+  }
+});

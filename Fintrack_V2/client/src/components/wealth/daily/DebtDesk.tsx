@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useDashboardStore } from '@/hooks/useDashboard';
 import { formatMoney } from '@/lib/format';
 import { addMonths, extraSteps, loanView, monthsToClear } from '@/lib/wealth/payoff';
-import type { Liability } from '@/hooks/usewealth';
+import { useDeleteLiability, type Liability } from '@/hooks/usewealth';
 
 const monYr = (d: Date) => d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
 
@@ -11,6 +11,8 @@ export function DebtDesk({ liabilities }: { liabilities: Liability[] }) {
   const { isMasked } = useDashboardStore();
   const m = (n: number) => formatMoney(n, { masked: isMasked });
   const [extra, setExtra] = useState(0);
+  const del = useDeleteLiability();
+  const remove = (l: Liability) => window.confirm(`Remove ${l.loanName}?`) && del.mutate(l.id);
   const sorted = [...liabilities].sort((a, b) => b.remainingBalanceInCents - a.remainingBalanceInCents);
   const loan = sorted[0];
   if (!loan) return <section className="wp-col" id="wp-debt"><h5 className="wp-sec">Debt desk</h5><p className="wp-p">No loans. Nice.</p></section>;
@@ -46,9 +48,10 @@ export function DebtDesk({ liabilities }: { liabilities: Liability[] }) {
           </p>
         </>
       )}
+      <button type="button" className="wp-link" onClick={() => remove(loan)}>Remove {loan.loanName}</button>
       {sorted.length > 1 && (
         <div style={{ marginTop: 10 }}>
-          {sorted.slice(1).map((l) => <div className="wp-row" key={l.id}><span>{l.loanName}</span><b className="wp-mono">{m(l.remainingBalanceInCents / 100)}</b></div>)}
+          {sorted.slice(1).map((l) => <div className="wp-row" key={l.id}><span>{l.loanName} <button type="button" className="wp-link" onClick={() => remove(l)}>Remove</button></span><b className="wp-mono">{m(l.remainingBalanceInCents / 100)}</b></div>)}
         </div>
       )}
       {due.length > 0 && (
