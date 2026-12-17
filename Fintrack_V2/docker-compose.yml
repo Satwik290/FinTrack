@@ -1,0 +1,19 @@
+# Local dev database for FinTrack. Start: docker compose up -d
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: fintrack-pg-local
+    environment:
+      POSTGRES_USER: fintrack
+      POSTGRES_PASSWORD: fintrack
+      POSTGRES_DB: fintrack
+    ports:
+      - "5434:5432"
+    volumes:
+      - fintrack-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fintrack"]
+      interval: 3s
+      retries: 20
+volumes:
+  fintrack-pg:
