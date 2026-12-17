@@ -1,5 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
+import type { Range } from '@/lib/dashboard/period';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import api from '@/lib/api';
@@ -38,6 +39,8 @@ export interface ComparisonMonth {
 
 /* ── Zustand store ──────────────────────────────── */
 interface DashboardStore {
+  range: Range;
+  setRange: (r: Range) => void;
   isMasked: boolean;
   togglePrivacyMode: () => void;
   dismissedInsights: string[];
@@ -51,6 +54,8 @@ interface DashboardStore {
 export const useDashboardStore = create<DashboardStore>()(
   persist(
     (set) => ({
+      range: '3M',
+      setRange: (r) => set({ range: r }),
       isMasked: false,
       togglePrivacyMode: () => set(s => ({ isMasked: !s.isMasked })),
       dismissedInsights: [],

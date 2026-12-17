@@ -6,13 +6,14 @@ import { useBudgets }          from '@/hooks/useBudgets';
 import { useAppStore }         from '@/store/useAppStore';
 import { Transaction, Budget } from '../../../utils/dashboard/types';
 import { DashboardLoader }     from '../../../components/dashboard/components/Dashboardloader';
-import { CommandHero }         from '../../../components/dashboard/components/CommandHero';
 import { MacroBento }          from '../../../components/dashboard/components/MacroBento';
 import { KpiRow }              from '../../../components/dashboard/components/KpiRow';
 import { IncomeChart }         from '../../../components/dashboard/components/IncomeChart';
 import { PortfolioHeatmap }    from '../../../components/dashboard/components/PortfolioHeatmap';
 import { RecentTransactions }  from '../../../components/dashboard/components/RecentTransactions';
 import { InsightsPanel }       from '@/components/dashboard/components/InsightsPanel';
+import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
+import { Hero } from '@/components/dashboard/Hero';
 
 export default function DashboardPage() {
   const [loaded, setLoaded] = useState(false);
@@ -233,7 +234,9 @@ export default function DashboardPage() {
         transition: 'background 0.35s ease',
         padding: '0 4px',
       }}>
-        <CommandHero />
+        <DashboardHeader />
+        <Hero />
+        <div style={{ height: 20 }} />
 
         {!wealthLoading && <MacroBento />}
 

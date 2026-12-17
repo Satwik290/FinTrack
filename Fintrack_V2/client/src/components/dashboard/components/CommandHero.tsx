@@ -6,7 +6,7 @@ import { useWealth }           from '@/hooks/usewealth';
 import { useDashboardStore }   from '@/hooks/useDashboard';
 import { useAppStore }         from '@/store/useAppStore';
 import { V, SYNE, SANS }       from '../../../utils/dashboard/tokens';
-import { CopilotOmnibar }      from './CopilotOmnibar';
+import { CopilotOmnibar }      from '../CopilotOmnibar';
 
 export function CommandHero() {
   const user     = useAppStore(s => s.user);

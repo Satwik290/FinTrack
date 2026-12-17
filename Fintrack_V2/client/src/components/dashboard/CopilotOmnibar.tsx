@@ -4,7 +4,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Command, Send, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
-import { V, MONO, SANS } from '../../../utils/dashboard/tokens';
+const V = { indigo: 'var(--accent-blue)', violet: 'var(--accent-teal)' };
+const MONO = 'var(--font-sans), sans-serif';
+const SANS = 'var(--font-sans), sans-serif';
 
 /* ── ButtonBeam — always-on spinning comet for the trigger button ── */
 function ButtonBeam() {
@@ -29,7 +31,7 @@ function ButtonBeam() {
   return (
     <div style={{ position: 'absolute', inset: -1.5, borderRadius: 12, zIndex: 0, overflow: 'hidden' }}>
       <div ref={ref} style={{ position: 'absolute', inset: 0, borderRadius: 'inherit' }} />
-      <div style={{ position: 'absolute', inset: 1.5, borderRadius: 10, background: 'var(--ft-raised)' }} />
+      <div style={{ position: 'absolute', inset: 1.5, borderRadius: 10, background: 'var(--bg-surface)' }} />
     </div>
   );
 }
@@ -61,7 +63,7 @@ function ModalBeam({ active }: { active: boolean }) {
       pointerEvents: 'none',
     }}>
       <div ref={ref} style={{ position: 'absolute', inset: 0, borderRadius: 'inherit' }} />
-      <div style={{ position: 'absolute', inset: 1.5, borderRadius: 20, background: 'var(--ft-surface)' }} />
+      <div style={{ position: 'absolute', inset: 1.5, borderRadius: 20, background: 'var(--bg-surface)' }} />
     </div>
   );
 }
@@ -117,14 +119,14 @@ export function CopilotOmnibar() {
             position: 'relative', zIndex: 1,
             display: 'flex', alignItems: 'center', gap: 8,
             padding: '8px 14px', borderRadius: 10, border: 'none',
-            background: 'var(--ft-raised)', cursor: 'pointer',
+            background: 'var(--bg-surface)', cursor: 'pointer',
             fontFamily: SANS, fontSize: 12,
-            color: btnHovered ? 'var(--ft-text0)' : 'var(--ft-text1)',
+            color: btnHovered ? 'var(--text-primary)' : 'var(--text-secondary)',
             transition: 'color 0.2s',
           }}>
           <Sparkles size={13} color={V.indigo} />
           <span>Ask Copilot</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 2, marginLeft: 4, padding: '2px 6px', borderRadius: 5, background: 'var(--ft-tag-bg)', fontSize: 10, color: 'var(--ft-text2)', fontFamily: MONO }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 2, marginLeft: 4, padding: '2px 6px', borderRadius: 5, background: 'var(--bg-surface-2)', fontSize: 10, color: 'var(--text-muted)', fontFamily: MONO }}>
             <Command size={9} /> K
           </span>
         </motion.button>
@@ -162,24 +164,24 @@ export function CopilotOmnibar() {
               {/* Content card */}
               <div style={{
                 position: 'relative', zIndex: 1,
-                background: 'var(--ft-surface)',
+                background: 'var(--bg-surface)',
                 borderRadius: 20, overflow: 'hidden',
-                boxShadow: '0 32px 80px rgba(0,0,0,0.4), 0 0 0 1px var(--ft-border)',
+                boxShadow: '0 32px 80px rgba(0,0,0,0.4), 0 0 0 1px var(--border)',
               }}>
 
                 {/* Input row */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 18px', borderBottom: '1px solid var(--ft-border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 18px', borderBottom: '1px solid var(--border)' }}>
                   <Sparkles size={16} color={V.indigo} />
                   <input
                     ref={inputRef} value={query} onChange={e => setQuery(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(query); } }}
                     placeholder="Ask anything about your finances..."
-                    style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--ft-text0)', fontSize: 14, fontFamily: SANS }}
+                    style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--text-primary)', fontSize: 14, fontFamily: SANS }}
                   />
                   {loading
                     ? <div style={{ width: 18, height: 18, borderRadius: '50%', border: `2px solid ${V.indigo}`, borderTopColor: 'transparent', animation: 'spin 0.8s linear infinite' }} />
                     : <motion.button onClick={() => submit(query)} whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}
-                        style={{ width: 28, height: 28, borderRadius: 8, border: 'none', background: query.trim() ? V.indigo : 'var(--ft-border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', transition: 'background 0.2s' }}>
+                        style={{ width: 28, height: 28, borderRadius: 8, border: 'none', background: query.trim() ? V.indigo : 'var(--border)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', transition: 'background 0.2s' }}>
                         <Send size={12} />
                       </motion.button>
                   }
@@ -195,12 +197,12 @@ export function CopilotOmnibar() {
                         </div>
                         <div>
                           <p style={{ fontSize: 9, fontWeight: 700, letterSpacing: 1.5, color: V.indigo, textTransform: 'uppercase', marginBottom: 4, fontFamily: MONO }}>COPILOT</p>
-                          <p style={{ fontSize: 13, lineHeight: 1.65, color: 'var(--ft-text0)', fontFamily: SANS }}>{reply}</p>
+                          <p style={{ fontSize: 13, lineHeight: 1.65, color: 'var(--text-primary)', fontFamily: SANS }}>{reply}</p>
                         </div>
                       </div>
-                      <div style={{ display: 'flex', gap: 8, paddingTop: 10, borderTop: '1px solid var(--ft-border)' }}>
+                      <div style={{ display: 'flex', gap: 8, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
                         <button onClick={() => { setQuery(''); setReply(''); inputRef.current?.focus(); }}
-                          style={{ padding: '5px 12px', borderRadius: 7, border: '1px solid var(--ft-border)', background: 'transparent', color: 'var(--ft-text1)', fontSize: 11, cursor: 'pointer', fontFamily: SANS }}>
+                          style={{ padding: '5px 12px', borderRadius: 7, border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-secondary)', fontSize: 11, cursor: 'pointer', fontFamily: SANS }}>
                           Ask another
                         </button>
                         <button onClick={() => { router.push('/copilot'); setOpen(false); }}
@@ -211,13 +213,13 @@ export function CopilotOmnibar() {
                     </motion.div>
                   ) : (
                     <motion.div key="suggestions" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ padding: '12px 18px 16px' }}>
-                      <p style={{ fontSize: 9, fontWeight: 700, letterSpacing: 1.5, color: 'var(--ft-text2)', textTransform: 'uppercase', marginBottom: 8, fontFamily: MONO }}>Try asking</p>
+                      <p style={{ fontSize: 9, fontWeight: 700, letterSpacing: 1.5, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 8, fontFamily: MONO }}>Try asking</p>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                         {suggestions.map(s => (
                           <button key={s} onClick={() => { setQuery(s); submit(s); }}
-                            style={{ padding: '8px 12px', borderRadius: 8, border: 'none', background: 'var(--ft-hover-bg)', cursor: 'pointer', textAlign: 'left', color: 'var(--ft-text1)', fontSize: 12, fontFamily: SANS, transition: 'background 0.15s', display: 'flex', alignItems: 'center', gap: 8 }}
+                            style={{ padding: '8px 12px', borderRadius: 8, border: 'none', background: 'var(--bg-surface-2)', cursor: 'pointer', textAlign: 'left', color: 'var(--text-secondary)', fontSize: 12, fontFamily: SANS, transition: 'background 0.15s', display: 'flex', alignItems: 'center', gap: 8 }}
                             onMouseEnter={e => (e.currentTarget.style.background = 'rgba(108,116,255,0.1)')}
-                            onMouseLeave={e => (e.currentTarget.style.background = 'var(--ft-hover-bg)')}>
+                            onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg-surface-2)')}>
                             <Sparkles size={11} color={V.indigo} />{s}
                           </button>
                         ))}
