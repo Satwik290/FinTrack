@@ -24,9 +24,11 @@ export function Tape({ rows, loans = [] }: { rows: Row[]; loans?: Liability[] })
   ];
   return (
     <div className={`wp-tape${paused ? ' is-paused' : ''}`} role="region" aria-label="Your holdings ticker">
+      <div className="wp-tape-view">
       <div className="wp-tape-run">
         <span style={{ display: 'inline-flex' }}>{items}</span>
         <span style={{ display: 'inline-flex' }} aria-hidden>{items}</span>
+      </div>
       </div>
       <button type="button" className="wp-tape-btn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
         {paused ? 'Play ticker' : 'Pause ticker'}

@@ -35,8 +35,8 @@ export function CoverDesk({ s, onAdd }: { s: WealthSummary; onAdd?: () => void }
             <div>
               <b>{p.policyName}</b>
               <span className="wp-mono">{m(p.sumInsured)} cover · {m(p.premiumAmount)} {p.frequency.toLowerCase()}</span>
-              <div>
-                <button type="button" className="wp-link" onClick={() => pay.mutate(p.id)}>Mark paid</button>{' '}
+              <div style={{ display: 'flex', gap: 14 }}>
+                <button type="button" className="wp-link" onClick={() => pay.mutate(p.id)}>Mark paid</button>
                 <button type="button" className="wp-link" onClick={() => window.confirm(`Remove ${p.policyName}?`) && del.mutate(p.id)}>Remove</button>
               </div>
             </div>

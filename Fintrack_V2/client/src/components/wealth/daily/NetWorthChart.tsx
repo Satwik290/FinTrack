@@ -63,9 +63,9 @@ export function NetWorthChart({ history, now, notes, variant }: Props) {
               </g>
             ) : (
               <g key={n.n}>
-                <line x1={x} x2={x} y1={y} y2={Math.max(10, y - 34)} stroke={c} />
+                <line x1={x} x2={x} y1={y} y2={Math.max(10, y - 34 - (n.n - 1) * 16)} stroke={c} />
                 <circle cx={x} cy={y} r="3.5" fill="var(--wp-paper)" stroke={c} strokeWidth="1.5" />
-                <text x={x + 6} y={Math.max(14, y - 36)} fontSize="14" fontStyle="italic" fill={c} style={{ fontFamily: 'var(--font-serif), serif' }}>{n.label}</text>
+                <text x={x > (W - L - R) * 0.6 ? x - 6 : x + 6} textAnchor={x > (W - L - R) * 0.6 ? 'end' : 'start'} y={Math.max(14, y - 36 - (n.n - 1) * 16)} fontSize="14" fontStyle="italic" fill={c} style={{ fontFamily: 'var(--font-serif), serif' }}>{n.label}</text>
               </g>
             );
           })}

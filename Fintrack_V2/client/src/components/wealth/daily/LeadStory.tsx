@@ -15,7 +15,7 @@ export function LeadStory({ story, chart, filedAt, collapsible }: Props) {
       <h1 className="wp-hl">{story.lead} <em>{story.accent}</em></h1>
       <div className="wp-byline"><span>By <b>your portfolio desk</b></span><span>{mins} min read</span><span>Filed {filedAt}</span></div>
       {chart}
-      <div className="wp-story" style={collapsible ? { columns: 1 } : undefined}>
+      <div className="wp-story" style={collapsible || story.paras.length < 2 ? { columns: 1 } : undefined}>
         {paras.map((p, i) => <p key={i}>{p}</p>)}
       </div>
       {collapsible && story.paras.length > 1 && (

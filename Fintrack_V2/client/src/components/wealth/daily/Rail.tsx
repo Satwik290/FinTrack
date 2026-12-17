@@ -41,7 +41,7 @@ export function Rail({ s, rows, variant }: { s: WealthSummary; rows: Row[]; vari
   const quote = variant === 'phone' ? (
     <section className="wp-box">
       <h4>Net worth <span>one reader</span></h4>
-      <div className="wp-big wp-mono">{m(s.netWorth)}</div>
+      <div className="wp-big">{m(s.netWorth)}</div>
       <div className={`wp-mono ${gain >= 0 ? 'wp-up' : 'wp-dn'}`} style={{ fontSize: 13 }}>{gain >= 0 ? '▲' : '▼'} {m(Math.abs(gain))} on investments ({formatPct(s.totalPnlPct ?? 0, true)})</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 12 }}>
         {[['You own', s.totalAssets], ['You owe', s.totalLiabilities], ['Insured', s.totalInsuranceCoverage]].map(([k, v]) => (
@@ -55,7 +55,7 @@ export function Rail({ s, rows, variant }: { s: WealthSummary; rows: Row[]; vari
   ) : (
     <section className="wp-box">
       <h4>Net worth <span>one reader</span></h4>
-      <div className="wp-big wp-mono">{m(s.netWorth)}</div>
+      <div className="wp-big">{m(s.netWorth)}</div>
       <div className={`wp-mono ${gain >= 0 ? 'wp-up' : 'wp-dn'}`} style={{ fontSize: 13, marginBottom: 8 }}>{gain >= 0 ? '▲' : '▼'} {m(Math.abs(gain))} on investments ({formatPct(s.totalPnlPct ?? 0, true)})</div>
       <div className="wp-row"><span>You own</span><b className="wp-mono">{m(s.totalAssets)}</b></div>
       <div className="wp-row"><span>You owe</span><b className="wp-mono">{m(s.totalLiabilities)}</b></div>
