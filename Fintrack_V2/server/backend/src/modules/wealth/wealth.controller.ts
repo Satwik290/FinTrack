@@ -5,10 +5,17 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   UseGuards,
+  BadRequestException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags, ApiOperation } from '@nestjs/swagger';
-import { WealthService, LiabilityCategory } from './wealth.service';
+import {
+  WealthService,
+  LiabilityCategory,
+  HISTORY_RANGES,
+  HistoryRange,
+} from './wealth.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 
@@ -48,6 +55,17 @@ export class WealthController {
   })
   getSummary(@CurrentUser() user: ReqUser) {
     return this.svc.getFullSummary(user.sub);
+  }
+
+  @Get('history')
+  @ApiOperation({
+    summary: 'Net worth snapshots in range (1M, 3M, 1Y, ALL), oldest first',
+  })
+  getHistory(@CurrentUser() user: ReqUser, @Query('range') range = '1Y') {
+    if (!HISTORY_RANGES.includes(range as HistoryRange)) {
+      throw new BadRequestException('range must be 1M, 3M, 1Y or ALL');
+    }
+    return this.svc.getHistory(user.sub, range as HistoryRange);
   }
 
   @Post('assets')

@@ -15,6 +15,22 @@ export type LiabilityCategory =
   | 'Credit Card'
   | 'Other';
 
+export type HistoryRange = '1M' | '3M' | '1Y' | 'ALL';
+export const HISTORY_RANGES: HistoryRange[] = ['1M', '3M', '1Y', 'ALL'];
+
+export interface HistoryPoint {
+  timestamp: string;
+  netWorth: number;
+  totalAssets: number;
+  totalLiabilities: number;
+}
+
+const RANGE_DAYS: Record<Exclude<HistoryRange, 'ALL'>, number> = {
+  '1M': 30,
+  '3M': 90,
+  '1Y': 365,
+};
+
 @Injectable()
 export class WealthService {
   private readonly logger = new Logger(WealthService.name);
@@ -24,6 +40,33 @@ export class WealthService {
     private readonly mfService: MutualFundsService,
     private readonly stocksService: StocksService,
   ) {}
+
+  /** Net-worth snapshots (written by SnapshotWorker) in range, oldest first, in rupees. */
+  async getHistory(
+    userId: string,
+    range: HistoryRange,
+    now: Date = new Date(),
+  ): Promise<HistoryPoint[]> {
+    const where =
+      range === 'ALL'
+        ? { userId }
+        : {
+            userId,
+            timestamp: {
+              gte: new Date(now.getTime() - RANGE_DAYS[range] * 86_400_000),
+            },
+          };
+    const rows = await this.prisma.netWorthSnapshot.findMany({
+      where,
+      orderBy: { timestamp: 'asc' },
+    });
+    return rows.map((r) => ({
+      timestamp: r.timestamp.toISOString(),
+      netWorth: r.netWorthInCents / 100,
+      totalAssets: r.totalAssetsInCents / 100,
+      totalLiabilities: r.totalLiabsInCents / 100,
+    }));
+  }
 
   /* ─────────────────────────────────────────────────
    * PRIMARY AGGREGATOR — single source of truth
