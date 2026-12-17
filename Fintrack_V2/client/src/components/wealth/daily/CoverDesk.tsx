@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import { useDashboardStore } from '@/hooks/useDashboard';
 import { useDeleteInsurance, usePayPremium, type WealthSummary } from '@/hooks/usewealth';
 import { formatMoney } from '@/lib/format';
@@ -7,6 +8,7 @@ import { lifeCover } from '@/lib/wealth/cover';
 export function CoverDesk({ s, onAdd }: { s: WealthSummary; onAdd?: () => void }) {
   const { isMasked } = useDashboardStore();
   const m = (n: number) => formatMoney(n, { masked: isMasked });
+  const [nowMs] = useState(() => Date.now());
   const pay = usePayPremium(), del = useDeleteInsurance();
   const life = lifeCover(s);
   const policies = (s.insurancePolicies ?? []).filter((p) => p.isActive);
@@ -26,7 +28,7 @@ export function CoverDesk({ s, onAdd }: { s: WealthSummary; onAdd?: () => void }
         <p className="wp-p">{onAdd ? <button type="button" className="wp-link" onClick={onAdd}>Add a life policy to check your family&rsquo;s cover</button> : 'Add a life policy to check your family’s cover'}</p>
       )}
       {policies.map((p) => {
-        const dueIn = (new Date(p.nextDueDate).getTime() - Date.now()) / 864e5;
+        const dueIn = (new Date(p.nextDueDate).getTime() - nowMs) / 864e5;
         const d = new Date(p.nextDueDate);
         return (
           <div key={p.id} className={`wp-stub${dueIn <= 30 ? ' is-due' : ''}`}>

@@ -12,11 +12,12 @@ export function NetWorthChart({ history, now, notes, variant }: Props) {
   const { isMasked } = useDashboardStore();
   const id = useId().replace(/:/g, '');
   const [active, setActive] = useState<number | null>(null);
+  const [nowMs] = useState(() => Date.now());
   const phone = variant === 'phone';
   const W = phone ? 280 : 760, H = phone ? 120 : 280, L = phone ? 0 : 56, R = phone ? 8 : 12;
   const m = (n: number, compact = true) => formatMoney(n, { compact, masked: isMasked });
 
-  const pts = [...history.map((h) => ({ t: new Date(h.timestamp).getTime(), v: h.netWorth })), { t: Date.now(), v: now }];
+  const pts = [...history.map((h) => ({ t: new Date(h.timestamp).getTime(), v: h.netWorth })), { t: nowMs, v: now }];
   const g = chartGeometry(pts, W - L - R, H - (phone ? 0 : 22));
   if (!g) return <div className="wp-empty">Your chart starts next month</div>;
 

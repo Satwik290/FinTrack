@@ -69,7 +69,7 @@ export function StockForm({ onDone }: FormProps) {
     <>
       <Pick label="Market" value={exchange} onChange={(v) => { setExchange(v as typeof exchange); setQ(''); setSel(null); }} options={[['NSE', 'NSE'], ['US', 'US stocks'], ['CRYPTO', 'Crypto']]} />
       <Find label="Search" query={q} setQuery={(v) => { setQ(v); setSel(null); }} chosen={!!sel}
-        results={(results ?? []).filter(Boolean).map((r: any) => ({ key: r.ticker ?? r.symbol ?? '', primary: r.ticker ?? r.symbol ?? '', secondary: r.name ?? r.companyName ?? '' }))}
+        results={(results ?? []).filter(Boolean).map((r: { ticker?: string; symbol?: string; name?: string; companyName?: string }) => ({ key: r.ticker ?? r.symbol ?? '', primary: r.ticker ?? r.symbol ?? '', secondary: r.name ?? r.companyName ?? '' }))}
         onSelect={(r) => { setSel({ ticker: r.key, name: r.secondary || r.key }); setQ(r.secondary || r.key); }} />
       <Grid>
         <Field label="Quantity" value={qty} onChange={setQty} type="number" placeholder="10" />
