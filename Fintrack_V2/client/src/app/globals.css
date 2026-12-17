@@ -704,6 +704,9 @@ select.input { cursor: pointer; }
 .ft-ridge-mark { top: -24px; }
 .ft-ridge-empty { left: 30px; top: -26px; }
 
+@media (max-width: 1099px) {
+  .ft-ridge-mark { display: none; }
+}
 @media (max-width: 767px) {
   .ft-dhead { margin-bottom: 14px; }
   .ft-greet { font-size: 24px; }
@@ -753,6 +756,8 @@ select.input { cursor: pointer; }
 .ft-deck { position: relative; height: 178px; margin: 4px 6px 0; }
 .ft-note-slot { position: absolute; inset: 0; transform: rotate(var(--a)) translateY(calc(var(--i) * 7px)); transition: transform .45s cubic-bezier(.16, 1, .3, 1); }
 .ft-note { height: 100%; padding: 18px 20px; border-radius: 18px; color: #1A1712; box-shadow: 0 10px 24px rgba(20, 16, 10, 0.10); touch-action: pan-y; overflow: hidden; }
+.ft-note-slot[aria-hidden] .ft-note > * { opacity: 0; transition: opacity .25s; }
+.ft-deck:hover .ft-note-slot .ft-note > *, .ft-deck:focus-within .ft-note-slot .ft-note > * { opacity: 1; }
 .ft-deck:hover .ft-note-slot, .ft-deck:focus-within .ft-note-slot { transform: rotate(calc(var(--a) * 1.8)) translate(calc(var(--i) * 26px), calc(var(--i) * -6px)); }
 .ft-note.is-danger { background: #FFE6DA; }
 .ft-note.is-warning { background: #FFF5D6; }
@@ -771,6 +776,7 @@ select.input { cursor: pointer; }
 .dark .ft-note.is-success, [data-theme="dark"] .ft-note.is-success { background: #142A1D; }
 @media (max-width: 767px) {
   .ft-deck:hover .ft-note-slot { transform: rotate(var(--a)) translateY(calc(var(--i) * 7px)); }
+  .ft-deck:hover .ft-note-slot[aria-hidden] .ft-note > * { opacity: 0; }
   .ft-note-title { font-size: 22px; }
 }
 
@@ -834,6 +840,25 @@ select.input { cursor: pointer; }
 .ft-rank b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
 .ft-rank small { min-width: 52px; text-align: right; font-size: 12px; font-weight: 600; color: var(--text-muted); }
 .ft-rank small.is-pos { color: var(--success); } .ft-rank small.is-neg { color: var(--danger); }
+
+/* ── Dashboard layout ── */
+.ft-dash { display: flex; flex-direction: column; gap: 12px; max-width: 1320px; margin: 0 auto; }
+.ft-row { display: grid; gap: 12px; }
+.ft-row-3 { grid-template-columns: 1fr 1.15fr 1fr; }
+.ft-row-2 { grid-template-columns: 1fr 1.2fr; }
+.ft-row-bal { grid-template-columns: 1fr 2fr; }
+.ft-in { display: grid; min-width: 0; }
+.ft-in > .ft-card { height: 100%; }
+.ft-dash .ft-dhead { margin-bottom: 0; }
+@media (max-width: 1099px) {
+  .ft-row-3, .ft-row-2, .ft-row-bal { grid-template-columns: 1fr 1fr; }
+  .ft-row-3 > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .ft-row { display: contents; }
+  .ft-in { order: var(--po); }
+  .ft-skel-hero { height: 220px !important; }
+}
 
 /* ══════════════════════════════════════════════════
  *  SKELETON

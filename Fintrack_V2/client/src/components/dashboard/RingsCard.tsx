@@ -72,13 +72,14 @@ export function RingsCard() {
           {rings.map((r, i) => (
             <g key={r.id} transform="rotate(-90 60 60)" style={{ color: r.color }}>
               <circle cx={60} cy={60} r={R[i]} fill="none" stroke="var(--track)" strokeWidth={9} />
-              <motion.circle
-                cx={60} cy={60} r={R[i]} fill="none" stroke="currentColor" strokeWidth={9} strokeLinecap="round"
-                initial={{ pathLength: reduce ? (r.value ?? 0) / 100 : 0 }}
-                animate={{ pathLength: (r.value ?? 0) / 100 }}
-                transition={{ duration: reduce ? 0 : 1.8, delay: i * 0.15, ease: EASE }}
-                style={{ opacity: r.value ? 1 : 0 }}
-              />
+              {!!r.value && (
+                <motion.circle
+                  cx={60} cy={60} r={R[i]} fill="none" stroke="currentColor" strokeWidth={9} strokeLinecap="round"
+                  initial={{ pathLength: reduce ? r.value / 100 : 0 }}
+                  animate={{ pathLength: r.value / 100 }}
+                  transition={{ duration: reduce ? 0 : 1.8, delay: i * 0.15, ease: EASE }}
+                />
+              )}
               {bursts.includes(r.id) && !reduce && <Burst r={R[i]} />}
             </g>
           ))}

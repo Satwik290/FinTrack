@@ -63,7 +63,7 @@ export function Hero() {
 
   const { ridges, labels, marks } = useMemo(() => {
     const pts: Pt[] = history.map((h) => ({ t: new Date(h.timestamp).getTime(), v: h.netWorth }));
-    const live = wealth ? { t: Date.now(), v: wealth.netWorth } : null;
+    const live = wealth ? { t: Date.parse(today), v: wealth.netWorth } : null;
     const r = buildRidges(pts, live, isPhone ? 3 : 6);
     const series = [...pts, ...(live ? [live] : [])];
     const lbl = r.map((_, k) => {
@@ -74,11 +74,12 @@ export function Hero() {
     if (!isPhone && series.length > 1) {
       for (const ev of detectEvents(aggs)) {
         const i = series.findIndex((p) => monthKey(new Date(p.t)) === ev.key);
-        if (i >= 0) m.push({ x: i / (series.length - 1), label: ev.label });
+        const x = i / (series.length - 1);
+        if (i >= 0 && m.every((o) => Math.abs(o.x - x) > 0.18)) m.push({ x, label: ev.label });
       }
     }
     return { ridges: r, labels: lbl, marks: m };
-  }, [history, wealth, isPhone, aggs]);
+  }, [history, wealth, isPhone, aggs, today]);
 
   const empty = ridges.length === 1;
   const total = assets + liabilities || 1;
