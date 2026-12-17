@@ -1,6 +1,6 @@
 'use client';
 import { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useWealth } from '@/hooks/usewealth';
 import { useDashboardStore } from '@/hooks/useDashboard';
 import { formatMoney, formatPct } from '@/lib/format';
@@ -22,6 +22,7 @@ export function PortfolioHeatmap() {
     return [...mf, ...stk, ...ast].sort((a, b) => b.val - a.val).slice(0, 8);
   }, [wealth]);
   const total = items.reduce((s, h) => s + h.val, 0) || 1;
+  const reduce = useReducedMotion();
 
   return (
     <Card title="Portfolio" aside="Size is value, colour is return">
@@ -46,7 +47,7 @@ export function PortfolioHeatmap() {
               <motion.div
                 key={h.name + i}
                 className={`ft-heat-cell ${tone(h.pct, h.kind)}`}
-                initial={{ opacity: 0, scale: 0.94 }}
+                initial={reduce ? false : { opacity: 0, scale: 0.94 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: i * 0.04, ease: [0.16, 1, 0.3, 1] }}
                 style={{ flexBasis: w > 18 ? '43%' : w > 8 ? '28%' : w > 4 ? '20%' : '16%', minHeight: w > 18 ? 92 : w > 8 ? 72 : 58 }}

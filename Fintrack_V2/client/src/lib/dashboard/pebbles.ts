@@ -18,9 +18,10 @@ export function spendShares(txns: Txn[]): Share[] {
   for (const t of txns) if (t.type === 'expense') by.set(t.category, (by.get(t.category) ?? 0) + t.amount);
   const total = [...by.values()].reduce((s, v) => s + v, 0);
   if (total <= 0) return [];
-  const sorted = [...by.entries()].sort((a, b) => b[1] - a[1]);
+  // A real 'Other' category joins the rollup so there is only ever one 'Other'.
+  const sorted = [...by.entries()].filter(([c]) => c !== 'Other').sort((a, b) => b[1] - a[1]);
   const top = sorted.slice(0, 5).map(([category, amount]) => ({ category, amount, share: amount / total }));
-  const rest = sorted.slice(5).reduce((s, [, v]) => s + v, 0);
+  const rest = sorted.slice(5).reduce((s, [, v]) => s + v, 0) + (by.get('Other') ?? 0);
   if (rest > 0) top.push({ category: 'Other', amount: rest, share: rest / total });
   return top;
 }

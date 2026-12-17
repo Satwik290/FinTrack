@@ -11,7 +11,8 @@ export function Odometer({ value, masked, compact = false }: { value: number; ma
   const text = formatMoney(value, { masked, compact });
 
   return (
-    <span className="ft-odo" aria-label={masked ? 'Hidden amount' : text} role="text">
+    <span className="ft-odo">
+      <span className="sr-only">{masked ? 'Hidden amount' : text}</span>
       {[...text].map((ch, i) => {
         if (CURRENCY.test(ch)) return <span key={i} className="ft-odo-sym" aria-hidden>{ch}</span>;
         if (masked || reduce || !/\d/.test(ch)) return <span key={i} aria-hidden>{ch}</span>;

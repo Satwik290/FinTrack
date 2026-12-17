@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useTransactions, type Transaction } from '@/hooks/useTransactions';
 import { useDashboardStore } from '@/hooks/useDashboard';
-import { formatMoney } from '@/lib/format';
+import { currencySymbol, formatMoney } from '@/lib/format';
 import { localDate } from '@/lib/dashboard/period';
 import { Card } from './Card';
 
@@ -33,7 +33,7 @@ export function ActivityList() {
             return (
               <li key={t.id}>
                 <span className="ft-avatar-sm" style={{ background: income ? '#E3F7EA' : AVATAR[label.charCodeAt(0) % AVATAR.length] }} aria-hidden>
-                  {income ? '₹' : label.charAt(0).toUpperCase()}
+                  {income ? currencySymbol() : label.charAt(0).toUpperCase()}
                 </span>
                 <span className="ft-activity-main">
                   <b>{label}</b>

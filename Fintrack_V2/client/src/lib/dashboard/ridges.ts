@@ -26,3 +26,11 @@ export function buildRidges(history: Pt[], live: Pt | null, count = 6): number[]
   const max = Math.max(...all);
   return raw.map((r) => r.map((v) => (max === min ? 0.5 : (v - min) / (max - min))));
 }
+
+/** Change across the snapshot history; live values are left out because snapshots exclude MF and stocks. */
+export function snapshotDeltaPct(history: { netWorth: number }[]): number | null {
+  if (history.length < 2) return null;
+  const first = history[0].netWorth;
+  const last = history[history.length - 1].netWorth;
+  return first ? ((last - first) / Math.abs(first)) * 100 : null;
+}

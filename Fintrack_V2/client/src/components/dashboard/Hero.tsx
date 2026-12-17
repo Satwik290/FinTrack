@@ -9,10 +9,10 @@ import { useDashboardStore } from '@/hooks/useDashboard';
 import { useAppStore } from '@/store/useAppStore';
 import { hashSeed } from '@/lib/dashboard/seed';
 import { moodFor, dayPart, skyBlobs, weatherLine } from '@/lib/dashboard/sky';
-import { buildRidges, type Pt } from '@/lib/dashboard/ridges';
+import { buildRidges, snapshotDeltaPct, type Pt } from '@/lib/dashboard/ridges';
 import { detectEvents } from '@/lib/dashboard/events';
 import { budgetUsedPct, monthAggs, type Txn } from '@/lib/dashboard/period';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, needsCompact } from '@/lib/format';
 import { Odometer } from './Odometer';
 import { Sky } from './Sky';
 import { Ridges, type RidgeMark } from './Ridges';
@@ -54,8 +54,7 @@ export function Hero() {
   const monthSpend = thisMonth ? Object.values(thisMonth.byCategory).reduce((s, v) => s + v, 0) : 0;
   const used = budgetUsedPct(budgets.map((b) => b.limit), monthSpend);
   const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
-  const first = history[0]?.netWorth;
-  const netWorthDeltaPct = first ? ((netWorth - first) / Math.abs(first)) * 100 : null;
+  const netWorthDeltaPct = snapshotDeltaPct(history);
 
   const blobs = skyBlobs(moodFor(used), dayPart(now.getHours()), hashSeed(`${today}:${user?.id ?? 'guest'}`));
   const weather = weatherLine({ budgetUsedPct: used, daysLeft, netWorthDeltaPct });
@@ -91,7 +90,7 @@ export function Hero() {
         <div className="ft-hero-main">
           <p className="ft-hero-label">Net worth</p>
           <div className="ft-hero-value">
-            <Odometer value={netWorth} masked={masked} compact={isPhone && Math.abs(netWorth) >= 1e7} />
+            <Odometer value={netWorth} masked={masked} compact={isPhone && needsCompact(netWorth)} />
           </div>
           <p className="ft-weather">
             <em>{key}{rest.length ? '.' : ''}</em>{rest.length ? ' ' + rest.join('. ') : ''}

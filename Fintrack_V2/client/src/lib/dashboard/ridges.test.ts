@@ -50,3 +50,12 @@ test('detectEvents: nothing for empty or steady months', () => {
     [],
   );
 });
+
+test('snapshotDeltaPct compares snapshot with snapshot, never live with snapshot', async () => {
+  const { snapshotDeltaPct } = await import('./ridges.ts');
+  assert.equal(snapshotDeltaPct([]), null);
+  assert.equal(snapshotDeltaPct([{ netWorth: 100 }]), null);
+  assert.equal(snapshotDeltaPct([{ netWorth: 0 }, { netWorth: 50 }]), null);
+  assert.equal(snapshotDeltaPct([{ netWorth: 100 }, { netWorth: 120 }, { netWorth: 150 }]), 50);
+  assert.equal(snapshotDeltaPct([{ netWorth: -100 }, { netWorth: -50 }]), 50);
+});
