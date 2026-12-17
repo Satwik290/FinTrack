@@ -1,0 +1,241 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
+.Y{--pg:#F2EFEA;--cd:#fff;--tx:#141416;--mu:#68676C;--hl:rgba(0,0,0,.07);--gr:#168A4C;--rd:#D2382B;--tr:#E5E1DA;--sh:0 1px 2px rgba(0,0,0,.04),0 14px 38px rgba(40,30,10,.08);
+ font-family:Geist,-apple-system,sans-serif;color:var(--tx);background:var(--pg);border-radius:16px;padding:16px 18px 22px;flex:1;min-width:0;font-size:12px;position:relative;overflow:hidden}
+.Y *{box-sizing:border-box}.Y svg{display:block;overflow:visible}
+.ser{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400}
+.Y .bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.Y .logo{font-weight:600;font-size:13px}.Y .logo em{font-family:'Instrument Serif',serif;font-size:17px}
+.Y .seg{display:flex;background:var(--tr);border-radius:999px;padding:3px;gap:2px}
+.Y .seg span{padding:5px 10px;border-radius:999px;font-size:11px;font-weight:500;color:var(--mu)}
+.Y .seg .on{background:#141416;color:#fff}
+.Y .k{color:var(--mu);font-size:11px;font-weight:500}
+.Y .up{color:var(--gr);font-weight:500}.Y .dn{color:var(--rd);font-weight:500}
+.Y .card{background:var(--cd);border-radius:24px;padding:15px;box-shadow:var(--sh);border:1px solid var(--hl);position:relative}
+.Y .num{font-size:20px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:11px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.6);border:1px solid var(--hl)}
+
+/* ── HERO ── */
+.H{position:relative;overflow:hidden;border-radius:30px;background:#0B0A12;color:#F6F4F0;height:300px;padding:22px 24px}
+.H .bl{position:absolute;border-radius:50%;filter:blur(56px);pointer-events:none;animation:drift 16s ease-in-out infinite alternate}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,18px) scale(1.12)}100%{transform:translate(-30px,-10px) scale(.95)}}
+.H .top{position:relative;z-index:3;display:flex;justify-content:space-between}
+.H .lbl{color:rgba(255,255,255,.72);font-size:11px;font-weight:500}
+.H .big{font-size:76px;font-weight:600;letter-spacing:-.055em;line-height:1;margin:8px 0 10px;display:flex;align-items:flex-end}
+.H .big .ser{font-size:80px;letter-spacing:0;color:#FFD3AE;margin-right:4px;line-height:.9}
+.od{display:inline-flex;height:1em;overflow:hidden}
+.od .c{display:flex;flex-direction:column;animation:roll 1.8s cubic-bezier(.16,1,.3,1) forwards}
+.od .c span{height:1em;line-height:1}
+@keyframes roll{to{transform:translateY(calc(var(--n) * -1em))}}
+.H .weather{font-family:'Instrument Serif',serif;font-size:20px;line-height:1.15;max-width:330px;color:#fff}
+.H .weather i{font-style:italic;color:#9FF0D6}
+.H .side{width:190px}
+.H .gl{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:10px 12px;backdrop-filter:blur(16px);margin-bottom:8px}
+.H .gl .k{color:rgba(255,255,255,.7)}.H .gl .num{font-size:16px;margin-top:2px}
+.H .gl u{display:block;height:3px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:7px}
+.H .gl u i{display:block;height:100%;border-radius:3px;background:#9FF0D6;animation:grow 1.6s .4s cubic-bezier(.16,1,.3,1) both}
+@keyframes grow{from{width:0}}
+.R{position:absolute;left:0;right:0;bottom:0;height:150px;z-index:2}
+.R polyline{fill:#0B0A12;stroke:rgba(255,255,255,.32);stroke-width:.8;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s cubic-bezier(.16,1,.3,1) forwards;transition:stroke .25s}
+.R polyline:hover{stroke:#FFD3AE}
+.R polyline.now{stroke:#fff;stroke-width:2}
+@keyframes draw{to{stroke-dashoffset:0}}
+.R .ann{position:absolute;font-size:12px;color:rgba(255,255,255,.88);white-space:nowrap;opacity:0;animation:fade .6s 1.6s forwards}
+@keyframes fade{to{opacity:1}}
+.dot{animation:pulse 2.2s ease-out infinite}
+@keyframes pulse{0%{r:3.5;opacity:1}100%{r:12;opacity:0}}
+
+/* ── TICKER ── */
+.tk{margin:12px 0;border-radius:99px;background:#141416;color:#fff;overflow:hidden;white-space:nowrap;font-size:11.5px;padding:8px 18px}
+.tk>div{display:inline-flex;gap:30px;animation:mq 26s linear infinite}
+.tk:hover>div{animation-play-state:paused}
+.tk span{display:inline-flex;align-items:center;gap:6px}.tk b{font-weight:500}
+.tk .u{color:#5BE39A}.tk .d{color:#FF7A70}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* ── ROW ── */
+.row3{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:12px}
+.ring circle.f{animation:ring 1.8s cubic-bezier(.16,1,.3,1) both}
+@keyframes ring{from{stroke-dasharray:0 100}}
+.burst{animation:burst 1s 1.9s ease-out both}
+@keyframes burst{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(1.6)}}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+.cal span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px}
+.cal span.we{background:#F5F2EC}
+.cal i{display:block;border-radius:50%;background:#141416}
+.cal .today i{background:#FF7A3D;box-shadow:0 0 0 0 rgba(255,122,61,.5);animation:halo 2s infinite}
+@keyframes halo{to{box-shadow:0 0 0 9px rgba(255,122,61,0)}}
+.cal .fut i{background:#D6D1C8}
+.deck{position:relative;height:178px}
+.deck .n{position:absolute;inset:0;border-radius:22px;padding:15px;background:#FFF5D6;box-shadow:0 14px 30px rgba(120,90,0,.14);transition:transform .45s cubic-bezier(.16,1,.3,1)}
+.deck .n:nth-child(1){transform:rotate(5deg) translate(10px,4px);background:#E3F4FF}
+.deck .n:nth-child(2){transform:rotate(-3deg) translate(-6px,2px);background:#FFE6DA}
+.deck .n:nth-child(3){transform:rotate(-1.2deg)}
+.deck:hover .n:nth-child(1){transform:rotate(9deg) translate(46px,-6px)}
+.deck:hover .n:nth-child(2){transform:rotate(-8deg) translate(-40px,-2px)}
+.deck .n h4{font-family:'Instrument Serif',serif;font-weight:400;font-size:25px;line-height:1.02;margin:8px 0 6px;letter-spacing:-.01em}
+.deck .n p{margin:0;font-size:11.5px;color:#5c4b18;line-height:1.4}
+.ul{position:relative;white-space:nowrap}
+.ul svg{position:absolute;left:-2px;right:-2px;bottom:-6px;width:calc(100% + 4px);height:9px}
+.ul path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .8s 1.2s ease-out forwards}
+
+/* ── ROW 2 ── */
+.row2{display:grid;grid-template-columns:1fr 1.2fr;gap:12px;margin-top:12px}
+.tx{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--hl)}
+.tx:first-of-type{border-top:none}
+.tx i{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:600}
+.tx b{font-weight:500;display:block}.tx small{color:var(--mu);font-size:11px}
+.tx .a{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+.pb{animation:drop 1.1s cubic-bezier(.34,1.56,.64,1) both;transform-box:fill-box}
+@keyframes drop{0%{transform:translateY(-170px)}100%{transform:translateY(0)}}
+.pb:hover circle{transform:scale(1.06);transform-box:fill-box;transform-origin:center}
+.pb circle{transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+
+/* ── PHONE ── */
+.ph{width:186px;flex-shrink:0;border-radius:32px;border:6px solid #141416;height:404px;overflow:hidden;position:relative;padding:12px 10px;font-size:10px}
+.ph .H{height:auto;padding:14px 14px 0;border-radius:22px}
+.ph .H .big{font-size:36px;margin:4px 0 6px}.ph .H .big .ser{font-size:38px}
+.ph .R{position:relative;height:56px;margin:8px -14px 0}
+.tabb{position:absolute;left:9px;right:9px;bottom:9px;height:42px;border-radius:21px;background:rgba(20,20,22,.88);backdrop-filter:blur(14px);display:flex;justify-content:space-around;align-items:center}
+.tabb i{width:16px;height:16px;border-radius:5px;background:rgba(255,255,255,.25)}.tabb i.on{background:#fff}
+.legend{margin-top:18px;font-size:13px;line-height:1.55;columns:2;column-gap:28px}
+.legend p{break-inside:avoid;margin:0 0 10px}
+@media (prefers-reduced-motion:reduce){.Y *{animation:none!important}}
+</style>
+
+<h2>V1 Remix, pushed further — reload the page to replay the motion</h2>
+<p class="subtitle">Hover the ridges, the ticker, the note stack and the pebbles. Everything respects "reduce motion".</p>
+
+<div style="display:flex;gap:18px;align-items:flex-start">
+<div class="Y">
+  <div class="bar"><span class="logo">Fin<em>track</em></span><div class="seg"><span class="on">Dashboard</span><span>Transactions</span><span>Budget</span><span>Insights</span><span>Goals</span><span>Wealth</span><span>Copilot</span></div><span class="chip">🌆 Dusk palette</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px">
+    <div style="font-size:32px;font-weight:600;letter-spacing:-.04em;line-height:1">Good evening, <span class="ser" style="font-size:37px;letter-spacing:-.01em">Thanos.</span></div>
+    <div class="seg"><span>1M</span><span class="on">3M</span><span>1Y</span><span>All</span></div>
+  </div>
+
+  <div class="H">
+    <div class="bl" style="width:320px;height:300px;left:-80px;top:-120px;background:#3A5BFF;opacity:.85"></div>
+    <div class="bl" style="width:300px;height:260px;left:42%;top:-60px;background:#12C2A4;opacity:.6;animation-duration:19s;animation-direction:alternate-reverse"></div>
+    <div class="bl" style="width:220px;height:220px;right:-50px;top:-70px;background:#FF8A4C;opacity:.7;animation-duration:13s"></div>
+    <div class="top">
+      <div>
+        <div class="lbl">① Net worth · today's sky is clear</div>
+        <div class="big"><span class="ser">₹</span>
+          <span class="od"><span class="c" style="--n:4"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></span></span>,<span class="od"><span class="c" style="--n:3;animation-delay:.08s"><span>0</span><span>1</span><span>2</span><span>3</span></span><span class="c" style="--n:0"><span>0</span></span></span>,<span class="od"><span class="c" style="--n:0"><span>0</span></span><span class="c" style="--n:0"><span>0</span></span><span class="c" style="--n:0"><span>0</span></span></span>
+        </div>
+        <div class="weather">Clear skies. You're <i>18% under budget</i> with 15 days to go.</div>
+      </div>
+      <div class="side">
+        <div class="gl"><div class="k">Assets</div><div class="num">₹5,79,865</div><u><i style="width:79%"></i></u></div>
+        <div class="gl"><div class="k">Liabilities</div><div class="num">₹1,50,000</div><u><i style="width:21%;background:#FF9F7A"></i></u></div>
+      </div>
+    </div>
+    <div class="R">
+      <svg viewBox="0 0 600 150" preserveAspectRatio="none" style="width:100%;height:150px">
+        <polyline pathLength="1" style="animation-delay:0s" points="0,62 60,60 120,58 180,52 240,46 300,42 360,48 420,52 480,55 540,56 600,58 600,150 0,150"/>
+        <polyline pathLength="1" style="animation-delay:.1s" points="0,74 60,72 120,66 180,60 240,56 300,58 360,52 420,46 480,56 540,62 600,64 600,150 0,150"/>
+        <polyline pathLength="1" style="animation-delay:.2s" points="0,86 60,84 120,80 180,74 240,64 300,56 360,62 420,66 480,62 540,70 600,74 600,150 0,150"/>
+        <polyline pathLength="1" style="animation-delay:.3s" points="0,98 60,95 120,92 180,84 240,78 300,72 360,66 420,74 480,72 540,78 600,84 600,150 0,150"/>
+        <polyline pathLength="1" style="animation-delay:.4s" points="0,110 60,107 120,101 180,95 240,90 300,82 360,80 420,74 480,82 540,88 600,92 600,150 0,150"/>
+        <polyline class="now" pathLength="1" style="animation-delay:.55s" points="0,128 60,124 120,118 180,110 240,100 300,92 360,86 420,76 480,66 540,52 600,40 600,150 0,150"/>
+        <circle cx="600" cy="40" r="3.5" fill="#FFD3AE"/><circle class="dot" cx="600" cy="40" r="3.5" fill="none" stroke="#FFD3AE" stroke-width="1.5"/>
+      </svg>
+      <div class="ann" style="left:70%;top:4px">② <span class="ser" style="font-size:15px">salary hike</span> ↘</div>
+      <div class="ann" style="left:36%;top:30px"><span class="ser" style="font-size:15px">Goa trip</span> ↓</div>
+      <div class="ann" style="left:3%;top:40px;font-size:11px;opacity:.6">Jul</div>
+    </div>
+  </div>
+
+  <div class="tk"><div>
+    <span>③ <b>NIFTYBEES</b><svg width="34" height="12" viewBox="0 0 34 12"><polyline fill="none" stroke="#5BE39A" stroke-width="1.3" points="0,9 7,7 14,8 21,4 28,5 34,2"/></svg><em class="u" style="font-style:normal">▲ 0.42%</em></span>
+    <span><b>RELIANCE</b><svg width="34" height="12" viewBox="0 0 34 12"><polyline fill="none" stroke="#5BE39A" stroke-width="1.3" points="0,10 7,9 14,6 21,7 28,3 34,1"/></svg><em class="u" style="font-style:normal">▲ 1.20%</em></span>
+    <span><b>HDFC Flexi Cap</b><svg width="34" height="12" viewBox="0 0 34 12"><polyline fill="none" stroke="#FF7A70" stroke-width="1.3" points="0,3 7,4 14,2 21,6 28,7 34,9"/></svg><em class="d" style="font-style:normal">▼ 0.31%</em></span>
+    <span><b>GOLDBEES</b><svg width="34" height="12" viewBox="0 0 34 12"><polyline fill="none" stroke="#5BE39A" stroke-width="1.3" points="0,7 7,6 14,7 21,5 28,6 34,5"/></svg><em class="u" style="font-style:normal">▲ 0.08%</em></span>
+    <span><b>INFY</b><svg width="34" height="12" viewBox="0 0 34 12"><polyline fill="none" stroke="#FF7A70" stroke-width="1.3" points="0,2 7,3 14,5 21,4 28,8 34,10"/></svg><em class="d" style="font-style:normal">▼ 0.66%</em></span>
+    <span>③ <b>NIFTYBEES</b><svg width="34" height="12" viewBox="0 0 34 12"><polyline fill="none" stroke="#5BE39A" stroke-width="1.3" points="0,9 7,7 14,8 21,4 28,5 34,2"/></svg><em class="u" style="font-style:normal">▲ 0.42%</em></span>
+    <span><b>RELIANCE</b><svg width="34" height="12" viewBox="0 0 34 12"><polyline fill="none" stroke="#5BE39A" stroke-width="1.3" points="0,10 7,9 14,6 21,7 28,3 34,1"/></svg><em class="u" style="font-style:normal">▲ 1.20%</em></span>
+    <span><b>HDFC Flexi Cap</b><svg width="34" height="12" viewBox="0 0 34 12"><polyline fill="none" stroke="#FF7A70" stroke-width="1.3" points="0,3 7,4 14,2 21,6 28,7 34,9"/></svg><em class="d" style="font-style:normal">▼ 0.31%</em></span>
+    <span><b>GOLDBEES</b><svg width="34" height="12" viewBox="0 0 34 12"><polyline fill="none" stroke="#5BE39A" stroke-width="1.3" points="0,7 7,6 14,7 21,5 28,6 34,5"/></svg><em class="u" style="font-style:normal">▲ 0.08%</em></span>
+    <span><b>INFY</b><svg width="34" height="12" viewBox="0 0 34 12"><polyline fill="none" stroke="#FF7A70" stroke-width="1.3" points="0,2 7,3 14,5 21,4 28,8 34,10"/></svg><em class="d" style="font-style:normal">▼ 0.66%</em></span>
+  </div></div>
+
+  <div class="row3">
+    <div class="card">
+      <div class="k">④ Your rings</div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:8px">
+        <div style="position:relative">
+        <svg class="ring" width="104" height="104" viewBox="0 0 76 76">
+          <g fill="none" stroke-width="7" stroke-linecap="round" transform="rotate(-90 38 38)">
+            <circle cx="38" cy="38" r="32" stroke="rgba(22,138,76,.13)"/><circle class="f" cx="38" cy="38" r="32" stroke="#168A4C" pathLength="100" stroke-dasharray="100 100"/>
+            <circle cx="38" cy="38" r="23" stroke="rgba(58,91,255,.13)"/><circle class="f" style="animation-delay:.15s" cx="38" cy="38" r="23" stroke="#3A5BFF" pathLength="100" stroke-dasharray="62 100"/>
+            <circle cx="38" cy="38" r="14" stroke="rgba(255,138,76,.18)"/><circle class="f" style="animation-delay:.3s" cx="38" cy="38" r="14" stroke="#FF8A4C" pathLength="100" stroke-dasharray="35 100"/>
+          </g>
+          <circle class="burst" cx="38" cy="6" r="6" fill="none" stroke="#168A4C" stroke-width="1.5" style="transform-origin:38px 6px"/>
+        </svg></div>
+        <div style="font-size:11.5px;line-height:1.8"><div><span class="up">●</span> Saving goal <b>closed!</b></div><div><span style="color:#3A5BFF">●</span> Freedom 62%</div><div><span style="color:#FF8A4C">●</span> Goa fund 35%</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between"><span class="k">⑤ December, day by day</span><span class="k">M T W T F <b style="color:#141416">S S</b></span></div>
+      <div class="cal">
+        <span></span><span><i style="width:6px;height:6px"></i></span><span><i style="width:10px;height:10px"></i></span><span><i style="width:4px;height:4px"></i></span><span><i style="width:14px;height:14px"></i></span><span class="we"><i style="width:18px;height:18px"></i></span><span class="we"><i style="width:12px;height:12px"></i></span>
+        <span><i style="width:5px;height:5px"></i></span><span><i style="width:7px;height:7px"></i></span><span><i style="width:4px;height:4px"></i></span><span><i style="width:9px;height:9px"></i></span><span><i style="width:6px;height:6px"></i></span><span class="we"><i style="width:16px;height:16px"></i></span><span class="we"><i style="width:8px;height:8px"></i></span>
+        <span class="today"><i style="width:11px;height:11px"></i></span><span class="fut"><i style="width:4px;height:4px"></i></span><span class="fut"><i style="width:4px;height:4px"></i></span><span class="fut"><i style="width:4px;height:4px"></i></span><span class="fut"><i style="width:4px;height:4px"></i></span><span class="we fut"><i style="width:4px;height:4px"></i></span><span class="we fut"><i style="width:4px;height:4px"></i></span>
+      </div>
+      <div class="k" style="margin-top:8px">Weekends cost you 2.4× weekdays.</div>
+    </div>
+    <div class="deck">
+      <div class="n"><div class="k" style="color:#1E4FB8">Copilot · 3 of 3</div><h4>SIP due Friday.</h4></div>
+      <div class="n"><div class="k" style="color:#B4501C">Copilot · 2 of 3</div><h4>Entertainment at 92%.</h4></div>
+      <div class="n"><div class="k" style="color:#7a6420">⑥ Copilot noticed · 1 of 3</div>
+        <h4>Food is up <span class="ul">34%<svg viewBox="0 0 60 9" preserveAspectRatio="none"><path pathLength="1" d="M2,6 C15,2 32,8 58,3" fill="none" stroke="#FF6A2C" stroke-width="2.2" stroke-linecap="round"/></svg></span> this month.</h4>
+        <p>Three dinners out did most of it.<br><b>See them →</b></p></div>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div class="card"><div class="k" style="margin-bottom:4px">Recent activity</div>
+      <div class="tx"><i style="background:#FFE6D6;color:#B4501C">S</i><div><b>Swiggy</b><small>Food · 2:24 PM</small></div><span class="a">−₹420</span></div>
+      <div class="tx"><i style="background:#D9F2E3;color:#16733F">₹</i><div><b>Salary</b><small>Income · 9:00 AM</small></div><span class="a up">+₹10,000</span></div>
+      <div class="tx"><i style="background:#DFE9FF;color:#1E4FB8">U</i><div><b>Uber</b><small>Transport · Yesterday</small></div><span class="a">−₹186</span></div>
+      <div class="tx"><i style="background:#F3E3F7;color:#7B3A8C">J</i><div><b>Jio Fiber</b><small>Bills · Mon</small></div><span class="a">−₹999</span></div></div>
+    <div class="card" style="overflow:hidden"><div style="display:flex;justify-content:space-between"><span class="k">⑦ Where it went — drag the pebbles</span><span class="k">₹9,600</span></div>
+      <svg viewBox="0 0 260 150" style="width:100%;height:168px;margin-top:6px;font-family:Geist">
+        <g class="pb" style="animation-delay:.2s"><circle cx="62" cy="88" r="54" fill="#DCE5FF"/><text x="62" y="82" text-anchor="middle" font-size="12" fill="#1E4FB8">Food</text><text x="62" y="102" text-anchor="middle" font-size="21" font-weight="600" fill="#1E4FB8">40%</text></g>
+        <g class="pb" style="animation-delay:.35s"><circle cx="152" cy="104" r="40" fill="#D3F3EC"/><text x="152" y="100" text-anchor="middle" font-size="11" fill="#0E7C6B">Transport</text><text x="152" y="117" text-anchor="middle" font-size="16" font-weight="600" fill="#0E7C6B">24%</text></g>
+        <g class="pb" style="animation-delay:.5s"><circle cx="222" cy="112" r="34" fill="#FFE6D6"/><text x="222" y="109" text-anchor="middle" font-size="10" fill="#B4501C">Shopping</text><text x="222" y="124" text-anchor="middle" font-size="14" font-weight="600" fill="#B4501C">20%</text></g>
+        <g class="pb" style="animation-delay:.62s"><circle cx="128" cy="44" r="22" fill="#F3E3F7"/><text x="128" y="48" text-anchor="middle" font-size="10" font-weight="600" fill="#7B3A8C">Bills</text></g>
+        <g class="pb" style="animation-delay:.75s"><circle cx="186" cy="58" r="16" fill="#FFF0C2"/><text x="186" y="61" text-anchor="middle" font-size="9" font-weight="600" fill="#7a6420">Fun</text></g>
+      </svg></div>
+  </div>
+</div>
+
+<div class="Y ph" style="flex:none">
+  <div class="k">Wed, 16 Dec · 🌆</div>
+  <div style="font-size:22px;font-weight:600;letter-spacing:-.035em;margin:2px 0 9px">Evening, <span class="ser" style="font-size:25px">Thanos.</span></div>
+  <div class="H">
+    <div class="bl" style="width:170px;height:170px;left:-50px;top:-70px;background:#3A5BFF;opacity:.85"></div>
+    <div class="bl" style="width:150px;height:130px;right:-40px;top:-30px;background:#FF8A4C;opacity:.65"></div>
+    <div style="position:relative;z-index:3"><div class="lbl">Net worth</div><div class="big"><span class="ser">₹</span>4.3L</div><div class="weather" style="font-size:13px">Clear skies. <i>18% under budget.</i></div></div>
+    <div class="R"><svg viewBox="0 0 300 56" preserveAspectRatio="none" style="width:100%;height:56px"><polyline pathLength="1" points="0,24 60,22 120,16 180,14 240,20 300,22 300,56 0,56"/><polyline pathLength="1" style="animation-delay:.15s" points="0,34 60,32 120,28 180,26 240,24 300,30 300,56 0,56"/><polyline class="now" pathLength="1" style="animation-delay:.3s" points="0,50 60,46 120,40 180,32 240,24 300,12 300,56 0,56"/></svg></div>
+  </div>
+  <div class="deck" style="height:92px;margin:14px 4px 0">
+    <div class="n" style="padding:10px;border-radius:16px"></div><div class="n" style="padding:10px;border-radius:16px"></div>
+    <div class="n" style="padding:10px;border-radius:16px"><div class="k" style="color:#7a6420">Swipe · 1 of 3</div><div class="ser" style="font-size:17px;line-height:1.05;margin-top:4px">Food is up 34% this month.</div></div>
+  </div>
+  <div class="card" style="padding:10px;border-radius:18px;display:flex;gap:9px;align-items:center;margin-top:14px"><svg class="ring" width="46" height="46" viewBox="0 0 76 76"><g fill="none" stroke-width="8" stroke-linecap="round" transform="rotate(-90 38 38)"><circle class="f" cx="38" cy="38" r="32" stroke="#168A4C" pathLength="100" stroke-dasharray="100 100"/><circle class="f" cx="38" cy="38" r="22" stroke="#3A5BFF" pathLength="100" stroke-dasharray="62 100"/><circle class="f" cx="38" cy="38" r="12" stroke="#FF8A4C" pathLength="100" stroke-dasharray="35 100"/></g></svg><div style="font-size:11px;line-height:1.45">Saving goal <b>closed!</b><br><span class="k" style="font-size:10.5px">Freedom 62%</span></div></div>
+  <div class="tabb"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+</div>
+</div>
+
+<div class="legend">
+<p><b>① Living sky + weather line.</b> The aurora slowly drifts. Its colours come from your month and the time of day (dawn, day, dusk, night), and a one-line "forecast" sums up your money in plain words.</p>
+<p><b>Odometer net worth.</b> Digits roll into place like a mechanical counter, and again whenever the number changes.</p>
+<p><b>② Ridges become the landscape.</b> Months of history are the full-bleed horizon of the hero. They draw in one by one, light up on hover, and this month's ridge ends in a pulsing "you are here" dot.</p>
+<p><b>③ Ticker with sparklines.</b> Each holding carries its own mini trend. It pauses on hover.</p>
+<p><b>④ Rings that celebrate.</b> The rings sweep closed on load, and a ring that hits 100% fires a small burst. The burst plays once only.</p>
+<p><b>⑤ Calendar constellation.</b> The whole month as a calendar of dots sized by spend, with weekends shaded, today glowing, and a one-line pattern found for you.</p>
+<p><b>⑥ A deck of Copilot notes.</b> Insights stack like real notes at slightly random angles. They fan out on hover and swipe on the phone.</p>
+<p><b>⑦ Pebbles with physics.</b> Categories drop in and settle with a bounce, swell on hover, and can be dragged in the build.</p>
+</div>
