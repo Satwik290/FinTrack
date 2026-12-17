@@ -24,3 +24,19 @@ test('extraSteps', () => {
   assert.ok(extraSteps(5000).every((v) => v % 100 === 0));
   assert.ok(extraSteps(500).every((v) => v % 10 === 0));
 });
+
+import { loanView } from './payoff.ts';
+const L = (o: object = {}): any => ({ totalPrincipalInCents: 80000000, remainingBalanceInCents: 64000000, interestRate: 9.1, emiInCents: 1660000, ...o });
+test('loanView', () => {
+  const v = loanView(L(), new Date(2026, 11, 17));
+  assert.equal(v.done, 0.2);
+  assert.equal(v.emi, 16600);
+  assert.equal(v.base!.months, 46);
+  assert.equal(v.freeOn!.getFullYear(), 2030);
+});
+test('loanView without EMI', () => {
+  for (const emiInCents of [undefined, 0]) {
+    const v = loanView(L({ emiInCents }), new Date());
+    assert.deepEqual([v.emi, v.base, v.freeOn], [null, null, null]);
+  }
+});

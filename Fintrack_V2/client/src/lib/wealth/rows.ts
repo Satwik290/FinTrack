@@ -19,7 +19,7 @@ export function toRows(s: WealthSummary): Row[] {
     })),
     ...(s.mfHoldings ?? []).map((h): Row => ({
       id: h.id, kind: 'fund', symbol: h.schemeName.split(/\s+/).slice(0, 2).join(' '), name: h.schemeName,
-      sub: `${h.fundHouse ?? ''} ${h.category ?? ''}`.trim() || `${h.units} units`, value: h.currentValue,
+      sub: [`${h.fundHouse ?? ''} ${h.category ?? ''}`.trim() || `${h.units} units`, h.isSIP && h.sipDay ? `SIP on the ${h.sipDay}th` : ''].filter(Boolean).join(' · '), value: h.currentValue,
       invested: h.investedAmount, pnl: h.pnl, pct: h.investedAmount ? h.pnlPct : null,
       price: h.currentNAV, checkedAt: h.navLastUpdated ?? null, schemeCode: h.schemeCode, deleteAs: 'fund',
     })),
