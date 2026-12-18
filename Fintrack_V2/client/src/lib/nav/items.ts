@@ -28,7 +28,8 @@ export const SETTINGS_ITEM: NavItem = {
   keywords: ['account', 'theme', 'profile'],
 };
 
-export const PHONE_TAB_HREFS = ['/dashboard', '/transactions', '/wealth'] as const;
+/** Pages that live in the phone More sheet, in display order. */
+export const MORE_HREFS = ['/transactions', '/budget', '/wealth', '/goals', '/insights', '/tools'] as const;
 
 export function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(href + '/');
