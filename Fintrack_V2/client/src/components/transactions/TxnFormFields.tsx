@@ -1,14 +1,16 @@
 'use client';
-import type { UseFormReturn } from 'react-hook-form';
+import { useFormState, useWatch, type UseFormReturn } from 'react-hook-form';
 import { currencySymbol } from '@/lib/format';
 import { CATEGORY_OPTIONS } from '@/lib/dashboard/categories';
 import type { TxnForm } from '@/lib/transactions/schema';
 
 /** Shared by the inline edit row and the add sheet. */
 export function TxnFormFields({ form, idPrefix }: { form: UseFormReturn<TxnForm>; idPrefix: string }) {
-  const { register, watch, formState: { errors } } = form;
-  const type = watch('type');
-  const current = watch('category');
+  const { register, control } = form;
+  // Subscribe here, not through `form`, so this component re-renders when they change.
+  const { errors } = useFormState({ control });
+  const type = useWatch({ control, name: 'type' });
+  const current = useWatch({ control, name: 'category' });
   const options = current && !CATEGORY_OPTIONS.includes(current) ? [...CATEGORY_OPTIONS, current] : CATEGORY_OPTIONS;
   const id = (n: string) => `${idPrefix}-${n}`;
 

@@ -14,19 +14,26 @@ const today = () => {
 const blank = (): TxnForm => ({ type: 'expense', amount: '' as unknown as number, category: 'Food', merchant: '', date: today(), note: '' });
 
 export function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  // Mounted fresh on every open, so the form never needs a reset.
+  return open ? <AddDialog onClose={onClose} /> : null;
+}
+
+function AddDialog({ onClose }: { onClose: () => void }) {
   const create = useCreateTransaction();
   const form = useForm<TxnForm>({ resolver: zodResolver(txnSchema) as Resolver<TxnForm>, defaultValues: blank() });
+  const { setFocus } = form;
 
   useEffect(() => {
-    if (!open) return;
-    form.reset(blank());
-    const f = requestAnimationFrame(() => form.setFocus('amount'));
+    const f = requestAnimationFrame(() => setFocus('amount'));
+    return () => cancelAnimationFrame(f);
+  }, [setFocus]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
-    return () => { cancelAnimationFrame(f); window.removeEventListener('keydown', onKey); };
-  }, [open, onClose, form]);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
-  if (!open) return null;
   const submit = form.handleSubmit((v) => create.mutate({ ...v, note: v.note || undefined }, { onSuccess: onClose }));
 
   return (

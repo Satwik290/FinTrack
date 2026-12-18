@@ -33,7 +33,7 @@ export function TxnRow({ txn, open, onToggle, masked }: { txn: Transaction; open
           <b>{label}</b>
           <small>
             <span className="ft-tx-cat" style={{ background: bg, color: fg }}>{txn.category}</span>
-            {txn.note && <span className="ft-tx-note"> {txn.note}</span>}
+            {txn.note && !open && <span className="ft-tx-rownote"> {txn.note}</span>}
           </small>
         </span>
         <span className={`ft-tx-amt${income ? ' is-income' : ''}`}>

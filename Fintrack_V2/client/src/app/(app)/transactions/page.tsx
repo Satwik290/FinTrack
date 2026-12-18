@@ -1,6 +1,6 @@
 'use client';
 import { Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Plus } from 'lucide-react';
 import { useTransactions, type Transaction } from '@/hooks/useTransactions';
@@ -55,7 +55,6 @@ function Skeleton() {
 }
 
 function TransactionsView({ initialQuery, initialAdd }: { initialQuery: string; initialAdd: boolean }) {
-  const router = useRouter();
   const reduce = useReducedMotion();
   const isPhone = useIsPhone();
   const masked = useDashboardStore((s) => s.isMasked);
@@ -96,8 +95,9 @@ function TransactionsView({ initialQuery, initialAdd }: { initialQuery: string; 
 
   const closeAdd = useCallback(() => {
     setAddOpen(false);
-    if (initialAdd) router.replace('/transactions');
-  }, [initialAdd, router]);
+    // Drop ?add=1 so a reload doesn't reopen the sheet (Next syncs native history calls with useSearchParams).
+    if (initialAdd) window.history.replaceState(null, '', '/transactions');
+  }, [initialAdd]);
 
   const lift = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.04, duration: 0.4, ease: [0.16, 1, 0.3, 1] as const } });
   const gutter = (isPhone ? RIVER.phone.cx : RIVER.desktop.cx) * 2;
