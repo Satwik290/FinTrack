@@ -19,10 +19,9 @@ export function PhoneTabBar() {
   const moreActive = [...MORE_TILES, SETTINGS].some((m) => isActive(pathname, m.href));
 
   const addPayment = () => {
-    const url = '/transactions?add=1';
-    // A query-only router.push on the same page doesn't navigate; Next syncs native history calls instead.
-    if (pathname.startsWith('/transactions')) window.history.pushState(null, '', url);
-    else router.push(url);
+    // On Transactions the page opens its own sheet, so filters and search text survive; elsewhere go there with ?add=1.
+    if (pathname.startsWith('/transactions')) window.dispatchEvent(new Event('ft:add-payment'));
+    else router.push('/transactions?add=1');
   };
 
   const tab = ({ href, icon: Icon, label }: (typeof PHONE_TABS)[number]) => {

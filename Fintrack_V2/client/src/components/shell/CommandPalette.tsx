@@ -50,7 +50,9 @@ function PaletteDialog() {
   };
 
   const onKeyDown = (ev: React.KeyboardEvent) => {
-    if (ev.key === 'Escape') { ev.preventDefault(); close(); }
+    if (ev.nativeEvent.isComposing) return; // Enter confirms IME text; it must not navigate
+    if (ev.key === 'Tab') ev.preventDefault(); // the input is the only control; keep focus inside the dialog
+    else if (ev.key === 'Escape') { ev.preventDefault(); close(); }
     else if (ev.key === 'ArrowDown') { ev.preventDefault(); setActive((current + 1) % entries.length); }
     else if (ev.key === 'ArrowUp') { ev.preventDefault(); setActive((current - 1 + entries.length) % entries.length); }
     else if (ev.key === 'Enter' && entries[current]) { ev.preventDefault(); go(entries[current]); }

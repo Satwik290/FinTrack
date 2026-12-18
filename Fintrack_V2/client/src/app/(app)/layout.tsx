@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { MotionConfig } from "framer-motion";
 import { TopNav } from "@/components/shell/TopNav";
 import { PhoneTabBar } from "@/components/shell/PhoneTabBar";
 import { PhoneHeader } from "@/components/shell/PhoneHeader";
@@ -28,20 +29,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (isMobile) {
     return (
-      <div className="ft-app">
+      <MotionConfig reducedMotion="user"><div className="ft-app">
         <PhoneHeader />
         <main className="app-main ft-main-phone">{children}</main>
         <PhoneTabBar />
         <CommandPalette />
-      </div>
+      </div></MotionConfig>
     );
   }
 
   return (
-    <div className="ft-app">
+    <MotionConfig reducedMotion="user"><div className="ft-app">
       <TopNav />
       <main className="app-main ft-main">{children}</main>
       <CommandPalette />
-    </div>
+    </div></MotionConfig>
   );
 }
