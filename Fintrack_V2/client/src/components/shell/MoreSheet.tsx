@@ -4,9 +4,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { LogOut } from 'lucide-react';
 import { MORE_TILES, SETTINGS } from './nav';
 import { useAuth } from '@/hooks/useAuth';
+import { useScrollLock } from '@/components/ui/useScrollLock';
 
 export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { logout } = useAuth();
+  useScrollLock(open);
 
   return (
     <AnimatePresence>

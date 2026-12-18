@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { useScrollLock } from '@/components/ui/useScrollLock';
 import { AssetForm, FundForm, LoanForm, PolicyForm, StockForm } from './forms';
 
 export type AddKind = 'stock' | 'fund' | 'sip' | 'asset' | 'loan' | 'policy';
@@ -9,6 +10,7 @@ export function AddSheet({ open, kind, onClose }: { open: boolean; kind: AddKind
   const ref = useRef<HTMLDialogElement>(null);
   const [picked, setPicked] = useState<AddKind | null>(null);
   const current = kind ?? picked;
+  useScrollLock(open);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;

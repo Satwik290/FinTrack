@@ -1195,7 +1195,7 @@ select.input { cursor: pointer; }
   .ft-tx-list { padding-right: 12px; }
   .ft-tx-detail-in { padding-left: 14px; }
   .ft-tx-form { grid-template-columns: 1fr; }
-  .ft-tx-sheet { top: auto; left: 0; width: 100%; max-height: 88vh; border-radius: 26px 26px 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .ft-tx-sheet { top: auto; left: 0; width: 100%; max-height: calc(100dvh - 24px); border-radius: 26px 26px 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom) + var(--kb, 0px)); overscroll-behavior: contain; }
   .ft-tx-grip { display: block; margin: 0 auto -6px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1316,7 +1316,6 @@ select.input { cursor: pointer; }
 .wp-ad b { display: block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
 .wp-ad em { font-family: var(--font-serif), serif; font-size: 18px; display: block; }
 .wp-sheet { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100dvh; }
-body:has(dialog[open]) { overflow: hidden; } /* modal sheets: the page behind must not scroll */
 .wp-sheet > div { overscroll-behavior: contain; }
 .wp-sheet::backdrop { background: rgba(10, 9, 14, .55); }
 .wp-sheet > div { background: var(--wp-paper, #F4F0E8); color: var(--wp-ink, #16151A); width: min(520px, 100vw); max-height: 90dvh; overflow: auto; padding: 20px; border-radius: 16px; }
