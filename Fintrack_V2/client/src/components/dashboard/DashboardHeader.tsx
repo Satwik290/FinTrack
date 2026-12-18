@@ -35,7 +35,7 @@ export function DashboardHeader() {
           ))}
         </div>
         <CopilotOmnibar />
-        <button className="ft-iconbtn" onClick={() => router.push('/transactions')} aria-label="Add transaction"><Plus size={16} /></button>
+        <button className="ft-iconbtn" onClick={() => router.push('/transactions?add=1')} aria-label="Add transaction"><Plus size={16} /></button>
         <button className="ft-iconbtn" onClick={() => refetch()} aria-label="Refresh"><RefreshCw size={15} className={isFetching ? 'ft-spin' : ''} /></button>
         <button className="ft-iconbtn" onClick={togglePrivacyMode} aria-pressed={isMasked} aria-label={isMasked ? 'Show amounts' : 'Hide amounts'}>
           {isMasked ? <EyeOff size={15} /> : <Eye size={15} />}

@@ -4,9 +4,8 @@ import { useTransactions, type Transaction } from '@/hooks/useTransactions';
 import { useDashboardStore } from '@/hooks/useDashboard';
 import { currencySymbol, formatMoney } from '@/lib/format';
 import { localDate } from '@/lib/dashboard/period';
+import { tintFor } from '@/lib/dashboard/categories';
 import { Card } from './Card';
-
-const AVATAR = ['#DCE5FF', '#D3F3EC', '#FFE6D6', '#F3E3F7', '#FFF0C2'];
 
 function when(date: string): string {
   const d = localDate(date);
@@ -32,7 +31,7 @@ export function ActivityList() {
             const label = t.merchant || t.category;
             return (
               <li key={t.id}>
-                <span className="ft-avatar-sm" style={{ background: income ? '#E3F7EA' : AVATAR[label.charCodeAt(0) % AVATAR.length] }} aria-hidden>
+                <span className="ft-avatar-sm" style={{ background: tintFor(income ? 'Salary' : t.category)[0] }} aria-hidden>
                   {income ? currencySymbol() : label.charAt(0).toUpperCase()}
                 </span>
                 <span className="ft-activity-main">
