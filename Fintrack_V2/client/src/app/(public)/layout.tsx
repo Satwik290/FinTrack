@@ -1,4 +1,8 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SITE_URL } from '@/lib/site';
+
+export const metadata: Metadata = { metadataBase: new URL(SITE_URL) };
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
