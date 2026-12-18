@@ -24,7 +24,9 @@ const browserLocale = () => (typeof navigator === 'undefined' ? undefined : navi
 const trim = (n: number) => String(Math.round(n * 10) / 10);
 
 export default function CalculatorView({ calc, prefill, onSaveGoal }: Props) {
-  const initial = (): Values => ({ ...Object.fromEntries(calc.inputs.map((i) => [i.key, i.default])), ...(prefill as Values) });
+  // Prefill keys that are undefined or not finite are ignored, so they never overwrite a default or show the tag.
+  const usable = Object.fromEntries(Object.entries(prefill ?? {}).filter(([, v]) => typeof v === 'number' && Number.isFinite(v))) as Values;
+  const initial = (): Values => ({ ...Object.fromEntries(calc.inputs.map((i) => [i.key, i.default])), ...usable });
   const [values, setValues] = useState<Values>(initial);
   const [edited, setEdited] = useState<Record<string, true>>({});
   const [picked, setPicked] = useState<string>();
@@ -48,8 +50,8 @@ export default function CalculatorView({ calc, prefill, onSaveGoal }: Props) {
     }
   };
 
-  const hasPrefill = !!prefill && Object.keys(prefill).length > 0;
-  const tagged = (k: string) => hasPrefill && k in prefill! && !edited[k];
+  const hasPrefill = Object.keys(usable).length > 0;
+  const tagged = (k: string) => k in usable && !edited[k];
   const headline = result?.headline;
   const canSave = !!calc.goal && !!onSaveGoal && !!result && !shownMessage;
 

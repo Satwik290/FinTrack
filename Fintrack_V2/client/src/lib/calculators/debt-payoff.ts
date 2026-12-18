@@ -77,10 +77,10 @@ export const debtPayoff: Calculator = {
   },
   prefill(d) {
     const out: Values = {};
-    [...d.liabilities]
-      .sort((a, b) => b.balance - a.balance)
-      .slice(0, 3)
-      .forEach((l, idx) => {
+    const top = [...d.liabilities].sort((a, b) => b.balance - a.balance).slice(0, 3);
+    // Unused slots must not keep the sample debts.
+    for (let i = top.length + 1; i <= 3; i++) out[`d${i}Balance`] = 0;
+    top.forEach((l, idx) => {
         const i = idx + 1;
         out[`d${i}Balance`] = l.balance;
         out[`d${i}Rate`] = l.ratePct;

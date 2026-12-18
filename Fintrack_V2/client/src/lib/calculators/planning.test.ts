@@ -38,6 +38,13 @@ test('savings goal deadline and prefill', () => {
   assert.deepEqual(savingsGoal.prefill!({ liabilities: [], goals: [{ title: 'x', target: 1, current: 0, deadline: day(-1) }] }), {});
 });
 
+test('savings goal prefill stays inside input limits', () => {
+  assert.deepEqual(savingsGoal.prefill!({ liabilities: [], goals: [{ title: 'tiny', target: 0, current: 0, deadline: day(30) }] }), {});
+  const p = savingsGoal.prefill!({ liabilities: [], goals: [{ title: 'big', target: 5e12, current: 6e12, deadline: day(30) }] });
+  assert.equal(p.target, 1e10);
+  assert.equal(p.saved, 1e10);
+});
+
 test('emergency fund', () => {
   const r = emergencyFund.compute({ monthlySpend: 2000, monthsCover: 6, saved: 5000 });
   assert.equal(r.headline?.value, 12000);

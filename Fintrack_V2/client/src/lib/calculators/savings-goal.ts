@@ -30,12 +30,12 @@ export const savingsGoal: Calculator = {
     let best: { g: PrefillData['goals'][number]; ms: number } | null = null;
     for (const g of d.goals) {
       const ms = Date.parse(g.deadline) - Date.now();
-      if (Number.isFinite(ms) && ms > 0 && (!best || ms < best.ms)) best = { g, ms };
+      if (Number.isFinite(ms) && ms > 0 && g.target >= 1 && (!best || ms < best.ms)) best = { g, ms };
     }
     if (!best) return {};
     return {
-      target: best.g.target,
-      saved: best.g.current,
+      target: Math.min(1e10, best.g.target),
+      saved: Math.min(1e10, Math.max(0, best.g.current)),
       months: Math.min(600, Math.max(1, Math.round(best.ms / 86400000 / 30.4375))),
     };
   },

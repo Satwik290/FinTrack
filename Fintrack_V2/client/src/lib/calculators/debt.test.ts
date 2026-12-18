@@ -42,6 +42,9 @@ test('prefill takes the three largest liabilities', () => {
     goals: [],
   });
   assert.deepEqual(p, { d1Balance: 900, d1Rate: 10, d1Min: 30, d2Balance: 500, d2Rate: 7, d3Balance: 300, d3Rate: 8, d3Min: 20 });
+  assert.deepEqual(debtPayoff.prefill!({ liabilities: [{ name: 'a', balance: 700, ratePct: 9 }], goals: [] }), {
+    d1Balance: 700, d1Rate: 9, d2Balance: 0, d3Balance: 0,
+  });
 });
 
 test('net worth', () => {
