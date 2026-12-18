@@ -20,7 +20,7 @@ Why: the public side earns visitors, the in-app side makes the product more usef
 
 **Non-goals (this release)**
 - Rules-based calculators: income tax, tax-saving deposits, capital gains. They need per-country rules that change every year and carry liability if wrong. They come later, country by country.
-- Backend changes. The section is client-only. Saving a goal reuses the existing `useGoals().addGoal`. Note: that hook keeps goals in local state with sample data and has no endpoint, so a saved goal lasts only for the session until the Goals page is given real storage.
+- Backend changes. The section is client-only. Saving a goal uses the existing `POST /goals` endpoint (the one the Goals page uses), and prefill reads `GET /goals`. The old `hooks/useGoals.ts` is a local mock and is not used.
 - Saving calculator runs, sharing links with results, PDF export, user accounts for public visitors.
 - A visitor-facing currency list beyond the few currencies `Intl` supports well (§6 sets the starting list).
 
@@ -38,7 +38,7 @@ Why: the public side earns visitors, the in-app side makes the product more usef
 - Breakpoints: phone <768, tablet 768-1099, desktop ≥1100.
 - The in-app routes live in `app/(app)/` behind login. The public routes need their own layout that does not require login. `app/page.tsx` (landing) and `app/auth/` are the only public routes today, so there is no public layout to reuse beyond `components/landing/LandingNavbar.tsx`. Login is enforced only in the `(app)` layout (a client-side token check, no middleware), so new public routes need no allow-list.
 - A liability already carries `interestRate`, `remainingBalanceInCents` and optional `emiInCents` (`hooks/usewealth.ts`), so the loan calculators can prefill fully. Where a field is missing for a user (for example no EMI), that input stays at its default with no tag; no data-model change.
-- Existing hooks that can supply prefill: `useGoals`, `useWealth` / `useWealthSummary`, `useBudgets`, `useTransactions`, `useStockPortfolio`, `useMFPortfolio`. The exact fields each calculator reads are for the builder to confirm against those hooks.
+- Existing hooks that can supply prefill (goals come from `GET /goals`, the Goals page query): `useWealth` / `useWealthSummary`, `useBudgets`, `useTransactions`, `useStockPortfolio`, `useMFPortfolio`. The exact fields each calculator reads are for the builder to confirm against those hooks.
 - Money and numbers: `lib/format.ts` (`formatMoney`, `formatPct`, `currencySymbol`) is the one place currency formatting lives. Its default is INR / en-IN until a user setting exists.
 - Tests: `npm test` runs `node --test "src/**/*.test.ts"` with `.ts` import suffixes. Each calculator's math gets a test.
 - Global product: 3-region audience, no India-only values. The public pages compute in the browser, so the 3-region data-residency rule holds for them with no extra work. Prefill goes through the existing authenticated API like every other page.

@@ -183,8 +183,8 @@ Inputs: `loan-emi`: `principal` (money), `ratePct` (percent, 0-60), `years` (yea
 **Files:** Create `app/(app)/tools/page.tsx`, `app/(app)/tools/[slug]/page.tsx`, `hooks/useCalculatorPrefill.ts`; modify `components/shell/nav.ts`.
 
 **Interfaces:**
-- Produces `useCalculatorPrefill(calc: Calculator): { values: Partial<Values>; ready: boolean }`: builds `PrefillData` from `useWealthSummary()` (liabilities: cents → major units, `interestRate` → `ratePct`; `totalAssets`/`totalLiabilities`/`netWorth` as given), `useTransactions()` (monthlySpend = average monthly expense over the last 3 full months of data, or `undefined` with no expenses), `useGoals()`, and `useWealth` or the mutual-fund hook for `mfSipMonthly`; then calls `calc.prefill?.(data)`. Confirm each field's unit and name against the hook return types before mapping; leave a field `undefined` when it cannot be mapped.
-- Consumes `useGoals().addGoal(data: NewGoalInput)` for "save as goal". **Known limit:** `useGoals` keeps goals in local component state seeded with sample data (`hooks/useGoals.ts`), so a saved goal shows in the session but is not stored. The button is wired to `addGoal` and shows "Added to Goals"; true saving is the existing Goals page's job to fix.
+- Produces `useCalculatorPrefill(calc: Calculator): { values: Partial<Values>; ready: boolean }`: builds `PrefillData` from `useWealthSummary()` (liabilities: cents → major units, `interestRate` → `ratePct`; `totalAssets`/`totalLiabilities`/`netWorth` as given), `useTransactions()` (monthlySpend = average monthly expense over the last 3 full months of data, or `undefined` with no expenses), `GET /goals` (same query key as the Goals page), and `useWealth` or the mutual-fund hook for `mfSipMonthly`; then calls `calc.prefill?.(data)`. Confirm each field's unit and name against the hook return types before mapping; leave a field `undefined` when it cannot be mapped.
+- "Save as goal" opens a confirm sheet (title, amount, date) and calls the real `POST /goals` (deadline as a full ISO datetime), then invalidates the `['goals']` query and shows "Added to Goals". Prefill reads `GET /goals`. `hooks/useGoals.ts` is a local mock and is not used.
 - `nav.ts`: add `{ href: '/tools', icon: Calculator, label: 'Calculators' }` (lucide `Calculator`) to `NAV`; it is not in `PHONE`, so it lands in `MORE_ITEMS`.
 
 - [ ] **Step 1:** Add the nav item; run `npm test` (no nav test exists; this is a safe check) and confirm the sidebar shows it in `npm run dev`.
@@ -199,12 +199,12 @@ Inputs: `loan-emi`: `principal` (money), `ratePct` (percent, 0-60), `years` (yea
 - [ ] **Step 1:** `npm test`, `npm run lint`, `npm run build` all pass with no warnings introduced.
 - [ ] **Step 2:** Check each public page with the browser's accessibility tree or an axe pass: labelled inputs, visible focus, contrast in light and dark, phone width 375px with no horizontal scroll.
 - [ ] **Step 3:** Confirm no network request carries input values from a public page (browser network tab while typing).
-- [ ] **Step 4:** Open a PR into the staging branch, never main, describing the section and listing the "save as goal is session-only" limit.
+- [ ] **Step 4:** Open a PR into the staging branch, never main, describing the section and noting that saving goes through the real goals API.
 
 ---
 
 ## Self-review
 
 - **Spec coverage:** goals 1-5 → Tasks 2-9; non-goals respected (no backend, no tax); §6 registry/routes/template/currency/prefill → Tasks 1, 6-9; anti-goals (no data sent, no India-only, no drift, no silent override) → Tasks 7, 8, 10.
-- **Spec correction found:** the spec says "save as goal" reuses the existing goals endpoint. `useGoals` is local state with sample data and has no endpoint, so Task 9 wires to `addGoal` and flags the limit. The spec doc should be updated to match.
+- **Spec correction found:** the spec says "save as goal" reuses the existing goals endpoint. `useGoals` is a local mock, so Task 9 uses the real `POST /goals` and `GET /goals` that the Goals page uses.
 - **Type consistency:** `Calculator`, `Values`, `Result`, `PrefillData`, `compute`, `prefill`, `goal` are defined in Task 1 and used unchanged afterwards.
