@@ -1,6 +1,12 @@
 import {
-  LayoutDashboard, ArrowLeftRight, PiggyBank, Sparkles, Target, Landmark, Bot, Calculator,
+  LayoutDashboard, ArrowLeftRight, PiggyBank, Sparkles, Target, Landmark, Bot, Calculator, Settings,
+  type LucideIcon,
 } from 'lucide-react';
+import type { IconName } from '@/lib/nav/items';
+
+export const ICONS: Record<IconName, LucideIcon> = {
+  LayoutDashboard, ArrowLeftRight, PiggyBank, Sparkles, Target, Landmark, Bot, Calculator, Settings,
+};
 
 export const NAV = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },

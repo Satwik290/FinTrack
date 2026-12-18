@@ -5,6 +5,7 @@ import { TopNav } from "@/components/shell/TopNav";
 import { PhoneTabBar } from "@/components/shell/PhoneTabBar";
 import { Logo } from "@/components/shell/Logo";
 import { AccountControls } from "@/components/shell/AccountControls";
+import { CommandPalette } from "@/components/shell/CommandPalette";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -35,6 +36,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </header>
         <main className="app-main ft-main-phone">{children}</main>
         <PhoneTabBar />
+        <CommandPalette />
       </div>
     );
   }
@@ -43,6 +45,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="ft-app">
       <TopNav />
       <main className="app-main ft-main">{children}</main>
+      <CommandPalette />
     </div>
   );
 }
