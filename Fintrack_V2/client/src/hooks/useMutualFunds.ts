@@ -24,6 +24,7 @@ export interface MFHolding {
   pnlPct: number;
   nextSipDate?: string | null;
   navLastUpdated?: string;
+  investedAt?: string;
 }
 
 export interface MFPortfolio {

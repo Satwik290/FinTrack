@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Daily You — phone edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#F4F0E8; --ink:#16151A; --body:#2A2723; --hair:#CFC7B9; --muted:#5C574F; --spot:#B23A1E; --spotBg:#F6DDD3; --up:#0E6B3A; --upBg:#DDF1E4; --dn:#B4321C; --card:#FBF8F2; }
+  .night { --paper:#15141A; --ink:#EDE8DE; --body:#D9D3C8; --hair:#34313B; --muted:#A8A29A; --spot:#FF8A66; --spotBg:#3A2018; --up:#7FE3A8; --upBg:#143A26; --dn:#FF9B85; --card:#1D1C23; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:#DCD6CB; font-family:Geist,-apple-system,sans-serif; color:#16151A; padding:36px 24px 80px; }
+  .mono { font-family:'Geist Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums; }
+  .serif { font-family:'Instrument Serif',serif; font-weight:400; }
+  .bar { max-width:1500px; margin:0 auto 22px; }
+  .bar h1 { font-size:26px; font-weight:600; letter-spacing:-.02em; }
+  .bar h1 em { font-family:'Instrument Serif',serif; font-weight:400; }
+  .bar p { color:#5C574F; font-size:14px; margin-top:4px; max-width:900px; line-height:1.5; }
+  .row { max-width:1500px; margin:0 auto; display:flex; gap:26px; justify-content:center; flex-wrap:wrap; }
+  .cap { text-align:center; margin-top:12px; font-size:14px; color:#4b4842; max-width:300px; margin-inline:auto; line-height:1.4; }
+  .cap b { color:#16151A; }
+
+  .phone { width:300px; border-radius:46px; background:#0E0E10; padding:9px; box-shadow:0 30px 50px -28px rgba(0,0,0,.5); }
+  .scr { background:var(--paper); color:var(--ink); border-radius:38px; height:640px; position:relative; overflow:hidden; display:flex; flex-direction:column; }
+  .sb { display:flex; justify-content:space-between; padding:12px 24px 0; font:600 12px Geist; color:var(--ink); }
+  .scroll { flex:1; overflow-y:auto; overflow-x:hidden; padding-bottom:96px; scrollbar-width:none; }
+  .scroll::-webkit-scrollbar { display:none; }
+
+  /* sticky masthead */
+  .mh { position:sticky; top:0; z-index:3; background:var(--paper); padding:8px 16px 0; }
+  .mh .top { display:flex; justify-content:space-between; align-items:baseline; font-size:11px; letter-spacing:.1em; color:var(--muted); text-transform:uppercase; }
+  .mh .top b { color:var(--ink); }
+  .mh h2 { font-family:'Instrument Serif',serif; font-weight:400; font-size:40px; line-height:.9; letter-spacing:-.02em; text-align:center; padding:6px 0 6px; border-bottom:3px double var(--ink); }
+  .mh h2 em { font-style:italic; }
+  .flags { display:flex; gap:0; border-bottom:1px solid var(--ink); }
+  .flags button { flex:1; font:600 11px Geist; letter-spacing:.04em; text-transform:uppercase; background:none; border:0; color:var(--muted); padding:9px 0 8px; border-right:1px solid var(--hair); cursor:pointer; }
+  .flags button:last-child { border-right:0; }
+  .flags button.on { color:var(--paper); background:var(--ink); }
+
+  /* ticker with pause */
+  .tick { display:flex; align-items:stretch; background:#0B0A12; color:#F3F0F8; }
+  .tick .tape { flex:1; overflow:hidden; white-space:nowrap; }
+  .tick .run { display:inline-flex; animation:tape 30s linear infinite; }
+  .tick.paused .run { animation-play-state:paused; }
+  @keyframes tape { to { transform:translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .tick .run { animation:none; } }
+  .tick .tk { padding:8px 12px; font-size:12px; border-right:1px solid #2B2933; display:inline-flex; gap:6px; }
+  .tick .tk b { font-weight:600; }
+  .tick .u { color:#7FE3A8; } .tick .d { color:#FF9B85; }
+  .tick .pause { width:36px; border:0; background:#1D1C25; color:#F3F0F8; font-size:12px; cursor:pointer; }
+
+  .pad { padding:14px 16px 0; }
+  .kicker { display:flex; gap:8px; align-items:center; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; color:var(--spot); }
+  .kicker::before { content:''; width:20px; height:2px; background:var(--spot); }
+  .hl { font-family:'Instrument Serif',serif; font-size:34px; line-height:.98; letter-spacing:-.015em; margin:8px 0 8px; }
+  .hl em { font-style:italic; color:var(--spot); }
+  .by { font-size:11px; color:var(--muted); padding:6px 0; border-top:1px solid var(--hair); border-bottom:1px solid var(--hair); display:flex; justify-content:space-between; }
+
+  .quote { margin:14px 0 0; padding:14px; background:var(--card); border:1px solid var(--hair); border-radius:16px; }
+  .quote .l { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); display:flex; justify-content:space-between; }
+  .quote .big { font-size:36px; font-weight:600; letter-spacing:-.045em; margin:6px 0 2px; line-height:1; }
+  .quote .big .serif { color:var(--spot); }
+  .quote .g { font-size:12px; color:var(--up); }
+  .trio { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:12px; }
+  .trio div { padding:8px; border-radius:10px; background:var(--paper); font-size:11px; color:var(--muted); line-height:1.3; }
+  .trio b { display:block; color:var(--ink); font-size:13px; }
+
+  .fig { margin-top:14px; }
+  .fig svg { width:100%; height:auto; display:block; }
+  .fig .chips { display:flex; gap:6px; overflow-x:auto; margin-top:8px; scrollbar-width:none; }
+  .fig .chips span { flex:none; font-size:11px; padding:6px 10px; border:1px solid var(--hair); border-radius:99px; color:var(--body); background:var(--card); }
+  .fig .chips span.on { border-color:var(--spot); color:var(--spot); }
+
+  .sec { font-family:'Instrument Serif',serif; font-size:26px; line-height:1; padding:18px 0 6px; border-bottom:1px solid var(--ink); display:flex; justify-content:space-between; align-items:baseline; }
+  .sec small { font:500 11px 'Geist Mono',monospace; color:var(--muted); letter-spacing:.08em; }
+  .movers { display:flex; gap:8px; overflow-x:auto; padding:10px 0 2px; scroll-snap-type:x mandatory; scrollbar-width:none; }
+  .mv { flex:none; width:128px; scroll-snap-align:start; padding:11px; border-radius:14px; background:var(--card); border:1px solid var(--hair); }
+  .mv .a { font-family:'Instrument Serif',serif; font-size:30px; line-height:1; }
+  .mv b { display:block; font-size:14px; margin-top:4px; }
+  .mv small { font-size:11px; color:var(--muted); }
+  .mv .p { font-size:17px; font-weight:600; margin-top:6px; }
+  .up { color:var(--up); } .dn { color:var(--dn); }
+
+  .story { font-size:14px; line-height:1.6; color:var(--body); margin-top:10px; }
+  .story p + p { margin-top:8px; }
+  .story p:first-child::first-letter { font-family:'Instrument Serif',serif; float:left; font-size:52px; line-height:.8; padding:5px 8px 0 0; color:var(--spot); }
+  .more { margin-top:8px; font:600 12px Geist; color:var(--spot); background:none; border:0; padding:0; cursor:pointer; }
+  .ads { display:grid; gap:8px; margin-top:10px; }
+  .ad { border:1px solid var(--ink); padding:10px 12px; font-size:13px; line-height:1.45; color:var(--body); background:var(--paper); }
+  .ad b { display:block; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink); margin-bottom:2px; }
+  .ad em { font-family:'Instrument Serif',serif; font-size:16px; color:var(--ink); }
+
+  /* markets */
+  .brk { display:flex; height:16px; border:1px solid var(--ink); margin:12px 0 6px; }
+  .brk i { display:block; height:100%; border-right:1px solid var(--ink); }
+  .brk i:last-child { border-right:0; }
+  .h1 { background:repeating-linear-gradient(135deg,var(--ink) 0 1.2px,transparent 1.2px 4px); }
+  .h2 { background:repeating-linear-gradient(45deg,var(--ink) 0 1px,transparent 1px 5px); }
+  .h3 { background:radial-gradient(var(--ink) 1px, transparent 1.2px) 0 0/5px 5px; }
+  .h4 { background:var(--spot); } .h5 { background:var(--paper); }
+  .legend { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11px; color:var(--muted); }
+  .seg { display:flex; gap:6px; margin-top:12px; }
+  .seg span { font-size:12px; padding:6px 11px; border-radius:99px; border:1px solid var(--hair); color:var(--body); }
+  .seg .on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  .hold { display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:11px 0; border-bottom:1px dotted var(--hair); align-items:center; }
+  .hold .sym { font-size:15px; font-weight:600; }
+  .hold small { font-size:11px; color:var(--muted); }
+  .hold .v { text-align:right; font-size:14px; font-weight:600; }
+  .hold .spark { grid-column:1 / -1; display:flex; align-items:center; gap:10px; }
+  .hold .spark svg { flex:1; height:22px; }
+  .hold.open { background:var(--card); margin:6px -10px; padding:12px 10px; border-radius:14px; border:1px solid var(--hair); }
+  .hold .det { grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; font-size:12px; color:var(--body); }
+  .hold .det b { display:block; color:var(--ink); font-size:13px; }
+  .hold .act { grid-column:1 / -1; display:flex; gap:6px; margin-top:10px; }
+  .hold .act span { flex:1; text-align:center; font-size:12px; padding:8px; border-radius:99px; border:1px solid var(--hair); }
+
+  /* debt */
+  .loan { margin-top:14px; padding:16px; border:1px solid var(--ink); }
+  .loan .t { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .loan .big { font-family:'Instrument Serif',serif; font-size:36px; white-space:nowrap; line-height:1; margin:8px 0 4px; }
+  .road { position:relative; height:34px; margin:16px 0 4px; }
+  .road .track { position:absolute; left:0; right:0; top:15px; height:4px; background:repeating-linear-gradient(90deg,var(--ink) 0 6px,transparent 6px 10px); }
+  .road .done { position:absolute; left:0; top:13px; height:8px; width:20%; background:var(--ink); }
+  .road .car { position:absolute; left:20%; top:0; transform:translateX(-50%); font-size:22px; }
+  .road .flag { position:absolute; right:0; top:2px; font-size:18px; }
+  .ends { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); }
+  .whatif { margin-top:16px; padding:14px; background:var(--card); border-radius:16px; border:1px solid var(--hair); }
+  .whatif .q { font-family:'Instrument Serif',serif; font-size:21px; line-height:1.1; }
+  .whatif input { width:100%; margin:14px 0 6px; accent-color:var(--spot); }
+  .whatif .res { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); }
+  .whatif .res b { font-size:16px; color:var(--ink); display:block; }
+  .whatif .save { margin-top:10px; font-size:13px; color:var(--up); font-weight:600; }
+
+  /* cover */
+  .stub { margin-top:12px; display:grid; grid-template-columns:1fr 76px; border:1px solid var(--ink); background:var(--card); }
+  .stub .m { padding:12px; }
+  .stub .m b { display:block; font-size:16px; }
+  .stub .m small { font-size:12px; color:var(--muted); }
+  .stub .s { border-left:2px dashed var(--ink); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:8px; text-align:center; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .stub .s b { font-family:'Instrument Serif',serif; font-size:26px; color:var(--ink); line-height:1; letter-spacing:0; text-transform:none; }
+  .stub.due .s { background:var(--spotBg); color:var(--spot); }
+  .gauge { margin-top:16px; padding:14px; border:1px solid var(--hair); border-radius:16px; background:var(--card); }
+  .gauge .q { font-family:'Instrument Serif',serif; font-size:21px; line-height:1.1; }
+  .gauge .bar2 { position:relative; height:18px; border:1px solid var(--ink); margin:14px 0 6px; }
+  .gauge .have { position:absolute; inset:0 auto 0 0; width:62%; background:repeating-linear-gradient(135deg,var(--ink) 0 1.2px,transparent 1.2px 4px); }
+  .gauge .need { position:absolute; right:0; top:-6px; bottom:-6px; width:2px; background:var(--spot); }
+  .gauge .lab { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); }
+  .gauge .gap { margin-top:10px; font-size:14px; color:var(--body); }
+  .gauge .gap b { color:var(--dn); }
+
+  .tabbar { position:absolute; left:10px; right:10px; bottom:10px; height:58px; border-radius:22px; background:#0B0A12; display:flex; justify-content:space-around; align-items:center; color:#8d8a99; font-size:11px; z-index:4; }
+  .tabbar .on { color:#fff; }
+  .pageno { position:absolute; left:0; right:0; bottom:74px; text-align:center; z-index:4; pointer-events:none; }
+  .pageno span { display:inline-flex; gap:6px; padding:5px 10px; border-radius:99px; background:var(--paper); border:1px solid var(--hair); font:500 11px 'Geist Mono',monospace; color:var(--muted); }
+  .pageno i { width:6px; height:6px; border-radius:50%; background:var(--hair); display:inline-block; margin-top:3px; }
+  .pageno i.on { background:var(--spot); }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <h1>The Daily You, <em>phone edition</em></h1>
+  <p>Four sections you swipe between like pages: <b>A Front</b>, <b>B Markets</b>, <b>C Debt</b>, <b>D Cover</b>. The masthead and section flags stay pinned while you scroll, and the ticker has a pause button. Each phone scrolls, and you can tap the section flags, the ticker's ⏸, the chart's notes, a holding, and the "what if" slider. The last phone is the night edition.</p>
+</div>
+
+<div class="row">
+  <!-- A · Front -->
+  <div><div class="phone"><div class="scr">
+    <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="scroll">
+      <div class="mh">
+        <div class="top mono"><span>No. 312 · Thu 17 Dec</span><span>Prices <b>14:00</b></span></div>
+        <h2>The Daily <em>You</em></h2>
+        <div class="flags"><button class="on">Front</button><button>Markets</button><button>Debt</button><button>Cover</button></div>
+      </div>
+      <div class="tick"><div class="tape"><div class="run mono"><span class="tk"><b>NVDA</b><span class="u">▲64.0%</span></span><span class="tk"><b>BTC</b><span class="u">▲31.5%</span></span><span class="tk"><b>INFY</b><span class="d">▼4.1%</span></span><span class="tk"><b>PPFAS</b><span class="u">▲22.3%</span></span><span class="tk"><b>GOLD</b><span class="u">▲6.0%</span></span><span class="tk"><b>NVDA</b><span class="u">▲64.0%</span></span><span class="tk"><b>BTC</b><span class="u">▲31.5%</span></span><span class="tk"><b>INFY</b><span class="d">▼4.1%</span></span><span class="tk"><b>PPFAS</b><span class="u">▲22.3%</span></span><span class="tk"><b>GOLD</b><span class="u">▲6.0%</span></span></div></div><button class="pause" aria-label="Pause ticker" onclick="this.parentNode.classList.toggle('paused'); this.textContent = this.parentNode.classList.contains('paused') ? '▶' : '⏸'">⏸</button></div>
+      <div class="pad">
+        <div class="kicker">Lead story · Stocks</div>
+        <h3 class="hl">Nvidia carries your portfolio <em>to a 21% gain</em></h3>
+        <div class="by mono"><span>Your portfolio desk</span><span>☀ bright</span></div>
+
+        <div class="quote">
+          <div class="l mono"><span>Your net worth</span><span>as of 14:00</span></div>
+          <div class="big mono"><span class="serif">₹</span>48,62,310</div>
+          <div class="g mono">▲ ₹6,84,200 on investments (+21.4%)</div>
+          <div class="trio mono"><div>Own<b>₹55.0L</b></div><div>Owe<b class="dn">₹6.4L</b></div><div>Cover<b>₹1.5Cr</b></div></div>
+        </div>
+
+        <figure class="fig">
+          <svg viewBox="0 0 280 120" aria-label="Net worth over 12 months, rising to ₹48.6 lakh">
+            <defs><pattern id="ha" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="currentColor" stroke-width="1"/></pattern></defs>
+            <g style="color:var(--ink)">
+              <path d="M0 104 C25 100 40 94 60 92 S90 82 110 80 S140 84 150 76 S185 64 200 62 S235 52 250 44 S270 40 280 38 L280 112 L0 112Z" fill="url(#ha)" opacity=".45"/>
+              <path d="M0 104 C25 100 40 94 60 92 S90 82 110 80 S140 84 150 76 S185 64 200 62 S235 52 250 44 S270 40 280 38" fill="none" stroke="var(--ink)" stroke-width="2"/>
+              <line x1="0" y1="112" x2="280" y2="112" stroke="var(--ink)"/>
+              <circle cx="60" cy="92" r="9" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.4"/><text x="60" y="96" text-anchor="middle" font-size="10" font-family="Geist Mono" fill="var(--ink)">1</text>
+              <circle cx="150" cy="76" r="9" fill="var(--paper)" stroke="var(--spot)" stroke-width="1.4"/><text x="150" y="80" text-anchor="middle" font-size="10" font-family="Geist Mono" fill="var(--spot)">2</text>
+              <circle cx="200" cy="62" r="9" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.4"/><text x="200" y="66" text-anchor="middle" font-size="10" font-family="Geist Mono" fill="var(--ink)">3</text>
+              <circle cx="276" cy="38" r="5" fill="var(--spot)"/>
+            </g>
+          </svg>
+          <div class="chips mono"><span class="on">① Bought Nvidia · Mar</span><span>② Car loan · Jun</span><span>③ Added gold · Sep</span></div>
+        </figure>
+
+        <div class="sec">Movers <small>since bought</small></div>
+        <div class="movers">
+          <div class="mv"><div class="a up">↑</div><b>Nvidia</b><small class="mono">NVDA · US</small><div class="p mono up">+64.0%</div></div>
+          <div class="mv"><div class="a up">↑</div><b>Bitcoin</b><small class="mono">BTC</small><div class="p mono up">+31.5%</div></div>
+          <div class="mv"><div class="a dn">↓</div><b>Infosys</b><small class="mono">INFY · NSE</small><div class="p mono dn">−4.1%</div></div>
+        </div>
+
+        <div class="sec">The story <small>2 min</small></div>
+        <div class="story"><p>Your 60 Nvidia shares have climbed 64% since you bought them and now make up 15% of everything you own. Bitcoin, up 31%, did the rest of the lifting.</p></div>
+        <button class="more">Read the full story ↓</button>
+
+        <div class="sec">Classifieds <small>from your numbers</small></div>
+        <div class="ads">
+          <div class="ad"><b>For hire</b><em>Idle cash, ₹6 lakh.</em> Sitting at 3%. Would happily work harder.</div>
+          <div class="ad"><b>Lost &amp; found</b><em>4% of Infosys.</em> Last seen in July.</div>
+        </div>
+      </div>
+    </div>
+    <div class="pageno"><span>A1 <i class="on"></i><i></i><i></i><i></i></span></div>
+    <div class="tabbar"><span>Home</span><span>Activity</span><span>Budget</span><span class="on">Wealth</span><span>More</span></div>
+  </div></div><p class="cap"><b>A · Front.</b> Headline, net worth as a stock quote, the 12-month chart with numbered notes you tap, swipeable movers, and the story folded to one paragraph.</p></div>
+
+  <!-- B · Markets -->
+  <div><div class="phone"><div class="scr">
+    <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="scroll">
+      <div class="mh">
+        <div class="top mono"><span>No. 312 · Thu 17 Dec</span><span>Prices <b>14:00</b></span></div>
+        <h2>The Daily <em>You</em></h2>
+        <div class="flags"><button>Front</button><button class="on">Markets</button><button>Debt</button><button>Cover</button></div>
+      </div>
+      <div class="pad">
+        <div class="sec" style="padding-top:6px">Markets <small>₹55.0L owned</small></div>
+        <div class="brk"><i class="h1" style="width:39%"></i><i class="h2" style="width:27%"></i><i class="h3" style="width:17%"></i><i class="h5" style="width:11%"></i><i class="h4" style="width:6%"></i></div>
+        <div class="legend mono"><span>▨ Stocks 39%</span><span>▧ Funds 27%</span><span>⁘ Cash 17%</span><span>□ Crypto 11%</span><span style="color:var(--spot)">■ Gold 6%</span></div>
+        <div class="seg mono"><span class="on">All</span><span>Stocks</span><span>Funds</span><span>Crypto</span><span>Home</span></div>
+
+        <div class="hold"><span><span class="sym mono">NVDA</span><br><small>Nvidia · US · 60 shares</small></span><span class="v mono">₹7.1L<br><small class="up">▲ 64.0%</small></span>
+          <span class="spark"><svg viewBox="0 0 200 22" preserveAspectRatio="none"><path d="M0 19 L30 17 L60 18 L90 12 L120 10 L150 7 L200 3" fill="none" stroke="var(--up)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><small class="mono">$142.10</small></span></div>
+        <div class="hold open"><span><span class="sym mono">INFY</span><br><small>Infosys · NSE · 120 shares</small></span><span class="v mono">₹2.0L<br><small class="dn">▼ 4.1%</small></span>
+          <span class="spark"><svg viewBox="0 0 200 22" preserveAspectRatio="none"><path d="M0 6 L30 8 L60 7 L90 12 L120 15 L150 14 L200 17" fill="none" stroke="var(--dn)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><small class="mono">₹1,688</small></span>
+          <div class="det mono"><span>Bought at<b>₹1,760</b></span><span>You're down<b class="dn">−₹8,640</b></span><span>Share of you<b>4%</b></span><span>Price checked<b>14:00</b></span></div>
+          <div class="act"><span>Edit</span><span>Sell some</span><span>Remove</span></div>
+        </div>
+        <div class="hold"><span><span class="sym mono">BTC</span><br><small>Bitcoin · 0.06</small></span><span class="v mono">₹4.8L<br><small class="up">▲ 31.5%</small></span>
+          <span class="spark"><svg viewBox="0 0 200 22" preserveAspectRatio="none"><path d="M0 14 L30 18 L60 10 L90 13 L120 6 L150 9 L200 4" fill="none" stroke="var(--up)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><small class="mono">$96,240</small></span></div>
+        <div class="hold"><span><span class="sym mono">PPFAS</span><br><small>Parag Parikh Flexi · SIP on 5th</small></span><span class="v mono">₹4.4L<br><small class="up">▲ 22.3%</small></span>
+          <span class="spark"><svg viewBox="0 0 200 22" preserveAspectRatio="none"><path d="M0 18 L30 16 L60 15 L90 12 L120 11 L150 8 L200 6" fill="none" stroke="var(--up)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><small class="mono">NAV 84.21</small></span></div>
+        <div class="hold"><span><span class="sym mono">AAPL</span><br><small>Apple · US · 20 shares</small></span><span class="v mono">₹3.9L<br><small class="up">▲ 18.2%</small></span></div>
+      </div>
+    </div>
+    <div class="pageno"><span>B1 <i></i><i class="on"></i><i></i><i></i></span></div>
+    <div class="tabbar"><span>Home</span><span>Activity</span><span>Budget</span><span class="on">Wealth</span><span>More</span></div>
+  </div></div><p class="cap"><b>B · Markets.</b> The breakdown bar, filters, and listings with a tiny trend line. Tap a holding to open it in place: bought at, up or down by, edit.</p></div>
+
+  <!-- C · Debt -->
+  <div><div class="phone"><div class="scr">
+    <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="scroll">
+      <div class="mh">
+        <div class="top mono"><span>No. 312 · Thu 17 Dec</span><span>Prices <b>14:00</b></span></div>
+        <h2>The Daily <em>You</em></h2>
+        <div class="flags"><button>Front</button><button>Markets</button><button class="on">Debt</button><button>Cover</button></div>
+      </div>
+      <div class="pad">
+        <div class="kicker">Debt desk</div>
+        <h3 class="hl">The car loan is <em>one-fifth gone</em></h3>
+        <div class="loan">
+          <div class="t mono">Car loan · 9.1% a year · EMI ₹16,600</div>
+          <div class="big">₹6,40,000 to go</div>
+          <div class="road" aria-label="20% of the loan paid"><span class="track"></span><span class="done"></span><span class="car">🚗</span><span class="flag">🏁</span></div>
+          <div class="ends mono"><span>Taken Jun 2026 · ₹8L</span><span id="free0">Free —</span></div>
+        </div>
+        <div class="whatif">
+          <div class="q">What if you paid a little extra each month?</div>
+          <input type="range" min="0" max="10000" step="1000" value="3000" oninput="whatif(this.value)" aria-label="Extra each month">
+          <div class="res mono"><span>Extra a month<b id="wx">₹3,000</b></span><span style="text-align:right">Free by<b id="wd">Jul 2029</b></span></div>
+          <div class="save mono" id="ws">Saves ₹38,400 in interest, 9 months sooner</div>
+        </div>
+        <div class="sec">Next up <small>calendar</small></div>
+        <div class="hold"><span><span class="sym mono">EMI</span><br><small>Car loan · auto-debit</small></span><span class="v mono">5 Jan<br><small>₹16,600</small></span></div>
+        <div class="hold"><span><span class="sym mono">Credit card</span><br><small>Paid in full</small></span><span class="v mono up">₹0</span></div>
+      </div>
+    </div>
+    <div class="pageno"><span>C1 <i></i><i></i><i class="on"></i><i></i></span></div>
+    <div class="tabbar"><span>Home</span><span>Activity</span><span>Budget</span><span class="on">Wealth</span><span>More</span></div>
+  </div></div><p class="cap"><b>C · Debt.</b> The loan as a road trip to the finish flag, and a "what if" slider: drag extra a month and see the free date and interest saved change.</p></div>
+
+  <!-- D · Cover -->
+  <div><div class="phone"><div class="scr">
+    <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="scroll">
+      <div class="mh">
+        <div class="top mono"><span>No. 312 · Thu 17 Dec</span><span>Prices <b>14:00</b></span></div>
+        <h2>The Daily <em>You</em></h2>
+        <div class="flags"><button>Front</button><button>Markets</button><button>Debt</button><button class="on">Cover</button></div>
+      </div>
+      <div class="pad">
+        <div class="kicker">Cover</div>
+        <h3 class="hl">Your family plan is <em>₹60 lakh short</em></h3>
+        <div class="gauge">
+          <div class="q">How much cover your family would need</div>
+          <div class="bar2"><span class="have"></span><span class="need"></span></div>
+          <div class="lab mono"><span>You have ₹1 Cr</span><span style="color:var(--spot)">Need ₹1.6 Cr</span></div>
+          <div class="gap">Based on 15 years of your income, minus what you own. <b>Gap: ₹60 lakh.</b></div>
+        </div>
+        <div class="sec">Your policies <small>tickets</small></div>
+        <div class="stub due"><div class="m"><b>Term life · ₹1 Cr</b><small class="mono">₹14,200 a year</small></div><div class="s mono">Renews<b>12</b>Feb</div></div>
+        <div class="stub"><div class="m"><b>Health · ₹10L</b><small class="mono">Family floater · ₹21,800</small></div><div class="s mono">Paid till<b>Oct</b>2027</div></div>
+        <div class="stub"><div class="m"><b>Motor · car</b><small class="mono">₹9,400 a year</small></div><div class="s mono">Renews<b>3</b>Jun</div></div>
+      </div>
+    </div>
+    <div class="pageno"><span>D1 <i></i><i></i><i></i><i class="on"></i></span></div>
+    <div class="tabbar"><span>Home</span><span>Activity</span><span>Budget</span><span class="on">Wealth</span><span>More</span></div>
+  </div></div><p class="cap"><b>D · Cover.</b> A plain check on whether your family is covered enough, and each policy as a ticket stub with its renewal date torn off the side.</p></div>
+
+  <!-- Night -->
+  <div><div class="phone night"><div class="scr">
+    <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="scroll">
+      <div class="mh">
+        <div class="top mono"><span>Night · No. 312</span><span>Prices <b>14:00</b></span></div>
+        <h2>The Daily <em>You</em></h2>
+        <div class="flags"><button class="on">Front</button><button>Markets</button><button>Debt</button><button>Cover</button></div>
+      </div>
+      <div class="tick"><div class="tape"><div class="run mono"><span class="tk"><b>NVDA</b><span class="u">▲64.0%</span></span><span class="tk"><b>BTC</b><span class="u">▲31.5%</span></span><span class="tk"><b>INFY</b><span class="d">▼4.1%</span></span><span class="tk"><b>GOLD</b><span class="u">▲6.0%</span></span><span class="tk"><b>NVDA</b><span class="u">▲64.0%</span></span><span class="tk"><b>BTC</b><span class="u">▲31.5%</span></span><span class="tk"><b>INFY</b><span class="d">▼4.1%</span></span><span class="tk"><b>GOLD</b><span class="u">▲6.0%</span></span></div></div><button class="pause" aria-label="Pause ticker" onclick="this.parentNode.classList.toggle('paused'); this.textContent = this.parentNode.classList.contains('paused') ? '▶' : '⏸'">⏸</button></div>
+      <div class="pad">
+        <div class="kicker">Lead story · Cash</div>
+        <h3 class="hl">A ₹9 lakh cushion <em>sits quietly in the bank</em></h3>
+        <div class="by mono"><span>Your portfolio desk</span><span>◐ calm</span></div>
+        <div class="quote">
+          <div class="l mono"><span>Your net worth</span><span>as of 14:00</span></div>
+          <div class="big mono"><span class="serif">₹</span>48,62,310</div>
+          <div class="g mono">▲ ₹6,84,200 on investments (+21.4%)</div>
+          <div class="trio mono"><div>Own<b>₹55.0L</b></div><div>Owe<b class="dn">₹6.4L</b></div><div>Cover<b>₹1.5Cr</b></div></div>
+        </div>
+        <div class="sec">Movers <small>since bought</small></div>
+        <div class="movers">
+          <div class="mv"><div class="a up">↑</div><b>Nvidia</b><small class="mono">NVDA · US</small><div class="p mono up">+64.0%</div></div>
+          <div class="mv"><div class="a up">↑</div><b>Bitcoin</b><small class="mono">BTC</small><div class="p mono up">+31.5%</div></div>
+          <div class="mv"><div class="a dn">↓</div><b>Infosys</b><small class="mono">INFY · NSE</small><div class="p mono dn">−4.1%</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="pageno"><span>A1 <i class="on"></i><i></i><i></i><i></i></span></div>
+    <div class="tabbar"><span>Home</span><span>Activity</span><span>Budget</span><span class="on">Wealth</span><span>More</span></div>
+  </div></div><p class="cap"><b>Night edition.</b> Same paper after dark; follows the app's theme switch.</p></div>
+</div>
+
+<script>
+  // Car loan: ₹6,40,000 at 9.1%, EMI ₹16,600. Months to clear with an extra amount each month.
+  function months(extra) { let b = 640000, m = 0, interest = 0; const r = 0.091 / 12;
+    while (b > 0 && m < 600) { const i = b * r; interest += i; b = b + i - (16600 + extra); m++; } return { m, interest }; }
+  const base = months(0);
+  function whatif(v) {
+    v = Number(v); const x = months(v);
+    const d = new Date(2026, 11, 1); d.setMonth(d.getMonth() + x.m);
+    document.getElementById('wx').textContent = '₹' + v.toLocaleString('en-IN');
+    document.getElementById('wd').textContent = d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+    const saved = Math.round((base.interest - x.interest) / 100) * 100, sooner = base.m - x.m;
+    document.getElementById('ws').textContent = v ? `Saves ₹${saved.toLocaleString('en-IN')} in interest, ${sooner} months sooner` : 'Your current plan';
+  }
+  { const d = new Date(2026, 11, 1); d.setMonth(d.getMonth() + base.m); document.getElementById('free0').textContent = 'Free ' + d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }); }
+  whatif(3000);
+  document.querySelectorAll('.phone').forEach((p) => {
+    const flags = p.querySelectorAll('.flags button');
+    flags.forEach((b) => b.addEventListener('click', () => { flags.forEach((x) => x.classList.remove('on')); b.classList.add('on'); }));
+    p.querySelectorAll('.fig .chips span').forEach((c, i, all) => c.addEventListener('click', () => { all.forEach((x) => x.classList.remove('on')); c.classList.add('on'); }));
+    p.querySelectorAll('.hold').forEach((h) => h.addEventListener('click', () => h.classList.toggle('open')));
+  });
+</script>
+</body>
+</html>
