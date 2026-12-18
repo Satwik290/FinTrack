@@ -1210,6 +1210,7 @@ select.input { cursor: pointer; }
   background: var(--wp-paper); color: var(--wp-ink); font-family: var(--font-sans), sans-serif; position: relative;
   padding: 22px 40px 40px; border-radius: 18px;
 }
+.ft-qa-paper { padding: 0; background: transparent; border-radius: 0; } /* wealth forms inside the quick-add sheet */
 .dark .ft-paper, [data-theme="dark"] .ft-paper {
   --wp-paper: #15141A; --wp-ink: #EDE8DE; --wp-body: #D9D3C8; --wp-hair: #34313B; --wp-muted: #A8A29A;
   --wp-spot: #FF8A66; --wp-up: #7FE3A8; --wp-down: #FF9B85;

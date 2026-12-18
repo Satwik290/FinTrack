@@ -6,6 +6,7 @@ import { TopNav } from "@/components/shell/TopNav";
 import { PhoneTabBar } from "@/components/shell/PhoneTabBar";
 import { PhoneHeader } from "@/components/shell/PhoneHeader";
 import { CommandPalette } from "@/components/shell/CommandPalette";
+import { QuickAddHost } from "@/components/shell/QuickAddHost";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -33,6 +34,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <PhoneHeader />
         <main className="app-main ft-main-phone">{children}</main>
         <PhoneTabBar />
+        <QuickAddHost />
         <CommandPalette />
       </div></MotionConfig>
     );
