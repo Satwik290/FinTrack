@@ -15,3 +15,16 @@ export function averageMonthlyExpense(txs: TxLike[], now: Date): number | undefi
   if (!byMonth.size) return undefined;
   return [...byMonth.values()].reduce((a, b) => a + b, 0) / byMonth.size;
 }
+
+export const round2 = (n: number | undefined) => (n === undefined ? undefined : Math.round(n * 100) / 100);
+
+/** Server goals to PrefillData goals; goals without a deadline can't drive a calculator, so they are skipped. */
+export function toPrefillGoals(goals: { title: string; target: number; current: number; deadline: string | null }[]) {
+  return goals.flatMap((g) => (g.deadline ? [{ title: g.title, target: g.target, current: g.current, deadline: g.deadline }] : []));
+}
+
+/** "YYYY-MM-DD" from a date input to the full ISO datetime the goals API requires; undefined if invalid. */
+export function dateToIso(date: string): string | undefined {
+  const d = new Date(date);
+  return date && !Number.isNaN(d.getTime()) ? d.toISOString() : undefined;
+}
