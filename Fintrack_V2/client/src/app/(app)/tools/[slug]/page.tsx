@@ -5,13 +5,11 @@ import toast from 'react-hot-toast';
 import { getCalculator } from '@/lib/calculators';
 import CalculatorView from '@/components/calculators/CalculatorView';
 import { useCalculatorPrefill } from '@/hooks/useCalculatorPrefill';
-import { useGoals } from '@/hooks/useGoals';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { Calculator } from '@/lib/calculators/types';
 
 function Tool({ calc }: { calc: Calculator }) {
-  const { values, ready } = useCalculatorPrefill(calc);
-  const { addGoal } = useGoals();
+  const { values, ready, addGoal } = useCalculatorPrefill(calc);
   return (
     <main style={{ padding: '24px 16px', maxWidth: 960, margin: '0 auto' }}>
       <Link href="/tools" style={{ fontSize: 14 }}>← All calculators</Link>

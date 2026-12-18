@@ -7,11 +7,12 @@ import { averageMonthlyExpense } from '@/lib/calculators/prefillData';
 import type { Calculator, PrefillData, Values } from '@/lib/calculators/types';
 
 /** Builds PrefillData (major units) from the user's data. A failed query counts as no data. */
-export function useCalculatorPrefill(calc: Calculator): { values: Partial<Values>; ready: boolean } {
+export function useCalculatorPrefill(calc: Calculator): { values: Partial<Values>; ready: boolean; addGoal: ReturnType<typeof useGoals>['addGoal'] } {
   const wealth = useWealth();
   const txns = useTransactions();
-  const { goals } = useGoals();
-  const ready = !wealth.isPending && !txns.isPending;
+  // The only useGoals() call on a tool page: prefill reads and "save as goal" writes the same list.
+  const { goals, addGoal } = useGoals();
+  const ready = !calc.prefill || (!wealth.isPending && !txns.isPending);
   const w = wealth.data;
   const t = txns.data;
 
@@ -35,5 +36,5 @@ export function useCalculatorPrefill(calc: Calculator): { values: Partial<Values
     return calc.prefill(data);
   }, [ready, calc, w, t, goals]);
 
-  return { values, ready };
+  return { values, ready, addGoal };
 }
