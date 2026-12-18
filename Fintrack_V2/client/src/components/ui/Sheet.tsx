@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { motion, useDragControls } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useScrollLock } from './useScrollLock';
+import { useKeyboardLift } from './useKeyboardLift';
 
 /** Side sheet (bottom sheet on phones). Mount it only while open, so its form starts fresh.
  *  Locks page scroll, rises above the on-screen keyboard (--kb) and drags down to close on phones. */
@@ -18,15 +19,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const sync = () => panel.current?.style.setProperty('--kb', `${Math.max(0, window.innerHeight - vv.height - vv.offsetTop)}px`);
-    sync();
-    vv.addEventListener('resize', sync);
-    vv.addEventListener('scroll', sync);
-    return () => { vv.removeEventListener('resize', sync); vv.removeEventListener('scroll', sync); };
-  }, []);
+  useKeyboardLift(panel);
 
   const startDrag = (e: React.PointerEvent) => {
     if (window.matchMedia('(max-width: 767px)').matches) drag.start(e);

@@ -1,7 +1,6 @@
 'use client';
 import { Search } from 'lucide-react';
 import { Logo } from './Logo';
-import { AccountControls } from './AccountControls';
 import { useDesktopShrink } from './useScrollShrink';
 import { usePaletteStore } from '@/store/usePaletteStore';
 
@@ -16,7 +15,6 @@ export function PhoneHeader() {
         <button type="button" className="ft-iconbtn" onClick={openPalette} aria-label="Search payments or jump to a page">
           <Search size={16} aria-hidden />
         </button>
-        <AccountControls showBell={false} />
       </div>
     </header>
   );

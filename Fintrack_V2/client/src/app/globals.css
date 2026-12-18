@@ -674,6 +674,33 @@ select.input { cursor: pointer; }
 .ft-sheet-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 12px; border-radius: 14px; font: inherit; font-size: 16px; color: var(--text-primary); background: none; border: none; text-decoration: none; cursor: pointer; }
 .ft-sheet-item:active { background: var(--bg-surface-2); }
 .ft-sheet-item.is-danger { color: var(--danger); }
+.ft-panel { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(20px + env(safe-area-inset-bottom) + var(--kb, 0px)); }
+.ft-panel-handle { padding: 4px 0 6px; touch-action: none; cursor: grab; }
+.ft-profile-head { display: flex; align-items: center; gap: 14px; padding: 6px 4px 14px; }
+.ft-profile-avatar { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #141416; background: linear-gradient(135deg, #CFC9FF, #7FE3A8); }
+.ft-profile-name { font-weight: 600; color: var(--text-primary); }
+.ft-profile-mail { font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+.ft-cpp { display: grid; gap: 12px; }
+.ft-cpp-head { display: flex; align-items: center; gap: 10px; color: var(--text-primary); }
+.ft-cpp-orb { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: conic-gradient(from 200deg, #7C6BFF, #4FD1C5, #FF8A66, #7C6BFF); animation: ft-orb 6s linear infinite; }
+@keyframes ft-orb { to { transform: rotate(360deg); } }
+.ft-cpp-link { margin-left: auto; font-size: 13px; color: var(--accent-blue); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.ft-cpp-list { display: grid; gap: 8px; max-height: 38dvh; overflow-y: auto; overscroll-behavior: contain; }
+.ft-cpp-msg { margin: 0; padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.45; max-width: 88%; }
+.ft-cpp-msg.is-copilot { background: var(--bg-surface-2); color: var(--text-primary); border-bottom-left-radius: 6px; }
+.ft-cpp-msg.is-user { justify-self: end; background: var(--ink); color: var(--text-inverse); border-bottom-right-radius: 6px; }
+.ft-cpp-dots { display: flex; gap: 5px; width: 62px; }
+.ft-cpp-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); animation: ft-dot 1s ease-in-out infinite; }
+.ft-cpp-dots i:nth-child(2) { animation-delay: .15s; } .ft-cpp-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes ft-dot { 50% { transform: translateY(-4px); opacity: .5; } }
+.ft-cpp-prompts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ft-cpp-chip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer; }
+.ft-cpp-form { display: flex; gap: 8px; }
+.ft-cpp-form input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--text-primary); font: inherit; font-size: 16px; }
+.ft-cpp-form input:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.ft-cpp-send { width: 48px; height: 48px; border-radius: 50%; border: none; display: grid; place-items: center; cursor: pointer; color: var(--text-inverse); background: var(--ink); }
+.ft-cpp-send:disabled { opacity: .4; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .ft-cpp-orb, .ft-cpp-dots i { animation: none; } }
 .ft-sheet-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
 .ft-sheet-tile { display: flex; flex-direction: column; gap: 2px; min-height: 92px; padding: 14px; border-radius: 18px; background: var(--bg-surface-2); border: 1px solid var(--border); color: var(--text-primary); text-decoration: none; }
 .ft-sheet-tile:active { background: var(--track); }
