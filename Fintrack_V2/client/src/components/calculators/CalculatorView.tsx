@@ -14,6 +14,7 @@ const ResultChart = dynamic(() => import('./ResultChart'), {
 interface Props {
   calc: Calculator;
   prefill?: Partial<Values>;
+  defaultCurrency?: string;
   onSaveGoal?: (g: { title: string; target: number; deadline: string }) => void;
 }
 
@@ -23,15 +24,16 @@ const browserLocale = () => (typeof navigator === 'undefined' ? undefined : navi
 
 const trim = (n: number) => String(Math.round(n * 10) / 10);
 
-export default function CalculatorView({ calc, prefill, onSaveGoal }: Props) {
+export default function CalculatorView({ calc, prefill, defaultCurrency: appCurrency, onSaveGoal }: Props) {
   // Prefill keys that are undefined or not finite are ignored, so they never overwrite a default or show the tag.
-  const usable = Object.fromEntries(Object.entries(prefill ?? {}).filter(([, v]) => typeof v === 'number' && Number.isFinite(v))) as Values;
+  // Frozen on mount so the tags and Reset stay consistent with the values after a refetch.
+  const [usable] = useState(() => Object.fromEntries(Object.entries(prefill ?? {}).filter(([, v]) => typeof v === 'number' && Number.isFinite(v))) as Values);
   const initial = (): Values => ({ ...Object.fromEntries(calc.inputs.map((i) => [i.key, i.default])), ...usable });
   const [values, setValues] = useState<Values>(initial);
   const [edited, setEdited] = useState<Record<string, true>>({});
   const [picked, setPicked] = useState<string>();
   const locale = useSyncExternalStore(noop, browserLocale, () => undefined);
-  const currency = picked ?? defaultCurrency(locale);
+  const currency = picked ?? appCurrency ?? defaultCurrency(locale);
   // INR keeps its native digit grouping; every other currency uses the neutral one.
   const fmtLocale = currency === 'INR' ? 'en-IN' : 'en-US';
 
@@ -67,7 +69,7 @@ export default function CalculatorView({ calc, prefill, onSaveGoal }: Props) {
           <div className="ft-calc-field">
             <label htmlFor={`${calc.slug}-currency`}>Currency</label>
             <select id={`${calc.slug}-currency`} value={currency} onChange={(e) => setPicked(e.target.value)}>
-              {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              {[...new Set([currency, ...CURRENCIES])].map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           {calc.inputs.map((i) => {
@@ -104,7 +106,7 @@ export default function CalculatorView({ calc, prefill, onSaveGoal }: Props) {
 
         <div className="ft-card ft-calc-results" aria-live="polite">
           {shownMessage ? (
-            <p className="ft-calc-message" role="status">{shownMessage}</p>
+            <p className="ft-calc-message">{shownMessage}</p>
           ) : result && (
             <>
               {headline && (

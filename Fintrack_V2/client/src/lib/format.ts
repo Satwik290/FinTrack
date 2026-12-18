@@ -6,7 +6,7 @@ export interface MoneyOpts {
 }
 
 // The one place the default currency lives; make it a user setting later.
-const DEFAULT_CURRENCY = 'INR';
+export const DEFAULT_CURRENCY = 'INR';
 const DEFAULT_LOCALE = 'en-IN';
 
 export function formatMoney(amount: number, opts: MoneyOpts = {}): string {

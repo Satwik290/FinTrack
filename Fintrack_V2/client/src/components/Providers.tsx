@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import { AnimatePresence } from 'framer-motion';
@@ -24,11 +25,15 @@ function ThemeSyncer() {
 
 function AppBootstrap({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 600);
     return () => clearTimeout(t);
   }, []);
+
+  // Public SEO pages render at once: no loader, no opacity-0 wrapper (keeps LCP and crawlers happy).
+  if (pathname?.startsWith('/calculators')) return <>{children}</>;
 
   return (
     <>

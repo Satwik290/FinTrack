@@ -4,7 +4,7 @@ import { CALCULATORS } from '@/lib/calculators';
 
 export default function ToolsPage() {
   return (
-    <main style={{ padding: '24px 16px', maxWidth: 960, margin: '0 auto' }}>
+    <div style={{ padding: '24px 16px', maxWidth: 960, margin: '0 auto' }}>
       <h1 style={{ fontSize: 24, fontWeight: 600, marginBottom: 4 }}>Calculators</h1>
       <p style={{ color: 'var(--text-muted)', marginBottom: 20 }}>Inputs start from your own data where we have it.</p>
       <ul style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', listStyle: 'none', padding: 0 }}>
@@ -17,6 +17,6 @@ export default function ToolsPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }

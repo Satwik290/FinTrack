@@ -11,7 +11,7 @@ export function calculatorJsonLd(calc: Calculator, url: string): object[] {
       description: calc.seo.metaDescription,
       applicationCategory: 'FinanceApplication',
       operatingSystem: 'Any',
-      offers: { '@type': 'Offer', price: '0' },
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     },
     {
       '@context': 'https://schema.org',
