@@ -1,229 +1,218 @@
 'use client';
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, X, Flame, Loader2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Plus, X } from 'lucide-react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useBudgets, useCreateBudget, CATEGORY_COLORS } from '@/hooks/useBudgets';
+import { useBudgets, useCreateBudget, CATEGORY_COLORS, type Budget } from '@/hooks/useBudgets';
+import { useDashboardStore } from '@/hooks/useDashboard';
+import { Card } from '@/components/dashboard/Card';
+import { formatMoney } from '@/lib/format';
 
 const CATEGORIES = ['Food', 'Transport', 'Shopping', 'Entertainment', 'Healthcare', 'Utilities', 'Other'];
 
 const schema = z.object({
   category: z.string().min(1),
-  limit: z.preprocess((v) => Number(v), z.number().positive('Limit must be positive')),
+  limit: z.preprocess((v) => Number(v), z.number().positive('Limit must be above zero')),
 });
 type FormData = { category: string; limit: number };
 
-function fmt(n: number) {
-  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
+type Status = 'over' | 'ahead' | 'ok';
+
+/** Share of the month gone, e.g. 0.5 on the 15th of a 30-day month. */
+function monthProgress(now: Date) {
+  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return { days, left: days - now.getDate(), frac: now.getDate() / days };
 }
 
-function getProgressColor(pct: number): 'safe' | 'warn' | 'danger' {
-  if (pct >= 100) return 'danger';
-  if (pct >= 80)  return 'warn';
-  return 'safe';
+function statusOf(spent: number, limit: number, frac: number): Status {
+  if (limit > 0 && spent > limit) return 'over';
+  // ponytail: flat 10-point grace; make it a user setting if people want stricter pacing.
+  if (limit > 0 && spent / limit > frac + 0.1) return 'ahead';
+  return 'ok';
 }
+
+const STATUS_LABEL: Record<Status, string> = { over: 'Over budget', ahead: 'Ahead of pace', ok: 'On pace' };
 
 export default function BudgetPage() {
-  const { data: budgets, isLoading, isError } = useBudgets();
-  const createBudget = useCreateBudget();
-  const [showModal, setShowModal] = useState(false);
+  const reduce = useReducedMotion();
+  const masked = useDashboardStore((s) => s.isMasked);
+  const { data, isLoading, isError, refetch } = useBudgets();
+  const [addOpen, setAddOpen] = useState(false);
+  const [now] = useState(() => new Date());
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
-    resolver: zodResolver(schema) as Resolver<FormData>,
-    defaultValues: { category: 'Food' },
-  });
+  const m = monthProgress(now);
+  const money = (n: number) => formatMoney(n, { masked });
 
-  const allBudgets = budgets ?? [];
-  const totalBudget = allBudgets.reduce((s, b) => s + b.limit, 0);
-  const totalSpent  = allBudgets.reduce((s, b) => s + b.spent, 0);
-  const overBudget  = allBudgets.filter((b) => b.spent > b.limit).length;
-  // Guard against division by zero → NaN%
-  const overallPct  = totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
+  const v = useMemo(() => {
+    const list = [...(data ?? [])]
+      .map((b) => ({ b, status: statusOf(b.spent, b.limit, m.frac), pct: b.limit > 0 ? (b.spent / b.limit) * 100 : 0 }))
+      .sort((a, z) => z.pct - a.pct); // closest to the limit first
+    const limit = list.reduce((s, x) => s + x.b.limit, 0);
+    const spent = list.reduce((s, x) => s + x.b.spent, 0);
+    return { list, limit, spent, left: Math.max(limit - spent, 0), over: list.filter((x) => x.status === 'over').length };
+  }, [data, m.frac]);
 
-  function onSubmit(data: FormData) {
-    createBudget.mutate(
-      { ...data, period: 'monthly' },
-      { onSuccess: () => { setShowModal(false); reset(); } }
-    );
-  }
+  const month = now.toLocaleString('en-IN', { month: 'long' });
+  const allStatus = statusOf(v.spent, v.limit, m.frac);
 
   return (
-    <div className="animate-fade-in">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Budget</h1>
-          <p className="page-subtitle">Monthly budgets — {new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' })}</p>
-        </div>
-        <button className="btn btn-primary" id="add-budget-btn" onClick={() => setShowModal(true)}>
-          <Plus size={17} /> Add Budget
-        </button>
-      </div>
-
-      {/* Summary card */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        style={{
-          borderRadius: 20, padding: 24, marginBottom: 24, color: '#fff',
-          background: 'linear-gradient(135deg,#4f46e5,#2F4BE0)',
-          display: 'flex', alignItems: 'center', gap: 32,
-        }}
-      >
-        <div style={{ flex: 1 }}>
-          <p style={{ opacity: 0.75, fontSize: 13, marginBottom: 4 }}>Total Spent</p>
-          <p style={{ fontSize: 32, fontWeight: 800, letterSpacing: -1 }}>{fmt(totalSpent)}</p>
-          <p style={{ opacity: 0.75, fontSize: 13, marginTop: 2 }}>of {fmt(totalBudget)} budgeted</p>
-        </div>
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ fontSize: 13, opacity: 0.8 }}>Overall</span>
-            <span style={{ fontSize: 13, fontWeight: 700 }}>
-              {totalBudget > 0 ? `${overallPct}%` : '—'}
-            </span>
-          </div>
-          <div style={{ height: 8, background: 'rgba(255,255,255,0.2)', borderRadius: 99, overflow: 'hidden' }}>
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${Math.min(overallPct, 100)}%` }}
-              transition={{ duration: 1, ease: [0.16,1,0.3,1] }}
-              style={{ height: '100%', background: '#fff', borderRadius: 99 }}
-            />
-          </div>
-          {overBudget > 0 && (
-            <p style={{ fontSize: 12, opacity: 0.85, marginTop: 8, display: 'flex', alignItems: 'center', gap: 4 }}>
-              <Flame size={13} /> {overBudget} budget{overBudget > 1 ? 's' : ''} exceeded
+    <div className="ft-bg-wrap">
+      <div className="ft-bg-head">
+        <div className="ft-tx-head">
+          <h1 className="ft-greet">
+            {v.list.length === 0 ? <>Plan {month}, <em>one limit at a time.</em></>
+              : allStatus === 'over' ? <>{month} is <em>over budget.</em></>
+              : allStatus === 'ahead' ? <>{month} is <em>running hot.</em></>
+              : <>{month} is <em>on pace.</em></>}
+          </h1>
+          {v.list.length > 0 && (
+            <p className="ft-tx-sub">
+              {money(v.spent)} of {money(v.limit)} used, {m.left} {m.left === 1 ? 'day' : 'days'} left.
+              {v.left > 0 && m.left > 0 && <> About {money(Math.floor(v.left / m.left))} a day keeps you inside.</>}
             </p>
           )}
         </div>
-      </motion.div>
-
-      {/* States */}
-      {isLoading && (
-        <div style={{ padding: 48, textAlign: 'center', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-          <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} />
-          Loading budgets…
-        </div>
-      )}
-      {isError && (
-        <div style={{ padding: 48, textAlign: 'center', color: 'var(--danger)' }}>
-          Failed to load budgets. Is the server running?
-        </div>
-      )}
-      {!isLoading && !isError && allBudgets.length === 0 && (
-        <div style={{ padding: 48, textAlign: 'center', color: 'var(--text-muted)' }}>
-          No budgets yet. Create your first one!
-        </div>
-      )}
-
-      {/* Budget cards grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 16 }}>
-        {allBudgets.map((b, i) => {
-          const pct = b.limit > 0 ? Math.round((b.spent / b.limit) * 100) : 0;
-          const level = getProgressColor(pct);
-          const color = CATEGORY_COLORS[b.category] ?? '#3A5BFF';
-          return (
-            <motion.div
-              key={b.id}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.07 }}
-              className="card"
-              style={{ padding: 22 }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{
-                    width: 38, height: 38, borderRadius: 10,
-                    background: color + '18',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17,
-                  }}>
-                    {getCatEmoji(b.category)}
-                  </div>
-                  <div>
-                    <p style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)' }}>{b.category}</p>
-                    <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>Monthly</p>
-                  </div>
-                </div>
-                {pct >= 100 && <Flame size={20} style={{ color: 'var(--danger)' }} />}
-                {pct >= 80 && pct < 100 && <span className="badge badge-warning">80%+</span>}
-              </div>
-
-              <div className="progress-track" style={{ marginBottom: 10 }}>
-                <motion.div
-                  className={`progress-fill ${level}`}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${Math.min(pct, 100)}%` }}
-                  transition={{ duration: 0.9, delay: i * 0.07 + 0.2, ease: [0.16,1,0.3,1] }}
-                />
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                  {fmt(b.spent)} spent
-                </span>
-                <span style={{
-                  fontSize: 13, fontWeight: 700,
-                  color: level === 'danger' ? 'var(--danger)' : level === 'warn' ? 'var(--warning)' : 'var(--text-primary)',
-                }}>
-                  {pct}% of {fmt(b.limit)}
-                </span>
-              </div>
-            </motion.div>
-          );
-        })}
+        <button className="ft-tx-btn is-primary" id="add-budget-btn" onClick={() => setAddOpen(true)}>
+          <Plus size={16} /> Add budget
+        </button>
       </div>
 
-      {/* Add Modal */}
-      <AnimatePresence>
-        {showModal && (
-          <motion.div
-            className="modal-backdrop"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onClick={(e) => e.target === e.currentTarget && setShowModal(false)}
-          >
-            <div className="modal-box">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-                <h2 style={{ fontWeight: 700, fontSize: 20, color: 'var(--text-primary)' }}>Add Budget</h2>
-                <button className="btn btn-icon" onClick={() => setShowModal(false)} style={{ width: 32, height: 32 }}><X size={16} /></button>
-              </div>
-              <form onSubmit={handleSubmit(onSubmit)} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div>
-                  <label style={labelStyle}>Category</label>
-                  <select {...register('category')} className="input">
-                    {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label style={labelStyle}>Monthly limit (₹)</label>
-                  <input {...register('limit')} type="number" placeholder="0" className={`input ${errors.limit ? 'input-error' : ''}`} />
-                  {errors.limit && <p style={errStyle}>{errors.limit.message}</p>}
-                </div>
-                <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
-                  <button type="button" className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setShowModal(false)}>Cancel</button>
-                  <button type="submit" id="save-budget-btn" className="btn btn-primary" style={{ flex: 2 }} disabled={createBudget.isPending}>
-                    {createBudget.isPending ? 'Saving…' : 'Create Budget'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {isLoading && (
+        <Card className="ft-tx-card" style={{ padding: 18 }}>
+          <div aria-busy="true" aria-label="Loading budgets" style={{ display: 'grid', gap: 14 }}>
+            {[0, 1, 2, 3].map((i) => <div key={i} className="ft-tx-skel" style={{ height: 56 }} />)}
+          </div>
+        </Card>
+      )}
 
-      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+      {isError && (
+        <Card className="ft-bg-empty" style={{ padding: 28 }}>
+          <p>Budgets didn’t load. Check that the server is running, then try again.</p>
+          <button className="ft-tx-btn" onClick={() => refetch()}>Try again</button>
+        </Card>
+      )}
+
+      {!isLoading && !isError && v.list.length === 0 && (
+        <Card className="ft-bg-empty" style={{ padding: 28 }}>
+          <p>No limits set for {month} yet. Start with the category you spend most on.</p>
+          <button className="ft-tx-btn is-primary" onClick={() => setAddOpen(true)}><Plus size={16} /> Add your first budget</button>
+        </Card>
+      )}
+
+      {v.list.length > 0 && (
+        <Card className="ft-tx-card">
+          <div className="ft-bg-summary">
+            <Bar pct={(v.spent / v.limit) * 100} frac={m.frac} status={allStatus} color="var(--ink)" label="All budgets" reduce={!!reduce} tall />
+            <p className="ft-bg-legend">
+              The tick marks where you should be today, day {now.getDate()} of {m.days}.
+              {v.over > 0 && <> {v.over} {v.over === 1 ? 'budget is' : 'budgets are'} over.</>}
+            </p>
+          </div>
+          <ul className="ft-bg-list">
+            {v.list.map(({ b, status, pct }, i) => (
+              <Row key={b.id} b={b} status={status} pct={pct} frac={m.frac} money={money} reduce={!!reduce} delay={i * 0.05} />
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <AddBudget open={addOpen} onClose={() => setAddOpen(false)} />
     </div>
   );
 }
 
-function getCatEmoji(cat: string): string {
-  const map: Record<string, string> = {
-    Food: '🍔', Transport: '🚗', Shopping: '🛍️', Entertainment: '🎬',
-    Healthcare: '💊', Utilities: '⚡', Other: '📦',
-  };
-  return map[cat] ?? '💰';
+function Row({ b, status, pct, frac, money, reduce, delay }: {
+  b: Budget; status: Status; pct: number; frac: number; money: (n: number) => string; reduce: boolean; delay: number;
+}) {
+  const diff = b.limit - b.spent;
+  return (
+    <li className="ft-bg-row">
+      <div className="ft-bg-top">
+        <span className="ft-bg-name">
+          <i className="ft-bg-dot" style={{ background: CATEGORY_COLORS[b.category] ?? 'var(--accent-blue)' }} aria-hidden />
+          {b.category}
+        </span>
+        <span className="ft-bg-amt">
+          <b>{money(b.spent)}</b> / {money(b.limit)}
+        </span>
+      </div>
+      <Bar pct={pct} frac={frac} status={status} color={CATEGORY_COLORS[b.category] ?? 'var(--accent-blue)'} label={b.category} reduce={reduce} delay={delay} />
+      <p className={`ft-bg-note is-${status}`}>
+        {STATUS_LABEL[status]} · {diff >= 0 ? `${money(diff)} left` : `${money(-diff)} over`}
+      </p>
+    </li>
+  );
 }
 
-const labelStyle: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 6, color: 'var(--text-primary)' };
-const errStyle: React.CSSProperties = { color: 'var(--danger)', fontSize: 12, marginTop: 4 };
+function Bar({ pct, frac, status, color, label, reduce, delay = 0, tall = false }: {
+  pct: number; frac: number; status: Status; color: string; label: string; reduce: boolean; delay?: number; tall?: boolean;
+}) {
+  const fill = status === 'over' ? 'var(--danger)' : status === 'ahead' ? 'var(--warning)' : color;
+  const w = `${Math.min(Math.max(pct, 0), 100)}%`;
+  return (
+    <div className={`ft-bg-track${tall ? ' is-tall' : ''}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(pct, 100))}>
+      <motion.div
+        className="ft-bg-fill"
+        style={{ background: fill }}
+        initial={reduce ? false : { width: 0 }}
+        animate={{ width: w }}
+        transition={{ duration: 0.8, delay, ease: [0.16, 1, 0.3, 1] }}
+      />
+      <span className="ft-bg-tick" style={{ left: `${frac * 100}%` }} aria-hidden />
+    </div>
+  );
+}
+
+function AddBudget({ open, onClose }: { open: boolean; onClose: () => void }) {
+  // Mounted fresh on every open, so the form never needs a reset.
+  return open ? <AddDialog onClose={onClose} /> : null;
+}
+
+function AddDialog({ onClose }: { onClose: () => void }) {
+  const create = useCreateBudget();
+  const { register, handleSubmit, setFocus, formState: { errors } } = useForm<FormData>({
+    resolver: zodResolver(schema) as Resolver<FormData>,
+    defaultValues: { category: 'Food' },
+  });
+
+  useEffect(() => {
+    const f = requestAnimationFrame(() => setFocus('limit'));
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => { cancelAnimationFrame(f); window.removeEventListener('keydown', onKey); };
+  }, [setFocus, onClose]);
+
+  const submit = handleSubmit((d) => create.mutate({ ...d, period: 'monthly' }, { onSuccess: onClose }));
+
+  return (
+    <>
+      <div className="ft-sheet-scrim" onClick={onClose} aria-hidden />
+      <div className="ft-tx-sheet" role="dialog" aria-modal="true" aria-labelledby="ft-bg-sheet-title">
+        <div className="ft-sheet-grip ft-tx-grip" />
+        <div className="ft-tx-sheet-head">
+          <h2 id="ft-bg-sheet-title">Add a budget</h2>
+          <button className="ft-iconbtn" onClick={onClose} aria-label="Close"><X size={16} /></button>
+        </div>
+        <form onSubmit={submit} noValidate style={{ display: 'grid', gap: 14 }}>
+          <div className="ft-tx-field">
+            <label htmlFor="bg-cat">Category</label>
+            <select id="bg-cat" {...register('category')}>
+              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </div>
+          <div className="ft-tx-field">
+            <label htmlFor="bg-limit">Monthly limit</label>
+            <input id="bg-limit" type="number" inputMode="numeric" min="0" placeholder="0" aria-invalid={!!errors.limit} {...register('limit')} />
+            {errors.limit && <p role="alert">{errors.limit.message}</p>}
+          </div>
+          <div className="ft-tx-actions">
+            <button type="submit" id="save-budget-btn" className="ft-tx-btn is-primary" disabled={create.isPending}>{create.isPending ? 'Saving…' : 'Create budget'}</button>
+            <button type="button" className="ft-tx-btn" onClick={onClose}>Cancel</button>
+          </div>
+        </form>
+      </div>
+    </>
+  );
+}
