@@ -1426,3 +1426,18 @@ select.input { cursor: pointer; }
   .ft-calc-sticky { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; position: sticky; top: var(--mobile-topbar-height); z-index: 5; margin-bottom: 12px; padding: 10px 14px; background: var(--ink); color: var(--text-inverse); border-radius: var(--radius-md); font-size: 13px; }
   .ft-calc-sticky strong { font-size: 18px; overflow-wrap: anywhere; text-align: right; }
 }
+
+/* ── Public pages (app/(public)): calculators index + detail ── */
+.ft-pub { min-height: 100vh; background: var(--bg-base); color: var(--text-primary); display: flex; flex-direction: column; }
+.ft-pub-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--bg-surface); }
+.ft-pub-nav { display: flex; gap: 20px; font-size: 14px; }
+.ft-pub-nav a, .ft-pub-footer a, .ft-pub-signup a, .ft-pub-cta a { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+.ft-pub-main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 32px 24px 48px; }
+.ft-pub-h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 8px; }
+.ft-pub-lead { color: var(--text-secondary); margin: 0 0 24px; }
+.ft-pub-cta, .ft-pub-signup { margin: 24px 0; font-size: 14px; }
+.ft-pub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.ft-pub-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text-primary); text-decoration: none; }
+.ft-pub-card:hover { border-color: var(--border-strong); }
+.ft-pub-card span { color: var(--text-secondary); font-size: 14px; }
+.ft-pub-footer { display: flex; justify-content: space-between; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border); color: var(--text-secondary); font-size: 13px; }
