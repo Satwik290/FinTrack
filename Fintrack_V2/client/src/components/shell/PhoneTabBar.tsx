@@ -38,7 +38,7 @@ export function PhoneTabBar() {
   return (
     <>
       <nav className="ft-tabbar" aria-label="Main" data-condensed={condensed}>
-        {PHONE_TABS.slice(0, 2).map(tab)}
+        {PHONE_TABS.slice(0, 2).map(tab) /* 2 tabs | Add | 1 tab + More: balanced */}
         <button type="button" className="ft-tab-add" onClick={addPayment} aria-label="Add a payment">
           <Plus size={22} aria-hidden />
         </button>

@@ -28,7 +28,7 @@ export const SETTINGS_ITEM: NavItem = {
   keywords: ['account', 'theme', 'profile'],
 };
 
-export const PHONE_TAB_HREFS = ['/dashboard', '/transactions', '/budget', '/wealth'] as const;
+export const PHONE_TAB_HREFS = ['/dashboard', '/transactions', '/wealth'] as const;
 
 export function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(href + '/');

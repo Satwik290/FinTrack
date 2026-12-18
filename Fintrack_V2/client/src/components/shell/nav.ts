@@ -20,5 +20,5 @@ export const PHONE_TABS = PHONE_TAB_HREFS.map((h) => {
   const item = withIcon(byHref(h));
   return h === '/dashboard' ? { ...item, label: 'Home' } : item;
 });
-export const MORE_TILES = ['/goals', '/insights', '/copilot', '/tools'].map((h) => withIcon(byHref(h)));
+export const MORE_TILES = ['/budget', '/goals', '/insights', '/copilot', '/tools'].map((h) => withIcon(byHref(h)));
 

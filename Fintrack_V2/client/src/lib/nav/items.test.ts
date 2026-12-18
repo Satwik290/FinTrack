@@ -7,7 +7,7 @@ test('NAV_ITEMS has five core then three explore items with unique hrefs', () =>
   assert.deepEqual(NAV_ITEMS.map((n) => n.group), ['core', 'core', 'core', 'core', 'core', 'explore', 'explore', 'explore']);
   assert.equal(new Set(NAV_ITEMS.map((n) => n.href)).size, 8);
   assert.equal(SETTINGS_ITEM.href, '/settings');
-  assert.deepEqual([...PHONE_TAB_HREFS], ['/dashboard', '/transactions', '/budget', '/wealth']);
+  assert.deepEqual([...PHONE_TAB_HREFS], ['/dashboard', '/transactions', '/wealth']);
 });
 
 test('isActive matches the route and its children but not look-alikes', () => {
