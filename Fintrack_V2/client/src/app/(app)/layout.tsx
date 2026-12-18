@@ -3,8 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TopNav } from "@/components/shell/TopNav";
 import { PhoneTabBar } from "@/components/shell/PhoneTabBar";
-import { Logo } from "@/components/shell/Logo";
-import { AccountControls } from "@/components/shell/AccountControls";
+import { PhoneHeader } from "@/components/shell/PhoneHeader";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -30,10 +29,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (isMobile) {
     return (
       <div className="ft-app">
-        <header className="ft-phonebar">
-          <Logo />
-          <AccountControls showBell={false} />
-        </header>
+        <PhoneHeader />
         <main className="app-main ft-main-phone">{children}</main>
         <PhoneTabBar />
         <CommandPalette />

@@ -22,6 +22,3 @@ export const PHONE_TABS = PHONE_TAB_HREFS.map((h) => {
 });
 export const MORE_TILES = ['/goals', '/insights', '/copilot', '/tools'].map((h) => withIcon(byHref(h)));
 
-// Temporary aliases for the phone bar and sheet; removed when they move to PHONE_TABS / MORE_TILES.
-export const NAV = [...CORE_ITEMS, ...EXPLORE_ITEMS];
-export const MORE_ITEMS = MORE_TILES;

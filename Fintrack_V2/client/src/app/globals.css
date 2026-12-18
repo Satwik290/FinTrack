@@ -639,19 +639,31 @@ select.input { cursor: pointer; }
 .ft-menu a, .ft-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 10px; font: inherit; font-size: 14px; color: var(--text-primary); background: none; border: none; text-decoration: none; cursor: pointer; }
 .ft-menu a:hover, .ft-menu button:hover { background: var(--bg-surface-2); }
 
-.ft-phonebar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 4px; }
+.ft-phonebar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; height: var(--mobile-topbar-height); padding: 0 16px; border-bottom: 1px solid transparent; transition: background-color .2s ease, border-color .2s ease; }
+.ft-phonebar[data-scrolled="true"] { background: color-mix(in srgb, var(--bg-base) 88%, transparent); backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px); border-bottom-color: var(--border); }
+.ft-phonebar-right { display: flex; align-items: center; gap: 6px; }
 
 .ft-tabbar {
   position: fixed; z-index: 40;
   left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom));
-  display: flex; justify-content: space-around; align-items: center;
+  display: flex; justify-content: space-between; align-items: center;
   height: 62px; padding: 0 6px; border-radius: 31px;
   background: rgba(20, 20, 22, 0.88);
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  transition: height .2s ease, border-radius .2s ease;
 }
-.ft-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 48px; min-height: 48px; padding: 4px 6px; border-radius: 16px; font: inherit; font-size: 12px; color: rgba(255, 255, 255, 0.62); text-decoration: none; background: none; border: none; cursor: pointer; }
-.ft-tab.is-active { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.ft-tabbar[data-condensed="true"] { height: 54px; border-radius: 27px; }
+.ft-tab { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px 2px; border-radius: 16px; font: inherit; font-size: 11px; color: rgba(255, 255, 255, 0.62); text-decoration: none; background: none; border: none; cursor: pointer; }
+.ft-tab.is-active { color: #fff; }
+.ft-tab:focus-visible, .ft-tab-add:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ft-tab-pill { position: absolute; inset: 3px 2px; border-radius: 16px; background: rgba(255, 255, 255, 0.14); z-index: 0; }
+.ft-tab > svg, .ft-tab > .ft-tab-label { position: relative; z-index: 1; }
+.ft-tab-label { max-height: 16px; overflow: hidden; transition: max-height .2s ease, opacity .2s ease; }
+.ft-tabbar[data-condensed="true"] .ft-tab-label { max-height: 0; opacity: 0; }
+.ft-tab-add { flex: none; width: 46px; height: 46px; margin: 0 2px; border-radius: 50%; display: grid; place-items: center; border: none; cursor: pointer; background: #fff; color: #141416; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); transition: transform .15s ease; }
+.ft-tab-add:active { transform: scale(0.94); }
+@media (max-width: 767px) { .ft-app .ft-tx-fab { display: none; } } /* the tab bar has Add now; .ft-app raises specificity above the later .ft-tx-fab rule */
 
 .ft-sheet-scrim { position: fixed; inset: 0; z-index: 45; background: rgba(0, 0, 0, 0.35); }
 .ft-sheet { position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(20px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--bg-surface); box-shadow: var(--shadow-xl); }
@@ -659,6 +671,13 @@ select.input { cursor: pointer; }
 .ft-sheet-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 12px; border-radius: 14px; font: inherit; font-size: 16px; color: var(--text-primary); background: none; border: none; text-decoration: none; cursor: pointer; }
 .ft-sheet-item:active { background: var(--bg-surface-2); }
 .ft-sheet-item.is-danger { color: var(--danger); }
+.ft-sheet-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.ft-sheet-tile { display: flex; flex-direction: column; gap: 2px; min-height: 92px; padding: 14px; border-radius: 18px; background: var(--bg-surface-2); border: 1px solid var(--border); color: var(--text-primary); text-decoration: none; }
+.ft-sheet-tile:active { background: var(--track); }
+.ft-sheet-tile:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.ft-sheet-tile-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--bg-surface); color: var(--text-primary); margin-bottom: 6px; }
+.ft-sheet-tile-label { font-size: 15px; font-weight: 600; }
+.ft-sheet-tile-desc { font-size: 12px; color: var(--text-muted); line-height: 1.35; }
 
 /* ── Command palette (Ctrl/⌘ K, desktop pill, phone search icon) ── */
 .ft-pal-scrim { z-index: 60; }
@@ -686,7 +705,7 @@ select.input { cursor: pointer; }
 @media (max-width: 767px) { .ft-pal { top: 8px; max-height: calc(100vh - 16px); } }
 @media (prefers-reduced-motion: reduce) {
   .ft-pal, .ft-explore-menu { animation: none; }
-  .ft-topnav-bar, .ft-topnav .ft-logo, .ft-explore-chev, .ft-seg-item, .ft-searchbtn { transition: none; }
+  .ft-topnav-bar, .ft-topnav .ft-logo, .ft-explore-chev, .ft-seg-item, .ft-searchbtn, .ft-tabbar, .ft-tab-label, .ft-tab-add, .ft-phonebar { transition: none; }
 }
 
 @media (max-width: 1099px) {

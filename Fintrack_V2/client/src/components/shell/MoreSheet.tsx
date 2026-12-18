@@ -1,13 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Settings, LogOut } from 'lucide-react';
-import { MORE_ITEMS } from './nav';
+import { LogOut } from 'lucide-react';
+import { MORE_TILES, SETTINGS } from './nav';
 import { useAuth } from '@/hooks/useAuth';
 
 export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { logout } = useAuth();
-  const items = [...MORE_ITEMS, { href: '/settings', icon: Settings, label: 'Settings' }];
 
   return (
     <AnimatePresence>
@@ -29,11 +28,18 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
             onDragEnd={(_, info) => { if (info.offset.y > 80) onClose(); }}
           >
             <div className="ft-sheet-grip" aria-hidden />
-            {items.map(({ href, icon: Icon, label }) => (
-              <Link key={href} href={href} className="ft-sheet-item" onClick={onClose}>
-                <Icon size={19} /> {label}
-              </Link>
-            ))}
+            <div className="ft-sheet-tiles">
+              {MORE_TILES.map(({ href, icon: Icon, label, desc }) => (
+                <Link key={href} href={href} className="ft-sheet-tile" onClick={onClose}>
+                  <span className="ft-sheet-tile-icon"><Icon size={19} aria-hidden /></span>
+                  <span className="ft-sheet-tile-label">{label}</span>
+                  <span className="ft-sheet-tile-desc">{desc}</span>
+                </Link>
+              ))}
+            </div>
+            <Link href={SETTINGS.href} className="ft-sheet-item" onClick={onClose}>
+              <SETTINGS.icon size={19} aria-hidden /> {SETTINGS.label}
+            </Link>
             <button className="ft-sheet-item is-danger" onClick={() => { onClose(); logout(); }}>
               <LogOut size={19} /> Logout
             </button>
