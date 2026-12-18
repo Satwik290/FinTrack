@@ -997,7 +997,7 @@ select.input { cursor: pointer; }
 /* ══════════════════════════════════════════════════
  *  TRANSACTIONS — spend river
  * ══════════════════════════════════════════════════ */
-.ft-tx-wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 14px; }
+.ft-tx-wrap { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .ft-tx-head { display: grid; gap: 6px; }
 .ft-tx-sub { font-size: 14px; color: var(--text-secondary); }
 .ft-tx-wrap .ft-greet { font-size: 34px; }
@@ -1107,7 +1107,7 @@ select.input { cursor: pointer; }
 @keyframes ft-tx-pulse { 50% { opacity: .55; } }
 
 @media (max-width: 1099px) {
-  .ft-tx { grid-template-columns: 1fr; }
+  .ft-tx { grid-template-columns: minmax(0, 1fr); }
   .ft-tx-side { position: static; order: -1; }
 }
 @media (max-width: 767px) {
