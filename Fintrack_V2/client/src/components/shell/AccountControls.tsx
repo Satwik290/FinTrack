@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { Moon, Sun, Bell, Settings, LogOut } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { useAuth } from '@/hooks/useAuth';
+import { dayPart } from '@/lib/dashboard/sky';
+
+const PART_LABEL = { dawn: 'Dawn', day: 'Day', dusk: 'Dusk', night: 'Night' } as const;
 
 /** Theme toggle, bell and avatar menu — shared by the desktop nav and the phone header. */
 export function AccountControls({ showBell = true }: { showBell?: boolean }) {
@@ -16,7 +19,7 @@ export function AccountControls({ showBell = true }: { showBell?: boolean }) {
 
   return (
     <div className="ft-account">
-      <button className="ft-iconbtn" onClick={toggleDark} aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}>
+      <button className="ft-iconbtn" onClick={toggleDark} aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'} title={`Switch to ${isDark ? 'light' : 'dark'} mode. The dashboard palette follows the time of day (${PART_LABEL[dayPart(new Date().getHours())]} now).`}>
         {isDark ? <Sun size={16} /> : <Moon size={16} />}
       </button>
       {showBell && (

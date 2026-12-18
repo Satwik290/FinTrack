@@ -2,25 +2,26 @@ import {
   LayoutDashboard, ArrowLeftRight, PiggyBank, Sparkles, Target, Landmark, Bot, Calculator, Settings,
   type LucideIcon,
 } from 'lucide-react';
-import type { IconName } from '@/lib/nav/items';
+import { NAV_ITEMS, SETTINGS_ITEM, PHONE_TAB_HREFS, type IconName, type NavItem } from '@/lib/nav/items';
 
 export const ICONS: Record<IconName, LucideIcon> = {
   LayoutDashboard, ArrowLeftRight, PiggyBank, Sparkles, Target, Landmark, Bot, Calculator, Settings,
 };
 
-export const NAV = [
-  { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/transactions', icon: ArrowLeftRight, label: 'Transactions' },
-  { href: '/budget', icon: PiggyBank, label: 'Budget' },
-  { href: '/insights', icon: Sparkles, label: 'Insights' },
-  { href: '/goals', icon: Target, label: 'Goals' },
-  { href: '/wealth', icon: Landmark, label: 'Wealth' },
-  { href: '/copilot', icon: Bot, label: 'Copilot' },
-  { href: '/tools', icon: Calculator, label: 'Calculators' },
-];
+export type ShellItem = Omit<NavItem, 'icon'> & { icon: LucideIcon };
+const withIcon = (n: NavItem): ShellItem => ({ ...n, icon: ICONS[n.icon] });
+const byHref = (href: string) => NAV_ITEMS.find((n) => n.href === href)!;
 
-const PHONE = ['/dashboard', '/transactions', '/budget', '/wealth', '/copilot'];
-export const PHONE_TABS = NAV.filter((n) => PHONE.includes(n.href)).map((n) =>
-  n.href === '/dashboard' ? { ...n, label: 'Home' } : n,
-);
-export const MORE_ITEMS = NAV.filter((n) => !PHONE.includes(n.href));
+export const CORE_ITEMS = NAV_ITEMS.filter((n) => n.group === 'core').map(withIcon);
+export const EXPLORE_ITEMS = NAV_ITEMS.filter((n) => n.group === 'explore').map(withIcon);
+export const SETTINGS = withIcon(SETTINGS_ITEM);
+
+export const PHONE_TABS = PHONE_TAB_HREFS.map((h) => {
+  const item = withIcon(byHref(h));
+  return h === '/dashboard' ? { ...item, label: 'Home' } : item;
+});
+export const MORE_TILES = ['/goals', '/insights', '/copilot', '/tools'].map((h) => withIcon(byHref(h)));
+
+// Temporary aliases for the phone bar and sheet; removed when they move to PHONE_TABS / MORE_TILES.
+export const NAV = [...CORE_ITEMS, ...EXPLORE_ITEMS];
+export const MORE_ITEMS = MORE_TILES;
