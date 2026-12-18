@@ -18,7 +18,7 @@ async function call(path, body, token, method = 'POST') {
 }
 
 async function account(email) {
-  await call('/auth/signup', { email, password: PASSWORD }).catch((e) => { if (!/409|exist/i.test(e.message)) throw e; });
+  await call('/auth/signup', { email, password: PASSWORD }).catch(() => {}); // already signed up (the API answers 409 or 500); login below fails loudly if it was something else
   return (await call('/auth/login', { email, password: PASSWORD })).token;
 }
 

@@ -35,7 +35,11 @@ export function TopNav() {
           onSubmit={(e) => {
             e.preventDefault();
             const q = String(new FormData(e.currentTarget).get('q') ?? '').trim();
-            if (q) router.push(`/transactions?q=${encodeURIComponent(q)}`);
+            if (!q) return;
+            const url = `/transactions?q=${encodeURIComponent(q)}`;
+            // A query-only router.push on the same page doesn't navigate; Next syncs native history calls instead.
+            if (pathname.startsWith('/transactions')) window.history.pushState(null, '', url);
+            else router.push(url);
           }}
         >
           <input type="search" name="q" placeholder="Search payments…" className="ft-search" aria-label="Search payments" />
