@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Plus } from 'lucide-react';
@@ -68,6 +68,12 @@ function TransactionsView({ initialQuery, initialAdd }: { initialQuery: string; 
   const [category, setCategory] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(initialAdd);
+  // The phone tab bar's Add button asks this page to open its sheet in place (keeps filters and search).
+  useEffect(() => {
+    const open = () => setAddOpen(true);
+    window.addEventListener('ft:add-payment', open);
+    return () => window.removeEventListener('ft:add-payment', open);
+  }, []);
   const listRef = useRef<HTMLDivElement>(null);
 
   const all = useMemo<Transaction[]>(() => data ?? [], [data]);
