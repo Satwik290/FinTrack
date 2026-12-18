@@ -6,35 +6,11 @@ import { useDashboardStore } from '@/hooks/useDashboard';
 import { inRange, type Txn } from '@/lib/dashboard/period';
 import { spendShares, packPebbles } from '@/lib/dashboard/pebbles';
 import { formatMoney, formatPct } from '@/lib/format';
+import { tintFor } from '@/lib/dashboard/categories';
 import { Card } from './Card';
 
 const W = 260;
 const H = 150;
-const TINTS: [RegExp, string, string][] = [
-  [/food|grocer|dining|restaurant/i, '#DCE5FF', '#1E4FB8'],
-  [/transport|travel|fuel|cab|commute/i, '#D3F3EC', '#0B6B5C'],
-  [/shop/i, '#FFE6D6', '#9E4418'],
-  [/bill|utilit|rent/i, '#F3E3F7', '#7B3A8C'],
-  [/entertain|movie|fun|subscri/i, '#FFF0C2', '#7a6420'],
-];
-const OTHER: [string, string] = ['#ECE8E1', '#55534F'];
-
-/** Named matches first; unmatched categories take the unused tints in order, then the grey. */
-function tintsFor(categories: string[]): Record<string, [string, string]> {
-  const out: Record<string, [string, string]> = {};
-  const used = new Set<number>();
-  for (const c of categories) {
-    const i = TINTS.findIndex(([re], j) => !used.has(j) && re.test(c));
-    if (i >= 0) { used.add(i); out[c] = [TINTS[i][1], TINTS[i][2]]; }
-  }
-  for (const c of categories) {
-    if (out[c]) continue;
-    const i = c === 'Other' ? -1 : TINTS.findIndex((_, j) => !used.has(j));
-    if (i >= 0) { used.add(i); out[c] = [TINTS[i][1], TINTS[i][2]]; } else out[c] = OTHER;
-  }
-  return out;
-}
-
 export function Pebbles() {
   const reduce = useReducedMotion();
   const masked = useDashboardStore((s) => s.isMasked);
@@ -42,9 +18,9 @@ export function Pebbles() {
   const { data: txns = [] } = useTransactions() as { data?: Txn[] };
   const [active, setActive] = useState<string | null>(null);
 
-  const { pebbles, tints, shares } = useMemo(() => {
+  const { pebbles, shares } = useMemo(() => {
     const s = spendShares(inRange(txns, range, new Date()));
-    return { shares: s, pebbles: packPebbles(s, W, H), tints: tintsFor(s.map((x) => x.category)) };
+    return { shares: s, pebbles: packPebbles(s, W, H) };
   }, [txns, range]);
 
   return (
@@ -57,7 +33,7 @@ export function Pebbles() {
           </g>
         ) : (
           pebbles.map((p, i) => {
-            const [bg, fg] = tints[p.category];
+            const [bg, fg] = tintFor(p.category);
             const on = active === p.category;
             // Fit the label inside the circle: ~0.58em per character across ~85% of the diameter.
             const fit = Math.min(10, p.r / 2.6, (1.7 * p.r) / (p.category.length * 0.58));
