@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { savingsGoal } from './savings-goal.ts';
 import { emergencyFund } from './emergency-fund.ts';
 import { retirement } from './retirement.ts';
+import { isoInMonths } from './dates.ts';
 
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const inMonths = (n: number) => { const d = new Date(); d.setMonth(d.getMonth() + n); return iso(d); };
+const inMonths = (n: number) => isoInMonths(n);
 const find = (r: { rows: { label: string; value: number }[] }, re: RegExp) => r.rows.find((x) => re.test(x.label))?.value;
 const day = (offset: number) => iso(new Date(Date.now() + offset * 86400000));
 
