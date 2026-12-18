@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, ArrowLeftRight, PiggyBank, Sparkles, Target, Landmark, Bot,
+  LayoutDashboard, ArrowLeftRight, PiggyBank, Sparkles, Target, Landmark, Bot, Calculator,
 } from 'lucide-react';
 
 export const NAV = [
@@ -10,6 +10,7 @@ export const NAV = [
   { href: '/goals', icon: Target, label: 'Goals' },
   { href: '/wealth', icon: Landmark, label: 'Wealth' },
   { href: '/copilot', icon: Bot, label: 'Copilot' },
+  { href: '/tools', icon: Calculator, label: 'Calculators' },
 ];
 
 const PHONE = ['/dashboard', '/transactions', '/budget', '/wealth', '/copilot'];
