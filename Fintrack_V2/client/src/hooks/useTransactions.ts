@@ -49,10 +49,10 @@ export function useCreateTransaction() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['transactions'] });
-      toast.success('Transaction added! ✅');
+      toast.success('Payment added');
     },
     onError: () => {
-      toast.error('Failed to save transaction');
+      toast.error("Couldn't save the payment");
     },
   });
 }
@@ -65,10 +65,27 @@ export function useDeleteTransaction() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['transactions'] });
-      toast.success('Transaction deleted');
+      toast.success('Payment deleted');
     },
     onError: () => {
-      toast.error('Failed to delete transaction');
+      toast.error("Couldn't delete the payment");
+    },
+  });
+}
+
+export function useUpdateTransaction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...patch }: { id: string } & Partial<Omit<Transaction, 'id'>>) => {
+      const res = await api.patch(`/transactions/${id}`, patch);
+      return res.data?.data ?? res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['transactions'] });
+      toast.success('Payment updated');
+    },
+    onError: () => {
+      toast.error("Couldn't save the payment");
     },
   });
 }
