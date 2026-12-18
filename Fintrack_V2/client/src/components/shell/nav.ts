@@ -17,5 +17,3 @@ export const EXPLORE_ITEMS = NAV_ITEMS.filter((n) => n.group === 'explore').map(
 export const SETTINGS = withIcon(SETTINGS_ITEM);
 
 export const MORE_TILES = MORE_HREFS.map((h) => withIcon(byHref(h)));
-// Temporary until the dock rewrite (Task 5) removes it.
-export const PHONE_TABS: ShellItem[] = [];

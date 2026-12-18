@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { desktopShrunk, phoneBarNext, PHONE_BAR_START, type PhoneBarState } from '../../lib/nav/shrink.ts';
+import { desktopShrunk } from '../../lib/nav/shrink.ts';
 
 /** Calls `onScroll(y)` once per animation frame while the window scrolls (passive listener). */
 function useScrollFrames(onScroll: (y: number) => void, active = true) {
@@ -21,11 +21,4 @@ export function useDesktopShrink(): boolean {
   const [shrunk, setShrunk] = useState(false);
   useScrollFrames((y) => setShrunk((p) => desktopShrunk(p, y)));
   return shrunk;
-}
-
-/** `paused` (for example while the More sheet is open) keeps the bar expanded and ignores scrolling. */
-export function usePhoneCondense(paused: boolean): boolean {
-  const [state, setState] = useState<PhoneBarState>(PHONE_BAR_START);
-  useScrollFrames((y) => setState((p) => phoneBarNext(p, y)), !paused);
-  return paused ? false : state.condensed;
 }
