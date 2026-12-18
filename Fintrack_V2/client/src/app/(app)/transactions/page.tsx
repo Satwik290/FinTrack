@@ -1,286 +1,181 @@
 'use client';
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Search, Trash2, X, Loader2 } from 'lucide-react';
-import { useForm, type Resolver } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import {
-  useTransactions,
-  useCreateTransaction,
-  useDeleteTransaction,
-  CATEGORY_COLORS,
-} from '@/hooks/useTransactions';
-
-const CATEGORIES = ['Food', 'Transport', 'Shopping', 'Entertainment', 'Healthcare', 'Utilities', 'Salary', 'Investment', 'Other'];
-
-const schema = z.object({
-  type: z.enum(['income', 'expense']),
-  amount: z.preprocess((v) => Number(v), z.number().positive('Amount must be positive')),
-  category: z.string().min(1),
-  merchant: z.string().min(1, 'Merchant is required'),
-  date: z.string().min(1),
-  note: z.string().optional(),
-});
-type FormData = {
-  type: 'income' | 'expense';
-  amount: number;
-  category: string;
-  merchant: string;
-  date: string;
-  note?: string;
-};
-
-function fmt(n: number) {
-  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
-}
-
-function getCategoryEmoji(cat: string): string {
-  const map: Record<string, string> = {
-    Food: '🍔', Transport: '🚗', Shopping: '🛍️', Entertainment: '🎬',
-    Healthcare: '💊', Utilities: '⚡', Salary: '💼', Investment: '📈', Other: '📦',
-  };
-  return map[cat] ?? '💳';
-}
+import { Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Plus } from 'lucide-react';
+import { useTransactions, type Transaction } from '@/hooks/useTransactions';
+import { useDashboardStore } from '@/hooks/useDashboard';
+import { useIsPhone } from '@/components/dashboard/useIsPhone';
+import { Card } from '@/components/dashboard/Card';
+import { inRange } from '@/lib/dashboard/period';
+import { groupByDay } from '@/lib/transactions/days';
+import { searchTxns } from '@/lib/transactions/search';
+import { applyFilters, categoriesByUse, RANGE_LABEL, type Kind } from '@/lib/transactions/filters';
+import { answer, heavyDays } from '@/lib/transactions/answer';
+import { TxnHeader } from '@/components/transactions/TxnHeader';
+import { SearchBar } from '@/components/transactions/SearchBar';
+import { FilterChips } from '@/components/transactions/FilterChips';
+import { River, RIVER } from '@/components/transactions/River';
+import { DayGroup } from '@/components/transactions/DayGroup';
+import { AnswerCard } from '@/components/transactions/AnswerCard';
+import { AddSheet } from '@/components/transactions/AddSheet';
 
 export default function TransactionsPage() {
-  const { data: transactions, isLoading, isError } = useTransactions();
-  const createMutation = useCreateTransaction();
-  const deleteMutation = useDeleteTransaction();
-  const [showModal, setShowModal] = useState(false);
-  const [search, setSearch] = useState('');
-  const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
-  const [deleteId, setDeleteId] = useState<string | null>(null);
-
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
-    resolver: zodResolver(schema) as Resolver<FormData>,
-    defaultValues: { type: 'expense', category: 'Food', date: new Date().toISOString().split('T')[0] },
-  });
-
-  const allTransactions = transactions ?? [];
-
-  const filtered = allTransactions
-    .filter((t) => filterType === 'all' || t.type === filterType)
-    .filter((t) =>
-      t.merchant.toLowerCase().includes(search.toLowerCase()) ||
-      t.category.toLowerCase().includes(search.toLowerCase())
-    )
-    .sort((a, b) => b.date.localeCompare(a.date));
-
-  function onSubmit(data: FormData) {
-    createMutation.mutate(data, { onSuccess: () => { setShowModal(false); reset(); } });
-  }
-
   return (
-    <div className="animate-fade-in">
-      {/* Header */}
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Transactions</h1>
-          <p className="page-subtitle">
-            {isLoading ? 'Loading…' : `${allTransactions.length} transactions this month`}
-          </p>
-        </div>
-        <button className="btn btn-primary" id="add-transaction-btn" onClick={() => setShowModal(true)}>
-          <Plus size={17} /> Add
-        </button>
-      </div>
+    <Suspense fallback={<Skeleton />}>
+      <FromUrl />
+    </Suspense>
+  );
+}
 
-      {/* Filters */}
-      <div className="card" style={{ padding: '16px 20px', marginBottom: 20, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
-          <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-          <input
-            className="input" placeholder="Search…"
-            style={{ paddingLeft: 36, height: 38 }}
-            value={search} onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {(['all', 'income', 'expense'] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setFilterType(t)}
-              className="btn btn-sm"
-              style={{
-                background: filterType === t ? 'var(--indigo-500)' : 'var(--bg-surface-2)',
-                color: filterType === t ? '#fff' : 'var(--text-secondary)',
-                border: 'none',
-              }}
-            >
-              {t.charAt(0).toUpperCase() + t.slice(1)}
-            </button>
-          ))}
-        </div>
-      </div>
+/** `?q=` and `?add=1` seed the view; a new value remounts it. */
+function FromUrl() {
+  const params = useSearchParams();
+  const q = params.get('q') ?? '';
+  const add = params.get('add') === '1';
+  return <TransactionsView key={`${q}|${add}`} initialQuery={q} initialAdd={add} />;
+}
 
-      {/* List */}
-      <div className="card" style={{ overflow: 'hidden' }}>
-        {isLoading ? (
-          <div style={{ padding: 48, textAlign: 'center', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-            <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} />
-            Loading transactions…
+function Skeleton() {
+  return (
+    <div className="ft-tx-wrap" aria-busy="true" aria-label="Loading payments">
+      <div className="ft-tx-skel ft-tx-skel-title" />
+      <div className="ft-tx-skel ft-tx-skel-bar" />
+      <Card className="ft-tx-card">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="ft-tx-skel-day">
+            <div className="ft-tx-skel ft-tx-skel-head" />
+            <div className="ft-tx-skel ft-tx-skel-row" />
+            <div className="ft-tx-skel ft-tx-skel-row" />
           </div>
-        ) : isError ? (
-          <div style={{ padding: 48, textAlign: 'center', color: 'var(--danger)' }}>
-            Failed to load transactions. Is the server running?
-          </div>
-        ) : filtered.length === 0 ? (
-          <div style={{ padding: 48, textAlign: 'center', color: 'var(--text-muted)' }}>
-            {allTransactions.length === 0 ? 'No transactions yet. Add your first one!' : 'No transactions match your filter.'}
-          </div>
-        ) : (
-          <div>
-            {filtered.map((t, i) => (
-              <motion.div
-                key={t.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.04 }}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 14,
-                  padding: '14px 20px',
-                  borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none',
-                  transition: 'background 0.15s',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-surface-2)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-              >
-                <div style={{
-                  width: 42, height: 42, borderRadius: 12, flexShrink: 0,
-                  background: (CATEGORY_COLORS[t.category] ?? '#94a3b8') + '18',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17,
-                }}>
-                  {getCategoryEmoji(t.category)}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)', marginBottom: 2 }}>{t.merchant}</p>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span className={`badge badge-${t.type === 'income' ? 'success' : 'indigo'}`}>{t.category}</span>
-                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {new Date(t.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </span>
-                    {t.note && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>· {t.note}</span>}
-                  </div>
-                </div>
-                <span style={{
-                  fontWeight: 700, fontSize: 15, flexShrink: 0,
-                  color: t.type === 'income' ? 'var(--success)' : 'var(--text-primary)',
-                }}>
-                  {t.type === 'income' ? '+' : '-'}{fmt(t.amount)}
-                </span>
-                <button
-                  className="btn btn-icon"
-                  onClick={() => setDeleteId(t.id)}
-                  style={{ width: 32, height: 32, color: 'var(--danger)', marginLeft: 4 }}
-                  title="Delete"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </motion.div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Add Modal */}
-      <AnimatePresence>
-        {showModal && (
-          <motion.div
-            className="modal-backdrop"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onClick={(e) => e.target === e.currentTarget && setShowModal(false)}
-          >
-            <div className="modal-box">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-                <h2 style={{ fontWeight: 700, fontSize: 20, color: 'var(--text-primary)' }}>Add Transaction</h2>
-                <button className="btn btn-icon" onClick={() => setShowModal(false)} style={{ width: 32, height: 32 }}>
-                  <X size={16} />
-                </button>
-              </div>
-              <form onSubmit={handleSubmit(onSubmit)}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                  <div style={{ gridColumn: 'span 2' }}>
-                    <label style={labelStyle}>Type</label>
-                    <select {...register('type')} className="input">
-                      <option value="expense">Expense</option>
-                      <option value="income">Income</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Amount (₹)</label>
-                    <input {...register('amount')} type="number" placeholder="0.00" className={`input ${errors.amount ? 'input-error' : ''}`} />
-                    {errors.amount && <p style={errStyle}>{errors.amount.message}</p>}
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Category</label>
-                    <select {...register('category')} className="input">
-                      {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Merchant / Source</label>
-                    <input {...register('merchant')} placeholder="e.g. Swiggy" className={`input ${errors.merchant ? 'input-error' : ''}`} />
-                    {errors.merchant && <p style={errStyle}>{errors.merchant.message}</p>}
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Date</label>
-                    <input {...register('date')} type="date" className="input" />
-                  </div>
-                  <div style={{ gridColumn: 'span 2' }}>
-                    <label style={labelStyle}>Note (optional)</label>
-                    <input {...register('note')} placeholder="Any note…" className="input" />
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
-                  <button type="button" className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setShowModal(false)}>Cancel</button>
-                  <button
-                    type="submit" id="save-transaction-btn"
-                    className="btn btn-primary"
-                    style={{ flex: 2 }}
-                    disabled={createMutation.isPending}
-                  >
-                    {createMutation.isPending ? 'Saving…' : 'Save Transaction'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Delete confirm */}
-      <AnimatePresence>
-        {deleteId && (
-          <motion.div
-            className="modal-backdrop"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          >
-            <motion.div
-              initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }}
-              style={{ background: 'var(--bg-surface)', borderRadius: 20, padding: 32, maxWidth: 360, width: '100%' }}
-            >
-              <h3 style={{ fontWeight: 700, fontSize: 18, marginBottom: 8 }}>Delete transaction?</h3>
-              <p style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 24 }}>This action cannot be undone.</p>
-              <div style={{ display: 'flex', gap: 10 }}>
-                <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setDeleteId(null)}>Cancel</button>
-                <button
-                  className="btn"
-                  style={{ flex: 1, background: 'var(--danger)', color: '#fff' }}
-                  onClick={() => { deleteMutation.mutate(deleteId!); setDeleteId(null); }}
-                >
-                  Delete
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+        ))}
+      </Card>
     </div>
   );
 }
 
-const labelStyle: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 6, color: 'var(--text-primary)' };
-const errStyle: React.CSSProperties = { color: 'var(--danger)', fontSize: 12, marginTop: 4 };
+function TransactionsView({ initialQuery, initialAdd }: { initialQuery: string; initialAdd: boolean }) {
+  const router = useRouter();
+  const reduce = useReducedMotion();
+  const isPhone = useIsPhone();
+  const masked = useDashboardStore((s) => s.isMasked);
+  const range = useDashboardStore((s) => s.range);
+  const setRange = useDashboardStore((s) => s.setRange);
+  const { data, isLoading, isError, refetch } = useTransactions();
+
+  const [now] = useState(() => new Date());
+  const [query, setQuery] = useState(initialQuery);
+  const [kind, setKind] = useState<Kind>('all');
+  const [category, setCategory] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(initialAdd);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const all = useMemo<Transaction[]>(() => data ?? [], [data]);
+  const searching = query.trim() !== '';
+
+  const v = useMemo(() => {
+    const inR = inRange(all, range, now);
+    const filtered = applyFilters(all, { range, kind, category, now });
+    const days = groupByDay(filtered);
+    const heavy = heavyDays(days);
+    const matchIds = new Set(searchTxns(filtered, query).map((t) => t.id));
+    const dimmed = new Set(searching ? days.filter((d) => !d.txns.some((t) => matchIds.has(t.id))).map((d) => d.key) : []);
+    return {
+      spend: inR.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0),
+      income: inR.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0),
+      count: inR.length,
+      categories: categoriesByUse(inR),
+      days,
+      matchIds,
+      dimmed,
+      riverDays: days.map((d) => ({ key: d.key, spend: d.spend, heavy: heavy.has(d.key) })),
+      answer: answer(all, range, query, now),
+    };
+  }, [all, range, kind, category, query, searching, now]);
+
+  const closeAdd = useCallback(() => {
+    setAddOpen(false);
+    if (initialAdd) router.replace('/transactions');
+  }, [initialAdd, router]);
+
+  const lift = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.04, duration: 0.4, ease: [0.16, 1, 0.3, 1] as const } });
+  const gutter = (isPhone ? RIVER.phone.cx : RIVER.desktop.cx) * 2;
+
+  let body: ReactNode;
+  if (isLoading) body = <Skeleton />;
+  else if (isError) {
+    body = (
+      <Card className="ft-tx-note">
+        <p>Couldn&apos;t load your payments.</p>
+        <button className="ft-tx-btn is-primary" onClick={() => refetch()}>Retry</button>
+      </Card>
+    );
+  } else if (all.length === 0) {
+    body = (
+      <Card className="ft-tx-note">
+        <div className="ft-tx-thin" aria-hidden />
+        <p className="ft-tx-note-title">Your first payment starts the river.</p>
+        <button className="ft-tx-btn is-primary" onClick={() => setAddOpen(true)}>Add a payment</button>
+      </Card>
+    );
+  } else if (v.days.length === 0 || (searching && v.matchIds.size === 0)) {
+    body = (
+      <Card className="ft-tx-note">
+        <p className="ft-tx-note-title">
+          {searching ? <>Nothing matches “{query.trim()}” in the {RANGE_LABEL[range].toLowerCase()}.</> : <>No payments match these filters in the {RANGE_LABEL[range].toLowerCase()}.</>}
+        </p>
+        {range !== 'ALL' && <button className="ft-tx-btn is-primary" onClick={() => setRange('ALL')}>Search all time</button>}
+        {(kind !== 'all' || category) && <button className="ft-tx-btn" onClick={() => { setKind('all'); setCategory(null); }}>Clear filters</button>}
+      </Card>
+    );
+  } else {
+    body = (
+      <Card className="ft-tx-card">
+        <div className="ft-tx-list" ref={listRef} style={{ ['--g' as string]: `${gutter}px` }}>
+          <River listRef={listRef} days={v.riverDays} dimmed={v.dimmed} isPhone={isPhone} />
+          {v.days.map((d) => (
+            <DayGroup
+              key={d.key}
+              day={d}
+              now={now}
+              masked={masked}
+              query={query}
+              matches={searching ? d.txns.filter((t) => v.matchIds.has(t.id)) : d.txns}
+              openId={openId}
+              onOpen={setOpenId}
+            />
+          ))}
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="ft-tx-wrap">
+      <motion.div {...lift(0)}>
+        <TxnHeader range={range} spend={v.spend} income={v.income} count={v.count} masked={masked} />
+      </motion.div>
+      <motion.div className="ft-tx-sticky" {...lift(1)}>
+        <SearchBar value={query} onChange={(q) => { setQuery(q); setOpenId(null); }} />
+        {isPhone && searching && <AnswerCard data={v.answer} query={query} range={range} masked={masked} compact />}
+      </motion.div>
+      <motion.div {...lift(2)}>
+        <FilterChips kind={kind} onKind={setKind} category={category} onCategory={setCategory} categories={v.categories} range={range} onRange={setRange} isPhone={isPhone} />
+      </motion.div>
+      <motion.div className="ft-tx" {...lift(3)}>
+        <div className="ft-tx-main-col">{body}</div>
+        {!isPhone && (
+          <aside className="ft-tx-side">
+            <AnswerCard data={v.answer} query={query} range={range} masked={masked} />
+            <button className="ft-tx-btn is-primary is-block" onClick={() => setAddOpen(true)}><Plus size={16} aria-hidden /> Add transaction</button>
+          </aside>
+        )}
+      </motion.div>
+      {isPhone && (
+        <button className="ft-tx-fab" onClick={() => setAddOpen(true)} aria-label="Add transaction"><Plus size={24} aria-hidden /></button>
+      )}
+      <AddSheet open={addOpen} onClose={closeAdd} />
+    </div>
+  );
+}

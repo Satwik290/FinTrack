@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { NAV } from './nav';
 import { Logo } from './Logo';
@@ -11,6 +11,7 @@ const PART_LABEL = { dawn: 'Dawn', day: 'Day', dusk: 'Dusk', night: 'Night' } as
 
 export function TopNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const part = dayPart(new Date().getHours());
 
   return (
@@ -29,7 +30,16 @@ export function TopNav() {
       </nav>
       <div className="ft-topnav-right">
         <span className="ft-chip" title="The dashboard palette follows the time of day">{PART_LABEL[part]} palette</span>
-        <input type="search" placeholder="Search…" className="ft-search" aria-label="Search transactions and budgets" />
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = String(new FormData(e.currentTarget).get('q') ?? '').trim();
+            if (q) router.push(`/transactions?q=${encodeURIComponent(q)}`);
+          }}
+        >
+          <input type="search" name="q" placeholder="Search payments…" className="ft-search" aria-label="Search payments" />
+        </form>
         <AccountControls />
       </div>
     </header>
