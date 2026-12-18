@@ -2,10 +2,10 @@ import type { Calculator, InputDef, PrefillData, Result, Values } from './types.
 import { fv, validate } from './math.ts';
 
 const inputs: InputDef[] = [
-  { key: 'monthly', label: 'Monthly investment', kind: 'money', default: 5000, min: 1, max: 1e9, step: 100 },
-  { key: 'ratePct', label: 'Expected return (yearly)', kind: 'percent', default: 12, min: 0, max: 60, step: 0.1 },
+  { key: 'monthly', label: 'Monthly investment', kind: 'money', default: 500, min: 1, max: 1e9, step: 100 },
+  { key: 'ratePct', label: 'Expected return (yearly)', kind: 'percent', default: 8, min: 0, max: 60, step: 0.1, help: 'Example rate. Enter your own.' },
   { key: 'years', label: 'Time', kind: 'years', default: 10, min: 1, max: 60, step: 1 },
-  { key: 'stepUpPct', label: 'Yearly step-up', kind: 'percent', default: 0, min: 0, max: 100, step: 1, help: 'Raises the monthly amount by this percent at the start of each new year.' },
+  { key: 'stepUpPct', label: 'Yearly step-up', kind: 'percent', default: 0, min: 0, max: 100, step: 1, help: 'Example rate. Enter your own. Raises the monthly amount by this percent at the start of each new year.' },
 ];
 
 export const sip: Calculator = {

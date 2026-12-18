@@ -3,7 +3,7 @@ import { validate } from './math.ts';
 import { amortize, loanInputs, prefillLargestLiability } from './loan-emi.ts';
 
 const inputs = [
-  ...loanInputs(50, 1).map((i) => (i.key === 'years' ? { ...i, default: 25, step: 1 } : i.key === 'principal' ? { ...i, label: 'Mortgage amount', default: 2000000 } : i)),
+  ...loanInputs(50, 1).map((i) => (i.key === 'years' ? { ...i, default: 25, step: 1 } : i.key === 'principal' ? { ...i, label: 'Mortgage amount', default: 300000 } : i.key === 'ratePct' ? { ...i, default: 6 } : i)),
   { key: 'extra', label: 'Extra monthly payment', kind: 'money' as const, default: 0, min: 0, max: 1e9, step: 100, help: 'Paid on top of the regular payment every month.' },
 ];
 

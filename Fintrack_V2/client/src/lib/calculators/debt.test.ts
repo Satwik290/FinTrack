@@ -17,8 +17,23 @@ test('single debt clears in 11 months with either method', () => {
 
 test('minimum below monthly interest never pays off, promptly', () => {
   const r = debtPayoff.compute({ ...base, d1Balance: 1000, d1Rate: 12, d1Min: 5 });
+  assert.equal(r.message, 'Debt 1: the minimum payment does not cover its monthly interest. Enter the real minimum.');
+  assert.match(debtPayoff.compute({ ...base, d1Balance: 1000, d1Rate: 12 }).message!, /^Debt 1:/);
+});
+
+test('names the slot whose minimum is below its interest', () => {
+  const r = debtPayoff.compute({ ...base, d1Balance: 100, d1Rate: 12, d1Min: 11, d2Balance: 1e6, d2Rate: 12, d2Min: 10 });
+  assert.match(r.message!, /^Debt 2:/);
+});
+
+test('generic message when minimums cover interest but the cap is hit', () => {
+  // interest 1000 per month, payment 1000.01: balance shrinks by a cent a month, beyond 1200 months.
+  const r = debtPayoff.compute({ ...base, d1Balance: 120000, d1Rate: 10, d1Min: 1000.01 });
   assert.equal(r.message, NEVER);
-  assert.equal(debtPayoff.compute({ ...base, d1Balance: 1000, d1Rate: 12 }).message, NEVER);
+});
+
+test('prefill with no liabilities returns nothing', () => {
+  assert.deepEqual(debtPayoff.prefill!({ liabilities: [], goals: [] }), {});
 });
 
 test('no used slot returns a message', () => {

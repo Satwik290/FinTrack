@@ -29,13 +29,13 @@ export function amortize(principal: number, ratePct: number, years: number, extr
 }
 
 export const loanInputs = (maxYears: number, minYears: number): InputDef[] => [
-  { key: 'principal', label: 'Loan amount', kind: 'money', default: 500000, min: 1, max: 1e10, step: 1000 },
-  { key: 'ratePct', label: 'Interest rate (yearly)', kind: 'percent', default: 9, min: 0, max: 60, step: 0.1 },
+  { key: 'principal', label: 'Loan amount', kind: 'money', default: 100000, min: 1, max: 1e10, step: 1000 },
+  { key: 'ratePct', label: 'Interest rate (yearly)', kind: 'percent', default: 7, min: 0, max: 60, step: 0.1, help: 'Example rate. Enter your own.' },
   { key: 'years', label: 'Loan term', kind: 'years', default: Math.min(5, maxYears), min: minYears, max: maxYears, step: 0.5 },
 ];
 
 export const prefillLargestLiability = (d: PrefillData): Partial<Values> => {
-  const top = [...d.liabilities].sort((a, b) => b.balance - a.balance)[0];
+  const top = d.liabilities.filter((l) => l.balance >= 1 && l.ratePct <= 60).sort((a, b) => b.balance - a.balance)[0];
   return top ? { principal: top.balance, ratePct: top.ratePct } : {};
 };
 

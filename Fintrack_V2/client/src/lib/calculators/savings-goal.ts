@@ -6,7 +6,7 @@ const inputs: InputDef[] = [
   { key: 'target', label: 'Goal amount', kind: 'money', default: 10000, min: 1, max: 1e10, step: 100 },
   { key: 'saved', label: 'Already saved', kind: 'money', default: 0, min: 0, max: 1e10, step: 100 },
   { key: 'months', label: 'Time to reach it', kind: 'months', default: 24, min: 1, max: 600, step: 1 },
-  { key: 'ratePct', label: 'Savings return (yearly)', kind: 'percent', default: 3, min: 0, max: 30, step: 0.1, help: 'Use 0 if the money sits in plain cash.' },
+  { key: 'ratePct', label: 'Savings return (yearly)', kind: 'percent', default: 3, min: 0, max: 30, step: 0.1, help: 'Example rate. Enter your own. Use 0 if the money sits in plain cash.' },
 ];
 
 export const savingsGoal: Calculator = {

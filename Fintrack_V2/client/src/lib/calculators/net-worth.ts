@@ -2,8 +2,8 @@ import type { Calculator, InputDef, Result, Values } from './types.ts';
 import { validate } from './math.ts';
 
 const inputs: InputDef[] = [
-  { key: 'assets', label: 'Total assets', kind: 'money', default: 500000, min: 0, max: 1e12, step: 1000, help: 'Cash, savings, investments, property and anything else you own.' },
-  { key: 'liabilities', label: 'Total liabilities', kind: 'money', default: 200000, min: 0, max: 1e12, step: 1000, help: 'Loans, card balances and any other money you owe.' },
+  { key: 'assets', label: 'Total assets', kind: 'money', default: 250000, min: 0, max: 1e12, step: 1000, help: 'Cash, savings, investments, property and anything else you own.' },
+  { key: 'liabilities', label: 'Total liabilities', kind: 'money', default: 100000, min: 0, max: 1e12, step: 1000, help: 'Loans, card balances and any other money you owe.' },
 ];
 
 export const netWorth: Calculator = {

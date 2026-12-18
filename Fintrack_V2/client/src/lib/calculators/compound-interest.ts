@@ -3,7 +3,7 @@ import { validate } from './math.ts';
 
 const inputs: InputDef[] = [
   { key: 'principal', label: 'Starting amount', kind: 'money', default: 10000, min: 0, max: 1e10, step: 1000 },
-  { key: 'ratePct', label: 'Interest rate (yearly)', kind: 'percent', default: 8, min: 0, max: 60, step: 0.1 },
+  { key: 'ratePct', label: 'Interest rate (yearly)', kind: 'percent', default: 8, min: 0, max: 60, step: 0.1, help: 'Example rate. Enter your own.' },
   { key: 'years', label: 'Time', kind: 'years', default: 10, min: 1, max: 60, step: 1 },
   { key: 'compoundsPerYear', label: 'Times compounded per year', kind: 'number', default: 12, min: 1, max: 365, step: 1, help: '12 means monthly, 1 means yearly.' },
   { key: 'monthlyAdd', label: 'Monthly addition', kind: 'money', default: 0, min: 0, max: 1e9, step: 100, help: 'Added at the end of every month.' },

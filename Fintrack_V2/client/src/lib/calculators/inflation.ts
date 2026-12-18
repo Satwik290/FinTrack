@@ -3,7 +3,7 @@ import { validate } from './math.ts';
 
 const inputs: InputDef[] = [
   { key: 'amount', label: 'Amount today', kind: 'money', default: 1000, min: 0, max: 1e12, step: 100 },
-  { key: 'ratePct', label: 'Inflation rate (yearly)', kind: 'percent', default: 5, min: 0, max: 100, step: 0.1 },
+  { key: 'ratePct', label: 'Inflation rate (yearly)', kind: 'percent', default: 5, min: 0, max: 100, step: 0.1, help: 'Example rate. Enter your own.' },
   { key: 'years', label: 'Years ahead', kind: 'years', default: 10, min: 1, max: 100, step: 1 },
 ];
 

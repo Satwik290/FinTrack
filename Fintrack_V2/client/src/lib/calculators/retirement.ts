@@ -4,13 +4,13 @@ import { isoInMonths } from './dates.ts';
 
 const inputs: InputDef[] = [
   { key: 'currentAge', label: 'Current age', kind: 'years', default: 30, min: 16, max: 80, step: 1 },
-  { key: 'retireAge', label: 'Retirement age', kind: 'years', default: 60, min: 17, max: 90, step: 1 },
+  { key: 'retireAge', label: 'Retirement age', kind: 'years', default: 65, min: 17, max: 90, step: 1 },
   { key: 'monthlySpend', label: 'Monthly spending in retirement (today\'s money)', kind: 'money', default: 2000, min: 1, max: 1e9, step: 50 },
   { key: 'saved', label: 'Already saved', kind: 'money', default: 0, min: 0, max: 1e10, step: 1000 },
   { key: 'monthlySaving', label: 'Monthly saving', kind: 'money', default: 500, min: 0, max: 1e9, step: 50 },
-  { key: 'returnPct', label: 'Expected return (yearly)', kind: 'percent', default: 7, min: 0, max: 30, step: 0.1 },
-  { key: 'inflationPct', label: 'Inflation (yearly)', kind: 'percent', default: 3, min: 0, max: 30, step: 0.1 },
-  { key: 'withdrawalPct', label: 'Withdrawal rate (yearly)', kind: 'percent', default: 4, min: 0.1, max: 20, step: 0.1, help: 'Share of the corpus you plan to draw each year. 4 is a common rule of thumb.' },
+  { key: 'returnPct', label: 'Expected return (yearly)', kind: 'percent', default: 7, min: 0, max: 30, step: 0.1, help: 'Example rate. Enter your own.' },
+  { key: 'inflationPct', label: 'Inflation (yearly)', kind: 'percent', default: 3, min: 0, max: 30, step: 0.1, help: 'Example rate. Enter your own.' },
+  { key: 'withdrawalPct', label: 'Withdrawal rate (yearly)', kind: 'percent', default: 4, min: 0.1, max: 20, step: 0.1, help: 'Example rate. Enter your own. Share of the corpus you plan to draw each year. 4 is a common rule of thumb.' },
 ];
 
 export const retirement: Calculator = {

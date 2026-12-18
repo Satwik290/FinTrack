@@ -6,13 +6,13 @@ const CAP = 1200;
 
 const slot = (i: number, bal: number, rate: number, min: number): InputDef[] => [
   { key: `d${i}Balance`, label: `Debt ${i} balance`, kind: 'money', default: bal, min: 0, max: 1e9, step: 100, help: 'Leave at 0 if you do not use this slot.' },
-  { key: `d${i}Rate`, label: `Debt ${i} interest rate (yearly)`, kind: 'percent', default: rate, min: 0, max: 100, step: 0.1 },
+  { key: `d${i}Rate`, label: `Debt ${i} interest rate (yearly)`, kind: 'percent', default: rate, min: 0, max: 100, step: 0.1, help: 'Example rate. Enter your own.' },
   { key: `d${i}Min`, label: `Debt ${i} minimum payment (monthly)`, kind: 'money', default: min, min: 0, max: 1e8, step: 10 },
 ];
 
 const inputs: InputDef[] = [
-  ...slot(1, 5000, 24, 150),
-  ...slot(2, 2000, 12, 60),
+  ...slot(1, 5000, 18, 150),
+  ...slot(2, 2000, 9, 60),
   ...slot(3, 0, 0, 0),
   { key: 'extra', label: 'Extra payment (monthly)', kind: 'money', default: 0, min: 0, max: 1e8, step: 10 },
 ];
@@ -62,7 +62,11 @@ export const debtPayoff: Calculator = {
     if (!debts.length) return { rows: [], message: 'Enter the balance of at least one debt.' };
     const av = simulate(debts, v.extra, (a, b) => b.rate - a.rate);
     const sn = simulate(debts, v.extra, (a, b) => a.bal - b.bal);
-    if (!av || !sn) return { rows: [], message: NEVER };
+    if (!av || !sn) {
+      // Name the slot when its minimum can't cover its own interest and nothing extra is added.
+      const idx = v.extra > 0 ? -1 : [1, 2, 3].findIndex((i) => v[`d${i}Balance`] > 0 && v[`d${i}Min`] < (v[`d${i}Balance`] * v[`d${i}Rate`]) / 1200);
+      return { rows: [], message: idx >= 0 ? `Debt ${idx + 1}: the minimum payment does not cover its monthly interest. Enter the real minimum.` : NEVER };
+    }
     const diff = Math.abs(av.months - sn.months);
     const better = av.months <= sn.months ? 'avalanche' : 'snowball';
     return {
@@ -76,6 +80,7 @@ export const debtPayoff: Calculator = {
     };
   },
   prefill(d) {
+    if (!d.liabilities.length) return {};
     const out: Values = {};
     const top = [...d.liabilities].sort((a, b) => b.balance - a.balance).slice(0, 3);
     // Unused slots must not keep the sample debts.

@@ -51,3 +51,14 @@ test('prefill picks largest balance', () => {
   assert.deepEqual(mortgage.prefill?.(d), { principal: 9000, ratePct: 11 });
   assert.deepEqual(loanEmi.prefill?.({ liabilities: [], goals: [] }), {});
 });
+
+test('prefill ignores liabilities that would fail validation', () => {
+  const d = { goals: [], liabilities: [
+    { name: 'dust', balance: 0.5, ratePct: 5 },
+    { name: 'crazy', balance: 9000, ratePct: 75 },
+    { name: 'ok', balance: 400, ratePct: 7 },
+  ] };
+  assert.deepEqual(loanEmi.prefill?.(d), { principal: 400, ratePct: 7 });
+  assert.deepEqual(mortgage.prefill?.(d), { principal: 400, ratePct: 7 });
+  assert.deepEqual(loanEmi.prefill?.({ goals: [], liabilities: [d.liabilities[0]] }), {});
+});
