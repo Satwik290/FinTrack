@@ -6,7 +6,7 @@ import { AuthController } from './auth.controller'; // 1. Uncomment this import
 @Module({
   imports: [
     JwtModule.register({
-      secret: 'secret123', // Better to use process.env.JWT_SECRET later!
+      secret: process.env.JWT_SECRET,
       signOptions: { expiresIn: '1d' },
     }),
   ],

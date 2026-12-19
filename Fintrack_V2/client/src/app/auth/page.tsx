@@ -1,749 +1,330 @@
 'use client';
-import { useState } from 'react';
-import { motion, AnimatePresence, Variants } from 'framer-motion';
-import { useForm } from 'react-hook-form';
+import { useEffect, useId, useState } from 'react';
+import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import toast from 'react-hot-toast';
 import { useAuth } from '@/hooks/useAuth';
 
-/* ── Schemas ─────────────────────────────────────────────── */
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email'),
-  password: z.string().min(1, 'Password is required'),
+  password: z.string().min(1, 'Enter your password'),
 });
 const signupSchema = z.object({
   firstName: z.string().min(1, 'Required'),
   lastName: z.string().min(1, 'Required'),
   email: z.string().email('Enter a valid email'),
-  password: z.string().min(8, 'Minimum 8 characters'),
+  password: z.string().min(8, 'Use 8 or more characters'),
 });
-type LoginForm  = z.infer<typeof loginSchema>;
+type LoginForm = z.infer<typeof loginSchema>;
 type SignupForm = z.infer<typeof signupSchema>;
 
-/* ── Password strength ───────────────────────────────────── */
-function pwStrength(pw: string) {
-  let s = 0;
-  if (pw.length >= 8)          s++;
-  if (/[A-Z]/.test(pw))        s++;
-  if (/[0-9]/.test(pw))        s++;
-  if (/[^A-Za-z0-9]/.test(pw)) s++;
-  return s;
-}
-const STRENGTH_COLOR = ['#ef4444', '#f59e0b', '#10b981', '#059669'];
+/* Illustrative stage data, random per visit. Never real user data. */
+const BUDGET = 1800; // ponytail: fixed sample budget, it is only decoration
+const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+const ITEMS = ['Groceries', 'Coffee', 'Metro card', 'Rent share', 'Phone plan', 'Gym', 'Books', 'Takeaway', 'Pharmacy', 'Cinema', 'Fuel', 'Streaming'];
+const GREETINGS = ['Welcome back.', 'Good to see you.', 'Pick up where you left off.'];
+const TAGLINES = ['Know what is left before you spend it.', 'Small purchases add up. Now you can see them.', 'One calm place for every payment.'];
 
-/* ── Social icons ────────────────────────────────────────── */
-function FacebookIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="#1877F2">
-      <path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.61 23.1 24 18.1 24 12.07" />
-    </svg>
-  );
+function makeSample() {
+  const lines = [...ITEMS].sort(() => Math.random() - 0.5).slice(0, 6)
+    .map((name) => ({ name, amt: 5 + Math.random() * 95 }));
+  const spent = lines.reduce((s, l) => s + l.amt, 0) + 400 + Math.floor(Math.random() * 300);
+  return { greeting: pick(GREETINGS), tagline: pick(TAGLINES), lines, left: BUDGET - spent };
 }
-function TwitterIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="#1DA1F2">
-      <path d="M23.95 4.57a10 10 0 01-2.82.77 4.96 4.96 0 002.16-2.72c-.95.56-2 .96-3.12 1.19a4.92 4.92 0 00-8.38 4.49A13.96 13.96 0 011.64 3.16a4.92 4.92 0 001.52 6.57 4.9 4.9 0 01-2.23-.61v.06a4.92 4.92 0 003.95 4.83 4.94 4.94 0 01-2.22.08 4.93 4.93 0 004.6 3.42A9.87 9.87 0 010 19.54a13.94 13.94 0 007.55 2.21c9.06 0 14.01-7.5 14.01-14.02l-.02-.64A10 10 0 0024 4.59l-.05-.02z" />
-    </svg>
-  );
-}
-function LinkedInIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="#0A66C2">
-      <path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.95v5.66H9.36V9h3.41v1.56h.05c.47-.9 1.63-1.84 3.35-1.84 3.59 0 4.25 2.36 4.25 5.43v6.3zM5.34 7.43a2.06 2.06 0 110-4.12 2.06 2.06 0 010 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.72v20.56C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.72V1.72C24 .77 23.2 0 22.22 0z" />
-    </svg>
-  );
-}
+type Sample = ReturnType<typeof makeSample>;
+const n2 = (x: number) => Math.max(x, 0).toFixed(2);
+const css = (o: Record<string, string | number>) => o as React.CSSProperties;
 
-/* ── Recruiter icon ──────────────────────────────────────── */
-function RecruiterIcon() {
+/* Odometer: every digit is a column of 0-9-0-9 that rolls to its value, staggered. */
+function Odo({ v }: { v: number }) {
+  const [go, setGo] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setGo(true), 350); return () => clearTimeout(t); }, []);
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
+    <div className="au-odo" role="img" aria-label={`${n2(v)} left to spend`}>
+      {n2(v).split('').map((c, i) => c === '.'
+        ? <span key={i} className="au-dot">.</span>
+        : (
+          <span key={i} className="au-dig" style={css({ '--i': i, '--d': go ? Number(c) + 10 : 0 })}>
+            <span>{Array.from({ length: 20 }, (_, k) => <i key={k}>{k % 10}</i>)}</span>
+          </span>
+        ))}
+    </div>
   );
 }
 
-/* ── Shared styles ───────────────────────────────────────── */
-const inputStyle = (hasError = false): React.CSSProperties => ({
-  width: '100%',
-  padding: '14px 18px',
-  borderRadius: 12,
-  border: 'none',
-  background: hasError ? '#fff0f2' : '#f5f4f9',
-  fontFamily: "'Poppins', sans-serif",
-  fontSize: 14,
-  color: '#1a1033',
-  outline: 'none',
-  boxShadow: hasError
-    ? '0 0 0 2.5px rgba(220,60,80,0.35)'
-    : 'inset 0 2px 4px rgba(0,0,0,0.02)',
-  transition: 'background 0.3s ease, box-shadow 0.3s ease',
-});
+/* One headline word per mask so it rises into place. */
+const Words = ({ text }: { text: string }) => (
+  <>{text.split(' ').map((w, i) => <span key={w + i}><span className="au-w"><span style={css({ '--i': i })}>{w}</span></span>{' '}</span>)}</>
+);
 
-const labelStyle: React.CSSProperties = {
-  display: 'block',
-  fontSize: 13,
-  fontWeight: 500,
-  color: '#7a709d',
-  marginBottom: 8,
-  fontFamily: "'Poppins', sans-serif",
-};
+function Field({ label, error, reg, type, ...rest }: {
+  label: string; error?: string; reg: UseFormRegisterReturn;
+} & React.InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+  const [show, setShow] = useState(false);
+  const isPw = type === 'password';
+  return (
+    <div className="au-field">
+      <input id={id} placeholder=" " type={isPw && show ? 'text' : type} {...rest} {...reg} aria-invalid={!!error} />
+      <label htmlFor={id}>{label}</label>
+      {isPw && <button type="button" className="au-eye" onClick={() => setShow(!show)} aria-pressed={show}>{show ? 'Hide' : 'Show'}</button>}
+      {error && <p role="alert" className="au-err">{error}</p>}
+    </div>
+  );
+}
 
-const errStyle: React.CSSProperties = {
-  color: '#dc3c50',
-  fontSize: 12,
-  marginTop: 6,
-  fontFamily: "'Poppins', sans-serif",
-};
+const Arrow = () => (
+  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+);
 
-const socialBtnStyle: React.CSSProperties = {
-  width: 48, height: 48,
-  borderRadius: '50%',
-  border: '1.5px solid #eae6f7',
-  background: '#fff',
-  cursor: 'pointer',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  transition: 'all 0.2s ease',
-};
-
-/* ── Animation Variants ──────────────────────────────────── */
-const staggerContainer: Variants = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: { staggerChildren: 0.08 },
-  },
-};
-
-const fadeUpVariant: Variants = {
-  hidden: { opacity: 0, y: 15 },
-  show: {
-    opacity: 1,
-    y: 0,
-    transition: { type: 'spring', stiffness: 300, damping: 24 },
-  },
-};
-
-/* ── Main ────────────────────────────────────────────────── */
 export default function AuthPage() {
-  const [mode, setMode]   = useState<'login' | 'signup'>('login');
-  const [pwVal, setPwVal] = useState('');
-  const [demoLoading, setDemoLoading] = useState(false);
-
-  const { loginMutation, signupMutation } = useAuth() || {
-    loginMutation:  { mutate: console.log, isPending: false },
-    signupMutation: { mutate: console.log, isPending: false },
-  };
-
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  // Random content is made after mount so server and client HTML match.
+  const [s, setS] = useState<Sample | null>(null);
+  const [left, setLeft] = useState(0);
+  const [evt, setEvt] = useState<{ k: number; name: string; amt: number } | null>(null);
+  useEffect(() => { const m = makeSample(); setS(m); setLeft(m.left); }, []);
+  const { loginMutation, signupMutation } = useAuth();
   const isLogin = mode === 'login';
 
-  const loginForm  = useForm<LoginForm>({  resolver: zodResolver(loginSchema)  });
+  // A small purchase lands every few seconds and the odometer rolls. Off for reduced motion.
+  useEffect(() => {
+    if (!s || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let k = 0;
+    const t = setInterval(() => {
+      const amt = 3 + Math.random() * 38;
+      setLeft((l) => (l - amt < 250 ? s.left : l - amt));
+      setEvt({ k: ++k, name: pick(ITEMS), amt });
+    }, 4200);
+    return () => clearInterval(t);
+  }, [s]);
+
+  const loginForm = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
   const signupForm = useForm<SignupForm>({ resolver: zodResolver(signupSchema) });
+  const busy = isLogin ? loginMutation.isPending : signupMutation.isPending;
 
-  const strength = pwStrength(pwVal);
+  // ponytail: OAuth buttons are inert until the auth backend is chosen
+  const oauth = (p: string) => toast(`${p} sign-in is coming soon`);
 
-  function onLogin(data: LoginForm) {
-    loginMutation.mutate({ email: data.email, password: data.password });
-  }
-  function onSignup(data: SignupForm) {
-    signupMutation.mutate({ email: data.email, password: data.password });
-  }
-
-  // Handle demo recruiter login
-  function onDemoLogin() {
-    setDemoLoading(true);
-    loginMutation.mutate(
-      { email: 'john.doe@test.com', password: 'Pass@123' },
-      {
-        onSettled: () => setDemoLoading(false),
-      }
-    );
-  }
+  const glow = (e: React.PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
+  };
+  const spentPct = Math.min(100, Math.max(0, ((BUDGET - left) / BUDGET) * 100));
+  const reel = s ? [...s.lines, ...s.lines] : [];
 
   return (
-    <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+    <div className="au" data-mode={mode}>
+      <style>{CSS}</style>
 
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      <section className="au-stage" onPointerMove={glow}>
+        <div className="au-aurora" aria-hidden="true" />
+        <div className="au-spot" aria-hidden="true" />
+        <div className="au-grain" aria-hidden="true" />
 
-        /* Input focus & hover */
-        .ft-input::placeholder { color: #bcb5d4; }
-        .ft-input:focus {
-          background: #fff !important;
-          box-shadow: 0 0 0 3px rgba(107,92,231,0.25), 0 4px 12px rgba(0,0,0,0.05) !important;
-        }
+        <div className="au-logo">Fin<em>track</em></div>
 
-        /* Social button hover */
-        .ft-social:hover {
-          border-color: #6b5ce7 !important;
-          transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(107,92,231,0.15);
-        }
-
-        /* Demo button styling */
-        .ft-demo {
-          width: 100%;
-          padding: 14px 16px;
-          border-radius: 12px;
-          border: 1.5px solid #6b5ce7;
-          background: rgba(107, 92, 231, 0.06);
-          color: #6b5ce7;
-          font-family: "'Poppins', sans-serif";
-          font-size: 14px;
-          font-weight: 600;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          transition: all 0.2s ease;
-          letter-spacing: 0.5px;
-        }
-
-        .ft-demo:hover {
-          background: rgba(107, 92, 231, 0.12);
-          border-color: #5a4bdf;
-          transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(107,92,231,0.2);
-        }
-
-        .ft-demo:active {
-          transform: scale(0.98);
-        }
-
-        /* Ghost button (overlay) */
-        .ft-ghost:hover {
-          background: rgba(255,255,255,0.15) !important;
-          border-color: #fff !important;
-          transform: scale(1.02);
-        }
-
-        /* Primary submit */
-        .ft-primary { background: linear-gradient(135deg, #6b5ce7, #4a3aff); }
-        .ft-primary:hover {
-          filter: brightness(1.1);
-          transform: translateY(-2px);
-          box-shadow: 0 12px 32px rgba(107,92,231,0.4) !important;
-        }
-        .ft-primary:active { transform: scale(0.98); }
-
-        /* ── RESPONSIVE CARD LAYOUT ────────────────────────────
-           Desktop  (≥ 768px): side-by-side, sliding overlay
-           Mobile   (< 768px): single-column, tab switcher on top
-        ───────────────────────────────────────────────────── */
-
-        .auth-card {
-          width: 1024px;
-          min-height: 640px;
-          max-width: 100%;
-          border-radius: 32px;
-          background: #fff;
-          box-shadow: 0 40px 100px rgba(80,60,200,0.12), 0 10px 40px rgba(0,0,0,0.06);
-          display: flex;
-          overflow: hidden;
-          position: relative;
-        }
-
-        /* Form panels sit side-by-side on desktop */
-        .auth-form-panel {
-          flex: 1;
-          padding: 64px 56px;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          min-width: 0;
-        }
-
-        /* Overlay takes up half width on desktop */
-        .auth-overlay {
-          position: absolute;
-          top: 0;
-          width: 50%;
-          height: 100%;
-        }
-
-        /* ── Mobile: stack vertically ── */
-        @media (max-width: 767px) {
-          .auth-card {
-            flex-direction: column;
-            border-radius: 24px;
-            min-height: unset;
-            width: 100%;
-          }
-
-          /* Overlay becomes a branded header strip at the top */
-          .auth-overlay {
-            position: relative !important;
-            width: 100% !important;
-            height: auto !important;
-            left: auto !important;
-            border-radius: 20px 20px 0 0 !important;
-            padding: 32px 24px 28px !important;
-          }
-
-          /* Hide the large decorative circles on mobile (they overflow) */
-          .auth-overlay-circle { display: none; }
-
-          /* Logo mark smaller on mobile */
-          .auth-overlay-logo {
-            width: 48px !important;
-            height: 48px !important;
-            border-radius: 14px !important;
-            margin-bottom: 20px !important;
-          }
-
-          /* Smaller headline */
-          .auth-overlay-headline { font-size: 24px !important; margin-bottom: 10px !important; }
-          .auth-overlay-sub      { font-size: 13px !important; margin-bottom: 20px !important; }
-
-          /* Feature list: horizontal chips instead of vertical list */
-          .auth-feature-list {
-            flex-direction: row !important;
-            flex-wrap: wrap !important;
-            gap: 8px !important;
-            margin-bottom: 20px !important;
-          }
-          .auth-feature-item {
-            background: rgba(255,255,255,0.15) !important;
-            border-radius: 20px !important;
-            padding: 5px 10px 5px 8px !important;
-            font-size: 12px !important;
-          }
-
-          /* Switch button full-width on mobile */
-          .auth-switch-btn {
-            width: 100% !important;
-            padding: 12px 24px !important;
-            font-size: 13px !important;
-          }
-
-          /* Form panel full width, less padding */
-          .auth-form-panel {
-            padding: 28px 24px 36px !important;
-          }
-
-          /* Name row: stack on very small screens */
-          .name-grid {
-            grid-template-columns: 1fr !important;
-            gap: 12px !important;
-          }
-        }
-
-        /* Fine-tune for small phones (≤ 390px) */
-        @media (max-width: 390px) {
-          .auth-overlay { padding: 24px 18px 22px !important; }
-          .auth-form-panel { padding: 22px 18px 32px !important; }
-          .auth-overlay-headline { font-size: 22px !important; }
-        }
-
-        /* Outer page padding — comfortable breathing room on all sizes */
-        .auth-page-wrap {
-          min-height: 100vh;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: clamp(16px, 4vw, 32px);
-          background: #f4f5f9;
-          font-family: 'Poppins', sans-serif;
-
-          /* iOS safe areas */
-          padding-top:    max(clamp(16px, 4vw, 32px), env(safe-area-inset-top));
-          padding-bottom: max(clamp(16px, 4vw, 32px), env(safe-area-inset-bottom));
-          padding-left:   max(clamp(16px, 4vw, 32px), env(safe-area-inset-left));
-          padding-right:  max(clamp(16px, 4vw, 32px), env(safe-area-inset-right));
-        }
-      `}</style>
-
-      <div className="auth-page-wrap">
-        <div className="auth-card">
-
-          {/* ── LOGIN FORM ── */}
-          <div className="auth-form-panel">
-            <AnimatePresence mode="wait">
-              {isLogin && (
-                <motion.div
-                  key="login"
-                  initial="hidden"
-                  animate="show"
-                  exit={{ opacity: 0, x: -20, transition: { duration: 0.2 } }}
-                  variants={staggerContainer}
-                >
-                  <motion.h2 variants={fadeUpVariant}
-                    style={{ fontSize: 32, fontWeight: 700, color: '#1a1033', marginBottom: 8 }}>
-                    Welcome back
-                  </motion.h2>
-                  <motion.p variants={fadeUpVariant}
-                    style={{ fontSize: 14, color: '#8a80a8', marginBottom: 32 }}>
-                    Sign in to your FinTrack account
-                  </motion.p>
-
-                  {/* Social */}
-                  <motion.div variants={fadeUpVariant} style={{ display: 'flex', gap: 16, marginBottom: 28 }}>
-                    {[<FacebookIcon key="fb"/>, <TwitterIcon key="tw"/>, <LinkedInIcon key="li"/>].map((icon, i) => (
-                      <button key={i} className="ft-social" style={socialBtnStyle}>{icon}</button>
-                    ))}
-                  </motion.div>
-
-                  <motion.div variants={fadeUpVariant}
-                    style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
-                    <div style={{ flex: 1, height: 1, background: '#f0eef5' }} />
-                    <span style={{ fontSize: 13, color: '#b5aeca', fontWeight: 500 }}>or use your email</span>
-                    <div style={{ flex: 1, height: 1, background: '#f0eef5' }} />
-                  </motion.div>
-
-                  <form onSubmit={loginForm.handleSubmit(onLogin)}>
-                    <motion.div variants={fadeUpVariant} style={{ marginBottom: 18 }}>
-                      <label style={labelStyle}>Email address</label>
-                      <input
-                        {...loginForm.register('email')}
-                        type="email" placeholder="hello@fintrack.app"
-                        className="ft-input"
-                        style={inputStyle(!!loginForm.formState.errors.email)}
-                      />
-                      {loginForm.formState.errors.email && (
-                        <p style={errStyle}>{loginForm.formState.errors.email.message}</p>
-                      )}
-                    </motion.div>
-
-                    <motion.div variants={fadeUpVariant} style={{ marginBottom: 8 }}>
-                      <label style={labelStyle}>Password</label>
-                      <input
-                        {...loginForm.register('password')}
-                        type="password" placeholder="••••••••"
-                        className="ft-input"
-                        style={inputStyle(!!loginForm.formState.errors.password)}
-                      />
-                      {loginForm.formState.errors.password && (
-                        <p style={errStyle}>{loginForm.formState.errors.password.message}</p>
-                      )}
-                    </motion.div>
-
-                    <motion.div variants={fadeUpVariant}
-                      style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 24 }}>
-                      <span style={{ fontSize: 13, color: '#6b5ce7', fontWeight: 600, cursor: 'pointer' }}>
-                        Forgot password?
-                      </span>
-                    </motion.div>
-
-                    <motion.button
-                      variants={fadeUpVariant}
-                      type="submit"
-                      className="ft-primary"
-                      disabled={loginMutation.isPending}
-                      style={{
-                        width: '100%', padding: '16px', borderRadius: 14, border: 'none',
-                        color: '#fff', fontFamily: "'Poppins', sans-serif",
-                        fontSize: 15, fontWeight: 600, cursor: 'pointer',
-                        letterSpacing: '0.5px',
-                        boxShadow: '0 8px 24px rgba(107,92,231,0.3)',
-                        transition: 'all 0.2s ease',
-                      }}
-                    >
-                      {loginMutation.isPending ? 'Signing in…' : 'Sign In'}
-                    </motion.button>
-                  </form>
-
-                  {/* ── DEMO / RECRUITER LOGIN BUTTON ── */}
-                  <motion.div variants={fadeUpVariant}
-                    style={{ display: 'flex', alignItems: 'center', gap: 16, margin: '24px 0 0 0' }}>
-                    <div style={{ flex: 1, height: 1, background: '#f0eef5' }} />
-                    <span style={{ fontSize: 12, color: '#b5aeca', fontWeight: 500, whiteSpace: 'nowrap' }}>
-                      Demo access
-                    </span>
-                    <div style={{ flex: 1, height: 1, background: '#f0eef5' }} />
-                  </motion.div>
-
-                  <motion.button
-                    variants={fadeUpVariant}
-                    type="button"
-                    className="ft-demo"
-                    disabled={demoLoading || loginMutation.isPending}
-                    onClick={onDemoLogin}
-                    style={{
-                      marginTop: 16,
-                      opacity: demoLoading || loginMutation.isPending ? 0.6 : 1,
-                      pointerEvents: demoLoading || loginMutation.isPending ? 'none' : 'auto',
-                    }}
-                  >
-                    <RecruiterIcon />
-                    {demoLoading ? 'Loading demo…' : 'Try Demo (Recruiter)'}
-                  </motion.button>
-                </motion.div>
-              )}
-            </AnimatePresence>
+        <div className="au-hero">
+          <div className="au-lbl">Left to spend this month</div>
+          {s && <Odo v={left} />}
+          <div className="au-hair" aria-hidden="true"><i style={{ width: `${spentPct}%` }} /></div>
+          <div className="au-evt" aria-hidden="true">
+            {evt && <span key={evt.k}><b>−{n2(evt.amt)}</b> {evt.name}</span>}
           </div>
-
-          {/* ── SIGNUP FORM ── */}
-          <div className="auth-form-panel">
-            <AnimatePresence mode="wait">
-              {!isLogin && (
-                <motion.div
-                  key="signup"
-                  initial="hidden"
-                  animate="show"
-                  exit={{ opacity: 0, x: 20, transition: { duration: 0.2 } }}
-                  variants={staggerContainer}
-                >
-                  <motion.h2 variants={fadeUpVariant}
-                    style={{ fontSize: 32, fontWeight: 700, color: '#1a1033', marginBottom: 8 }}>
-                    Create account
-                  </motion.h2>
-                  <motion.p variants={fadeUpVariant}
-                    style={{ fontSize: 14, color: '#8a80a8', marginBottom: 28 }}>
-                    Join FinTrack and take control
-                  </motion.p>
-
-                  <motion.div variants={fadeUpVariant} style={{ display: 'flex', gap: 16, marginBottom: 24 }}>
-                    {[<FacebookIcon key="fb"/>, <TwitterIcon key="tw"/>, <LinkedInIcon key="li"/>].map((icon, i) => (
-                      <button key={i} className="ft-social" style={socialBtnStyle}>{icon}</button>
-                    ))}
-                  </motion.div>
-
-                  <motion.div variants={fadeUpVariant}
-                    style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}>
-                    <div style={{ flex: 1, height: 1, background: '#f0eef5' }} />
-                    <span style={{ fontSize: 13, color: '#b5aeca', fontWeight: 500 }}>or use your email</span>
-                    <div style={{ flex: 1, height: 1, background: '#f0eef5' }} />
-                  </motion.div>
-
-                  <form onSubmit={signupForm.handleSubmit(onSignup)}>
-                    {/* Name row — stacks to 1 col on small phones via .name-grid */}
-                    <motion.div variants={fadeUpVariant}
-                      className="name-grid"
-                      style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
-                      <div>
-                        <label style={labelStyle}>First name</label>
-                        <input {...signupForm.register('firstName')} type="text" placeholder="Astra"
-                          className="ft-input"
-                          style={inputStyle(!!signupForm.formState.errors.firstName)} />
-                        {signupForm.formState.errors.firstName && (
-                          <p style={errStyle}>{signupForm.formState.errors.firstName.message}</p>
-                        )}
-                      </div>
-                      <div>
-                        <label style={labelStyle}>Last name</label>
-                        <input {...signupForm.register('lastName')} type="text" placeholder="Doe"
-                          className="ft-input"
-                          style={inputStyle(!!signupForm.formState.errors.lastName)} />
-                        {signupForm.formState.errors.lastName && (
-                          <p style={errStyle}>{signupForm.formState.errors.lastName.message}</p>
-                        )}
-                      </div>
-                    </motion.div>
-
-                    <motion.div variants={fadeUpVariant} style={{ marginBottom: 16 }}>
-                      <label style={labelStyle}>Email address</label>
-                      <input {...signupForm.register('email')} type="email" placeholder="hello@fintrack.app"
-                        className="ft-input"
-                        style={inputStyle(!!signupForm.formState.errors.email)} />
-                      {signupForm.formState.errors.email && (
-                        <p style={errStyle}>{signupForm.formState.errors.email.message}</p>
-                      )}
-                    </motion.div>
-
-                    <motion.div variants={fadeUpVariant} style={{ marginBottom: 12 }}>
-                      <label style={labelStyle}>Password</label>
-                      <input
-                        {...signupForm.register('password')}
-                        type="password" placeholder="Min. 8 characters"
-                        className="ft-input"
-                        style={inputStyle(!!signupForm.formState.errors.password)}
-                        onChange={(e) => {
-                          setPwVal(e.target.value);
-                          signupForm.setValue('password', e.target.value);
-                        }}
-                      />
-                      {pwVal && (
-                        <div style={{
-                          height: 6, borderRadius: 6,
-                          background: '#f0eef5',
-                          marginTop: 10, overflow: 'hidden',
-                        }}>
-                          <div style={{
-                            height: '100%', borderRadius: 6,
-                            width: `${strength * 25}%`,
-                            background: STRENGTH_COLOR[strength - 1] ?? '#f0eef5',
-                            transition: 'width 0.4s cubic-bezier(0.4,0,0.2,1), background 0.4s ease',
-                          }} />
-                        </div>
-                      )}
-                      {signupForm.formState.errors.password && (
-                        <p style={errStyle}>{signupForm.formState.errors.password.message}</p>
-                      )}
-                    </motion.div>
-
-                    <motion.button
-                      variants={fadeUpVariant}
-                      type="submit"
-                      className="ft-primary"
-                      disabled={signupMutation.isPending}
-                      style={{
-                        width: '100%', padding: '16px', borderRadius: 14, border: 'none',
-                        color: '#fff', fontFamily: "'Poppins', sans-serif",
-                        fontSize: 15, fontWeight: 600, cursor: 'pointer',
-                        marginTop: 16, letterSpacing: '0.5px',
-                        boxShadow: '0 8px 24px rgba(107,92,231,0.3)',
-                        transition: 'all 0.2s ease',
-                      }}
-                    >
-                      {signupMutation.isPending ? 'Creating account…' : 'Create Account'}
-                    </motion.button>
-                  </form>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* ── SLIDING OVERLAY (desktop) / HEADER STRIP (mobile) ── */}
-          <motion.div
-            className="auth-overlay"
-            animate={{ left: isLogin ? '50%' : '0%' }}
-            transition={{ duration: 0.7, ease: [0.65, 0, 0.35, 1] }}
-            style={{
-              background: 'linear-gradient(145deg, #6b5ce7 0%, #5a4bdf 50%, #4032ba 100%)',
-              borderRadius: isLogin ? '0 32px 32px 0' : '32px 0 0 32px',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '64px 48px',
-              textAlign: 'center',
-              zIndex: 10,
-              overflow: 'hidden',
-              boxShadow: isLogin
-                ? '-10px 0 30px rgba(0,0,0,0.05)'
-                : '10px 0 30px rgba(0,0,0,0.05)',
-            }}
-          >
-            {/* Decorative circles — hidden on mobile via .auth-overlay-circle */}
-            <motion.div
-              className="auth-overlay-circle"
-              animate={{ scale: [1, 1.05, 1], opacity: [0.06, 0.08, 0.06] }}
-              transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-              style={{
-                position: 'absolute', width: 300, height: 300, borderRadius: '50%',
-                background: '#fff', top: -80, right: -80, pointerEvents: 'none',
-              }}
-            />
-            <motion.div
-              className="auth-overlay-circle"
-              animate={{ scale: [1, 1.1, 1], opacity: [0.04, 0.06, 0.04] }}
-              transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-              style={{
-                position: 'absolute', width: 200, height: 200, borderRadius: '50%',
-                background: '#fff', bottom: -50, left: -50, pointerEvents: 'none',
-              }}
-            />
-
-            {/* Logo mark */}
-            <motion.div
-              className="auth-overlay-logo"
-              animate={{ y: [-5, 5, -5] }}
-              transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-              style={{
-                width: 64, height: 64, borderRadius: 20,
-                background: 'rgba(255,255,255,0.15)',
-                backdropFilter: 'blur(10px)',
-                border: '1px solid rgba(255,255,255,0.2)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                marginBottom: 32, flexShrink: 0,
-              }}
-            >
-              <svg width="32" height="32" viewBox="0 0 28 28" fill="none">
-                <path d="M4 20 L10 12 L16 16 L22 6"
-                  stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                <circle cx="22" cy="6" r="3" fill="white" />
-              </svg>
-            </motion.div>
-
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={mode}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 1.05 }}
-                transition={{ duration: 0.3 }}
-                style={{
-                  display: 'flex', flexDirection: 'column',
-                  alignItems: 'center', zIndex: 1, width: '100%',
-                }}
-              >
-                <h2 className="auth-overlay-headline"
-                  style={{ fontSize: 36, fontWeight: 700, color: '#fff', marginBottom: 16, lineHeight: 1.1 }}>
-                  {isLogin ? 'New here?' : 'Welcome back!'}
-                </h2>
-                <p className="auth-overlay-sub"
-                  style={{
-                    fontSize: 15, color: 'rgba(255,255,255,0.8)',
-                    lineHeight: 1.6, marginBottom: 36, maxWidth: 280,
-                  }}>
-                  {isLogin
-                    ? 'Sign up and start tracking your finances smarter — budgets, goals, and AI insights.'
-                    : 'Already have an account? Sign in and pick up right where you left off.'}
-                </p>
-
-                {isLogin && (
-                  <div
-                    className="auth-feature-list"
-                    style={{
-                      display: 'flex', flexDirection: 'column',
-                      gap: 14, marginBottom: 36, alignSelf: 'stretch',
-                    }}
-                  >
-                    {['Real-time analytics', 'AI-powered insights', 'Bank-grade security'].map((f) => (
-                      <div
-                        key={f}
-                        className="auth-feature-item"
-                        style={{
-                          display: 'flex', alignItems: 'center', gap: 12,
-                          fontSize: 14, color: 'rgba(255,255,255,0.9)', fontWeight: 500,
-                        }}
-                      >
-                        <div style={{
-                          width: 24, height: 24, borderRadius: '50%',
-                          background: 'rgba(255,255,255,0.2)',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          flexShrink: 0,
-                        }}>
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
-                            stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                        </div>
-                        {f}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </motion.div>
-            </AnimatePresence>
-
-            <button
-              className="ft-ghost auth-switch-btn"
-              onClick={() => setMode(isLogin ? 'signup' : 'login')}
-              style={{
-                padding: '14px 40px', borderRadius: 14,
-                border: '2px solid rgba(255,255,255,0.8)',
-                background: 'transparent', color: '#fff',
-                fontFamily: "'Poppins', sans-serif",
-                fontSize: 14, fontWeight: 600, cursor: 'pointer',
-                letterSpacing: '1px', textTransform: 'uppercase',
-                transition: 'all 0.3s ease',
-                zIndex: 1,
-              }}
-            >
-              {isLogin ? 'SIGN UP' : 'LOGIN'}
-            </button>
-          </motion.div>
-
         </div>
-      </div>
-    </>
+
+        <div className="au-foot">
+          <p className="au-tag">{s?.tagline ?? ''}</p>
+          <div className="au-reel" aria-hidden="true">
+            <div>{reel.map((l, i) => <span key={i}>{l.name} <b>{n2(l.amt)}</b></span>)}</div>
+          </div>
+        </div>
+      </section>
+
+      <main className="au-sheet">
+        <div className="au-col" key={mode}>
+          <div className="au-seg" role="group" aria-label="Choose log in or sign up">
+            <i aria-hidden="true" />
+            <button type="button" aria-pressed={isLogin} onClick={() => setMode('login')}>Log in</button>
+            <button type="button" aria-pressed={!isLogin} onClick={() => setMode('signup')}>Sign up</button>
+          </div>
+
+          <div>
+            <h1><Words text={isLogin ? (s?.greeting ?? 'Welcome back.') : 'Start your first month.'} /></h1>
+            <p className="au-sub">
+              {isLogin ? 'Log in to see where your money went and what is left.' : 'Free to start. No card needed.'}
+            </p>
+          </div>
+
+          <div className="au-oauth">
+            <button type="button" className="au-ghost" onClick={() => oauth('Google')}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.27-2.09 3.58-5.17 3.58-8.8z" /><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z" /><path fill="#FBBC05" d="M5.27 14.28a7.2 7.2 0 0 1 0-4.56v-3.1H1.27a12 12 0 0 0 0 10.76l4-3.1z" /><path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.59 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4 3.1C6.22 6.86 8.87 4.75 12 4.75z" /></svg>
+              Google
+            </button>
+            <button type="button" className="au-ghost" onClick={() => oauth('Apple')}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" /></svg>
+              Apple
+            </button>
+          </div>
+          <div className="au-or"><span />or with email<span /></div>
+
+          {isLogin ? (
+            <form className="au-form" noValidate
+              onSubmit={loginForm.handleSubmit((d) => loginMutation.mutate(d))}>
+              <Field label="Email" type="email" autoComplete="email"
+                reg={loginForm.register('email')} error={loginForm.formState.errors.email?.message} />
+              <Field label="Password" type="password" autoComplete="current-password"
+                reg={loginForm.register('password')} error={loginForm.formState.errors.password?.message} />
+              <button type="submit" className="au-primary" disabled={busy}>
+                <span>{busy ? 'Logging in…' : 'Log in'}</span><Arrow />
+              </button>
+            </form>
+          ) : (
+            <form className="au-form" noValidate
+              onSubmit={signupForm.handleSubmit((d) =>
+                // name fields are collected but the API stores email and password only for now
+                signupMutation.mutate({ email: d.email, password: d.password }, { onSuccess: () => setMode('login') }))}>
+              <div className="au-names">
+                <Field label="First name" autoComplete="given-name"
+                  reg={signupForm.register('firstName')} error={signupForm.formState.errors.firstName?.message} />
+                <Field label="Last name" autoComplete="family-name"
+                  reg={signupForm.register('lastName')} error={signupForm.formState.errors.lastName?.message} />
+              </div>
+              <Field label="Email" type="email" autoComplete="email"
+                reg={signupForm.register('email')} error={signupForm.formState.errors.email?.message} />
+              <Field label="Password" type="password" autoComplete="new-password"
+                reg={signupForm.register('password')} error={signupForm.formState.errors.password?.message} />
+              <button type="submit" className="au-primary" disabled={busy}>
+                <span>{busy ? 'Creating account…' : 'Create account'}</span><Arrow />
+              </button>
+            </form>
+          )}
+        </div>
+      </main>
+    </div>
   );
 }
+
+const GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
+
+const CSS = `
+.au{--mx:30%;--my:30%;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);background:var(--hero);color:var(--text-primary);font-family:var(--font-sans),system-ui,sans-serif}
+
+/* stage */
+.au-stage{--pad:56px;position:relative;overflow:hidden;color:var(--text-on-hero);padding:40px var(--pad);display:flex;flex-direction:column;justify-content:space-between;gap:32px;min-width:0}
+.au-aurora{position:absolute;inset:-30%;background:conic-gradient(from 0deg at 50% 50%,#0B0A12,rgba(18,194,164,.55),#0B0A12 35%,rgba(255,138,76,.5) 60%,#0B0A12 80%);filter:blur(90px);opacity:.75;animation:au-spin 40s linear infinite}
+.au-spot{position:absolute;inset:0;background:radial-gradient(420px circle at var(--mx) var(--my),rgba(255,255,255,.11),transparent 65%)}
+.au-grain{position:absolute;inset:0;background-image:${GRAIN};opacity:.16;mix-blend-mode:overlay;pointer-events:none}
+.au-stage>*:not(.au-aurora):not(.au-spot):not(.au-grain){position:relative}
+.au-logo{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.au-logo em{font-family:var(--font-serif),Georgia,serif;font-style:italic;font-weight:400;font-size:24px}
+.au-lbl{font-size:14px;color:var(--warm-hi);opacity:.9;margin-bottom:6px}
+.au-odo{display:flex;align-items:flex-end;font-family:var(--font-serif),Georgia,serif;font-size:clamp(84px,12.5vw,196px);line-height:1;letter-spacing:-.03em;--u:1.08em}
+.au-dig{display:inline-flex;justify-content:center;width:.44em;height:var(--u);overflow-x:visible;overflow-y:clip}
+.au-dig>span{display:flex;flex-direction:column;transform:translateY(calc(var(--d)*var(--u)*-1));transition:transform 2.1s cubic-bezier(.16,1,.3,1) calc(var(--i)*90ms)}
+.au-dig i{display:block;height:var(--u);line-height:var(--u);font-style:normal}
+.au-dot{height:var(--u);line-height:var(--u);padding:0 .02em;color:var(--accent-ember)}
+.au-hair{height:2px;margin-top:22px;background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden}
+.au-hair i{display:block;height:100%;background:linear-gradient(90deg,var(--accent-teal),var(--accent-ember));transition:width 2s cubic-bezier(.16,1,.3,1)}
+.au-evt{height:28px;margin-top:14px;font-size:14px;color:rgba(255,255,255,.75)}
+.au-evt span{display:inline-block;animation:au-evt 4.2s var(--ease-out) both}
+.au-evt b{color:var(--accent-ember);font-weight:600;font-variant-numeric:tabular-nums;margin-right:6px}
+.au-tag{margin:0 0 22px;max-width:30ch;min-height:2.4em;font-family:var(--font-serif),Georgia,serif;font-size:28px;line-height:1.2;color:var(--warm-hi)}
+.au-reel{overflow:hidden;border-top:1px solid rgba(255,255,255,.14);padding-top:14px;-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.au-reel>div{display:flex;width:max-content;animation:au-reel 38s linear infinite}
+.au-reel span{font-size:13px;white-space:nowrap;color:rgba(255,255,255,.6);padding-right:34px}
+.au-reel span::after{content:"";display:inline-block;width:5px;height:5px;margin-left:34px;border-radius:50%;background:var(--accent-teal);vertical-align:middle;opacity:.7}
+.au-reel b{font-weight:600;color:#fff;margin-left:6px;font-variant-numeric:tabular-nums}
+
+/* sheet */
+.au-sheet{position:relative;z-index:1;margin-left:-36px;background:var(--bg-base);border-radius:36px 0 0 36px;padding:48px 56px 48px 72px;display:flex;align-items:center;min-width:0;animation:au-sheet .9s var(--ease-out) backwards}
+.au-col{width:100%;max-width:400px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+.au-col>:not(h1){animation:au-rise .7s var(--ease-out) backwards}
+.au-col>:nth-child(2){animation-delay:.08s}.au-col>:nth-child(3){animation-delay:.16s}.au-col>:nth-child(4){animation-delay:.22s}.au-col>:nth-child(5){animation-delay:.28s}
+.au h1{margin:0 0 10px;font-family:var(--font-serif),Georgia,serif;font-weight:400;font-size:clamp(44px,4.6vw,64px);line-height:1;letter-spacing:-.02em}
+.au-w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.12em}
+.au-w>span{display:inline-block;animation:au-word .9s var(--ease-out) backwards;animation-delay:calc(.15s + var(--i)*.08s)}
+.au-sub{margin:0;font-size:15px;line-height:1.5;color:var(--text-secondary)}
+
+.au-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:99px;background:#E6E1D9;align-self:flex-start;width:230px}
+.au-seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:99px;background:#fff;box-shadow:0 2px 8px rgba(20,20,22,.12);transition:transform .45s var(--spring)}
+.au[data-mode=signup] .au-seg i{transform:translateX(100%)}
+.au-seg button{position:relative;height:38px;border:0;background:none;border-radius:99px;font:600 14px var(--font-sans),system-ui,sans-serif;color:var(--text-secondary);cursor:pointer;transition:color .25s}
+.au-seg button[aria-pressed=true]{color:var(--ink)}
+
+.au-oauth{display:flex;gap:10px}
+.au-ghost{flex:1;height:52px;display:flex;align-items:center;justify-content:center;gap:10px;background:transparent;border:1.5px solid var(--border-strong);border-radius:99px;font:600 14px var(--font-sans),system-ui,sans-serif;color:var(--text-primary);cursor:pointer;transition:background .25s,border-color .25s,transform .25s var(--spring)}
+.au-ghost:hover{background:#fff;border-color:var(--ink);transform:translateY(-2px)}
+.au-or{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-muted)}
+.au-or span{flex:1;height:1px;background:var(--border-strong)}
+
+.au-form{display:flex;flex-direction:column;gap:20px}
+.au-names{display:flex;gap:16px}.au-names>*{flex:1;min-width:0}
+.au-field{position:relative}
+.au-field input{width:100%;box-sizing:border-box;height:58px;padding:22px 0 6px;background:transparent;border:0;border-bottom:1.5px solid var(--border-strong);border-radius:0;font:400 17px var(--font-sans),system-ui,sans-serif;color:var(--text-primary);outline:none}
+.au-field label{position:absolute;left:0;top:19px;font-size:16px;color:var(--text-muted);pointer-events:none;transform-origin:left top;transition:transform .3s var(--ease-out),color .3s}
+.au-field input:focus+label,.au-field input:not(:placeholder-shown)+label{transform:translateY(-15px) scale(.76)}
+.au-field input:focus+label{color:var(--ink)}
+.au-field::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--accent-teal),var(--accent-ember));transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease-out)}
+.au-field:focus-within::after{transform:scaleX(1)}
+.au-field input[aria-invalid=true]{border-bottom-color:var(--danger)}
+.au-field input:-webkit-autofill{-webkit-text-fill-color:var(--text-primary);transition:background-color 99999s}
+.au-eye{position:absolute;right:0;top:20px;border:0;background:none;padding:4px 0;font:600 13px var(--font-sans),system-ui,sans-serif;color:var(--text-secondary);cursor:pointer}
+.au-eye:hover{color:var(--ink)}
+.au-err{margin:6px 0 0;font-size:12px;color:var(--danger-text)}
+
+.au-primary{position:relative;overflow:hidden;height:60px;margin-top:6px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 28px;background:var(--ink);color:#fff;border:0;border-radius:99px;font:600 16px var(--font-sans),system-ui,sans-serif;cursor:pointer;box-shadow:0 14px 30px rgba(20,20,22,.2);transition:color .35s,transform .3s var(--spring)}
+.au-primary::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--accent-teal),var(--accent-ember));transform:translateX(-101%);transition:transform .6s var(--ease-out)}
+.au-primary>*{position:relative}
+.au-primary svg{width:40px;height:40px;padding:11px;box-sizing:border-box;border-radius:50%;background:rgba(255,255,255,.14);transition:transform .45s var(--spring),background .3s}
+.au-primary:hover::before{transform:none}
+.au-primary:hover{color:var(--ink)}
+.au-primary:hover svg{transform:translateX(-2px) rotate(-45deg);background:rgba(11,10,18,.12)}
+.au-primary:active{transform:scale(.985)}
+.au-primary:disabled{opacity:.6;cursor:not-allowed}
+.au-ghost:focus-visible,.au-primary:focus-visible,.au-seg button:focus-visible,.au-eye:focus-visible{outline:2px solid var(--info);outline-offset:3px}
+
+@keyframes au-spin{to{transform:rotate(360deg)}}
+@keyframes au-reel{to{transform:translateX(-50%)}}
+@keyframes au-evt{0%{opacity:0;transform:translateY(10px)}12%,80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
+@keyframes au-word{from{transform:translateY(110%)}}
+@keyframes au-rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes au-sheet{from{transform:translateX(60px);opacity:0}}
+
+@media (max-width:859px){
+  .au{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .au-stage{--pad:clamp(20px,6vw,40px);padding:max(20px,env(safe-area-inset-top)) var(--pad) 56px;gap:clamp(14px,4vw,28px)}
+  .au-odo{font-size:clamp(64px,20vw,132px)}
+  .au-hair{margin-top:clamp(12px,3vw,20px)}
+  .au-evt{margin-top:10px;height:24px}
+  .au-tag,.au-reel{display:none}
+  .au-sheet{margin:-32px 0 0;border-radius:32px 32px 0 0;padding:28px var(--pad,22px) max(40px,env(safe-area-inset-bottom));align-items:flex-start;animation-name:au-sheet-up}
+  .au-col{gap:22px}
+  .au h1{font-size:clamp(36px,10.5vw,52px)}
+}
+@media (max-width:859px) and (min-width:600px){
+  .au-sheet{padding-top:36px}
+  .au-col{max-width:460px}
+}
+@media (max-width:380px){
+  .au-seg{width:100%}
+  .au-names{gap:12px}
+  .au-ghost{height:48px}
+  .au-primary{height:56px;padding-left:22px}
+}
+@media (min-width:860px) and (max-height:640px){
+  .au-stage,.au-sheet{padding-top:28px;padding-bottom:28px}
+  .au-tag{display:none}
+}
+@media (min-width:860px) and (max-width:1100px){
+  .au-stage{padding-left:40px;padding-right:56px}
+  .au-sheet{padding-left:40px;padding-right:40px}
+}
+@keyframes au-sheet-up{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .au *,.au *::before{animation:none!important}
+  .au-dig>span,.au-hair i,.au-seg i,.au-field label,.au-field::after{transition:none!important}
+}
+`;

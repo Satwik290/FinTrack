@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  UnauthorizedException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -32,10 +28,9 @@ export class AuthService {
       where: { email },
     });
 
-    if (!user) throw new BadRequestException('User not found');
-
-    const isMatch = await bcrypt.compare(pass, user.password);
-    if (!isMatch) throw new UnauthorizedException('Invalid credentials');
+    // One message for both cases so the response does not reveal which emails exist.
+    const isMatch = !!user?.password && (await bcrypt.compare(pass, user.password));
+    if (!user || !isMatch) throw new UnauthorizedException('Invalid credentials');
 
     const token = this.jwtService.sign({ sub: user.id, email: user.email });
     return { token };

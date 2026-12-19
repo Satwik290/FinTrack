@@ -49,6 +49,7 @@
     "cron": "^4.4.0",
     "dotenv": "^17.3.1",
     "graphql": "^16.13.1",
+    "jose": "^5.10.0",
     "nestjs-zod": "^5.2.1",
     "pg": "^8.20.0",
     "reflect-metadata": "^0.2.2",
