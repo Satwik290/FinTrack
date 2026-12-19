@@ -1,0 +1,13 @@
+{
+  "name": "fintrack-v2",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n backend,client -c blue,green \"npm --prefix server/backend run start:dev\" \"npm --prefix client run dev\"",
+    "dev:backend": "npm --prefix server/backend run start:dev",
+    "dev:client": "npm --prefix client run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
