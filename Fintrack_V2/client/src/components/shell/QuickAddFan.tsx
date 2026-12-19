@@ -21,6 +21,20 @@ const WEALTH: Action[] = [
 ];
 const LIFT = 34; // keeps the outer buttons clear of the dock row
 
+/** Dimmed, blurred backdrop behind the fan. Rendered outside the dock: its backdrop-filter would trap a fixed child. */
+export function QuickAddScrim() {
+  const fanOpen = useQuickAddStore((s) => s.fanOpen);
+  const setFan = useQuickAddStore((s) => s.setFan);
+  return (
+    <AnimatePresence>
+      {fanOpen && (
+        <motion.div className="ft-fan-scrim" onClick={() => setFan(false)} aria-hidden
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+      )}
+    </AnimatePresence>
+  );
+}
+
 /** The buttons that spring out of the + button. Positioned from the + centre; mounted inside its wrapper. */
 export function QuickAddFan() {
   const fanOpen = useQuickAddStore((s) => s.fanOpen);
@@ -39,6 +53,12 @@ export function QuickAddFan() {
     return () => window.removeEventListener('keydown', onKey);
   }, [fanOpen, ring, setFan]);
 
+  useEffect(() => {
+    if (!fanOpen) return;
+    const f = requestAnimationFrame(() => document.querySelector<HTMLElement>('.ft-fan-btn')?.focus());
+    return () => cancelAnimationFrame(f);
+  }, [fanOpen, ring]);
+
   const items = ring === 'main' ? MAIN : WEALTH;
   const half = typeof window === 'undefined' ? 126 : Math.min(window.innerWidth / 2 - 34, 150);
   const pos = fanPositions(items.length, ring === 'main' ? 96 : 118, half);
@@ -53,15 +73,12 @@ export function QuickAddFan() {
     <AnimatePresence onExitComplete={() => setRing('main')}>
       {fanOpen && (
         <>
-          <motion.div className="ft-fan-scrim" onClick={() => setFan(false)} aria-hidden
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
-          <div className="ft-fan" role="menu" aria-label={ring === 'main' ? 'Quick add' : 'Add to wealth'}>
-            <AnimatePresence mode="popLayout">
+          <div className="ft-fan" role="group" aria-label={ring === 'main' ? 'Quick add' : 'Add to wealth'}>
+            <AnimatePresence mode="popLayout" propagate>
               {items.map((a, i) => (
                 <motion.button
                   key={`${ring}-${a.id}`}
                   type="button"
-                  role="menuitem"
                   className="ft-fan-btn"
                   onClick={() => pick(a)}
                   initial={{ x: 0, y: 0, scale: 0.3, opacity: 0 }}

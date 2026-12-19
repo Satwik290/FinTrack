@@ -3,13 +3,15 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { useScrollLock } from '@/components/ui/useScrollLock';
 import { useKeyboardLift } from '@/components/ui/useKeyboardLift';
+import { useRestoreFocus } from '@/components/ui/useRestoreFocus';
 
 /** Bottom panel for the dock (More, Profile, Copilot): scrim, spring slide, drag down to close, scroll lock, keyboard lift. */
 export function PanelSheet({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
   useScrollLock(open);
-  useKeyboardLift(ref);
+  useRestoreFocus(open);
+  useKeyboardLift(ref, open);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

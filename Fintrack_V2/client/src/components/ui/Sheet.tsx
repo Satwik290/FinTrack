@@ -4,6 +4,7 @@ import { motion, useDragControls } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useScrollLock } from './useScrollLock';
 import { useKeyboardLift } from './useKeyboardLift';
+import { useRestoreFocus } from './useRestoreFocus';
 
 /** Side sheet (bottom sheet on phones). Mount it only while open, so its form starts fresh.
  *  Locks page scroll, rises above the on-screen keyboard (--kb) and drags down to close on phones. */
@@ -12,6 +13,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const panel = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
   useScrollLock();
+  useRestoreFocus();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

@@ -1199,6 +1199,7 @@ select.input { cursor: pointer; }
 .ft-tx-sheet-head { display: flex; align-items: center; justify-content: space-between; }
 .ft-tx-sheet-head h2 { font-family: var(--font-serif), serif; font-style: italic; font-weight: 400; font-size: 26px; }
 .ft-tx-grip { display: none; }
+html { scrollbar-gutter: stable; } /* sheets lock page scroll; keep the page from shifting sideways on desktop */
 
 .ft-tx-fab { position: fixed; z-index: 35; right: 16px; bottom: calc(var(--bottom-nav-height) + 16px); width: 56px; height: 56px; border-radius: 50%; border: none; background: var(--ink); color: var(--text-inverse); display: grid; place-items: center; box-shadow: var(--shadow-lg); cursor: pointer; }
 .ft-tx-fab:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 3px; }
@@ -1226,7 +1227,7 @@ select.input { cursor: pointer; }
   .ft-tx-detail-in { padding-left: 14px; }
   .ft-tx-form { grid-template-columns: 1fr; }
   .ft-tx-sheet { top: auto; left: 0; width: 100%; max-height: calc(100dvh - 24px); border-radius: 26px 26px 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom) + var(--kb, 0px)); overscroll-behavior: contain; }
-  .ft-tx-grip { display: block; margin: 0 auto -6px; }
+  .ft-tx-grip { display: block; margin: 0 auto 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ft-tx-skel { animation: none; }

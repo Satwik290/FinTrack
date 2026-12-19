@@ -1,11 +1,11 @@
 'use client';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { LayoutDashboard, Sparkles, Plus, MoreHorizontal } from 'lucide-react';
 import { MoreSheet } from './MoreSheet';
-import { QuickAddFan } from './QuickAddFan';
+import { QuickAddFan, QuickAddScrim } from './QuickAddFan';
 import { isActive, MORE_HREFS } from '@/lib/nav/items';
 import { useAppStore } from '@/store/useAppStore';
 import { useDockStore } from '@/store/useDockStore';
@@ -35,6 +35,14 @@ export function PhoneTabBar() {
   const initials = user?.email?.slice(0, 2).toUpperCase() ?? 'FT';
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
+  const plusRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+
+  // After the fan closes without opening a form, put focus back on the + button.
+  useEffect(() => {
+    if (wasOpen.current && !fanOpen && !useQuickAddStore.getState().kind) plusRef.current?.focus();
+    wasOpen.current = fanOpen;
+  }, [fanOpen]);
 
   const onMoreRoute = pathname.startsWith('/settings') || MORE_HREFS.some((h) => isActive(pathname, h));
   const active = panel ?? (fanOpen ? null : isActive(pathname, '/dashboard') ? 'home' : onMoreRoute ? 'more' : null);
@@ -54,6 +62,7 @@ export function PhoneTabBar() {
 
   return (
     <>
+      <QuickAddScrim />
       <nav className="ft-dock" aria-label="Main">
         <Link href="/dashboard" className={`ft-dock-slot${active === 'home' ? ' is-active' : ''}`} aria-current={active === 'home' ? 'page' : undefined} onClick={() => setPanel(null)}>
           {active === 'home' && <motion.span layoutId="ft-dock-pill" className="ft-dock-pill" transition={SPRING} />}
@@ -63,7 +72,6 @@ export function PhoneTabBar() {
           <Sparkles size={20} aria-hidden />
         </Slot>
         <div className="ft-dock-plus">
-          <QuickAddFan />
           <motion.button
             type="button"
             className="ft-dock-add"
@@ -71,6 +79,7 @@ export function PhoneTabBar() {
             aria-haspopup="menu"
             aria-expanded={fanOpen}
             onClick={onPlus}
+            ref={plusRef}
             onPointerDown={pressStart}
             onPointerUp={pressEnd}
             onPointerLeave={pressEnd}
@@ -81,6 +90,7 @@ export function PhoneTabBar() {
           >
             <Plus size={26} aria-hidden />
           </motion.button>
+          <QuickAddFan />
         </div>
         <Slot on={active === 'profile'} label="Profile" onClick={toggle('profile')} aria-haspopup="dialog" aria-expanded={panel === 'profile'}>
           <span className="ft-dock-avatar" aria-hidden>{initials}</span>
