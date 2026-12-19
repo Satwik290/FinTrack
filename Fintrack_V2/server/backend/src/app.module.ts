@@ -26,7 +26,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     AuthModule,
     JwtModule.register({
       global: true,
-      secret: 'secret123',
+      secret: process.env.JWT_SECRET,
       signOptions: { expiresIn: '1d' },
     }),
     TransactionsModule,

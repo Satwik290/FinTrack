@@ -1,3 +1,4 @@
+import 'dotenv/config'; // load .env before modules read process.env at import time
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import {
