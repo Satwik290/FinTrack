@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NAV_ITEMS, SETTINGS_ITEM, PHONE_TAB_HREFS, isActive, paletteEntries, paymentsSearchHref } from './items.ts';
+import { NAV_ITEMS, SETTINGS_ITEM, MORE_HREFS, isActive, paletteEntries, paymentsSearchHref } from './items.ts';
 
 test('NAV_ITEMS has five core then three explore items with unique hrefs', () => {
   assert.equal(NAV_ITEMS.length, 8);
   assert.deepEqual(NAV_ITEMS.map((n) => n.group), ['core', 'core', 'core', 'core', 'core', 'explore', 'explore', 'explore']);
   assert.equal(new Set(NAV_ITEMS.map((n) => n.href)).size, 8);
   assert.equal(SETTINGS_ITEM.href, '/settings');
-  assert.deepEqual([...PHONE_TAB_HREFS], ['/dashboard', '/transactions', '/budget', '/wealth']);
+  assert.equal(new Set(MORE_HREFS).size, 6);
+  assert.ok(MORE_HREFS.every((h) => NAV_ITEMS.some((n) => n.href === h)));
 });
 
 test('isActive matches the route and its children but not look-alikes', () => {

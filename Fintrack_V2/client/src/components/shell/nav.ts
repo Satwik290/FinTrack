@@ -2,7 +2,7 @@ import {
   LayoutDashboard, ArrowLeftRight, PiggyBank, Sparkles, Target, Landmark, Bot, Calculator, Settings,
   type LucideIcon,
 } from 'lucide-react';
-import { NAV_ITEMS, SETTINGS_ITEM, PHONE_TAB_HREFS, type IconName, type NavItem } from '@/lib/nav/items';
+import { NAV_ITEMS, SETTINGS_ITEM, MORE_HREFS, type IconName, type NavItem } from '@/lib/nav/items';
 
 export const ICONS: Record<IconName, LucideIcon> = {
   LayoutDashboard, ArrowLeftRight, PiggyBank, Sparkles, Target, Landmark, Bot, Calculator, Settings,
@@ -16,9 +16,4 @@ export const CORE_ITEMS = NAV_ITEMS.filter((n) => n.group === 'core').map(withIc
 export const EXPLORE_ITEMS = NAV_ITEMS.filter((n) => n.group === 'explore').map(withIcon);
 export const SETTINGS = withIcon(SETTINGS_ITEM);
 
-export const PHONE_TABS = PHONE_TAB_HREFS.map((h) => {
-  const item = withIcon(byHref(h));
-  return h === '/dashboard' ? { ...item, label: 'Home' } : item;
-});
-export const MORE_TILES = ['/goals', '/insights', '/copilot', '/tools'].map((h) => withIcon(byHref(h)));
-
+export const MORE_TILES = MORE_HREFS.map((h) => withIcon(byHref(h)));
