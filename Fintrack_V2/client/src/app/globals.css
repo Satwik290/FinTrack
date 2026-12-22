@@ -1550,3 +1550,27 @@ html { scrollbar-gutter: stable; } /* sheets lock page scroll; keep the page fro
 .ft-pub-card:hover { border-color: var(--border-strong); }
 .ft-pub-card span { color: var(--text-secondary); font-size: 14px; }
 .ft-pub-footer { display: flex; justify-content: space-between; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border); color: var(--text-secondary); font-size: 13px; }
+
+/* Copilot action card */
+.ft-cpa { display: grid; gap: 8px; max-width: 94%; }
+.ft-cpa-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: var(--text-muted); }
+.ft-cpa-steps li { display: flex; align-items: center; gap: 6px; animation: ft-cpa-in .25s ease both; }
+.ft-cpa-steps svg { color: var(--accent-blue); }
+.ft-cpa-reply { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-primary); }
+.ft-cpa-note { margin: 0; font-size: 13px; color: var(--text-muted); }
+.ft-cpa-card { display: grid; gap: 10px; padding: 14px; border-radius: 16px; border: 1px solid var(--border-strong); background: var(--bg-surface); }
+.ft-cpa-title { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+.ft-cpa-sum { display: grid; gap: 6px; margin: 0; }
+.ft-cpa-sum div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.ft-cpa-sum dt { color: var(--text-muted); } .ft-cpa-sum dd { margin: 0; font-weight: 600; color: var(--text-primary); text-align: right; overflow-wrap: anywhere; }
+.ft-cpa-fields { display: grid; gap: 8px; }
+.ft-cpa-field { display: grid; gap: 4px; font-size: 12px; color: var(--text-muted); }
+.ft-cpa-in { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--text-primary); font: inherit; font-size: 16px; min-width: 0; flex: 1; }
+.ft-cpa-in:focus-visible, .ft-cpa-btn:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.ft-cpa-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ft-cpa-btn { min-height: 44px; min-width: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid transparent; background: var(--ink); color: var(--text-inverse); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ft-cpa-btn.is-ghost { background: transparent; color: var(--text-primary); border-color: var(--border-strong); }
+.ft-cpa-btn:disabled { opacity: .45; cursor: default; }
+.ft-cpa-ok { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--accent-blue); }
+@keyframes ft-cpa-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ft-cpa-steps li { animation: none; } }
