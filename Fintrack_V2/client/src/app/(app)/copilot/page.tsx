@@ -109,7 +109,7 @@ export default function CopilotPage() {
               onChange={(e) => setText(e.target.value)}
               disabled={busy}
               aria-label="Ask Copilot"
-              placeholder={status === "listening" ? "Listening…" : status === "thinking" ? "Working on it…" : "Ask about your money"}
+              placeholder={status === "listening" ? "Listening…" : status === "thinking" ? "Working on it…" : "Ask or tell me, e.g. spent 450 on swiggy"}
             />
           </label>
           {text.trim() ? (

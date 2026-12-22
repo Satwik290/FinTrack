@@ -1588,6 +1588,9 @@ html { scrollbar-gutter: stable; } /* sheets lock page scroll; keep the page fro
 .ft-cpx[data-advisor="cfa"] { --cx-acc: var(--mint-hi); --cx-glow: rgba(18, 194, 164, .26); }
 .ft-cpx.ft-card { background: radial-gradient(120% 40% at 50% -10%, var(--cx-glow) 0%, var(--hero) 62%); }
 .ft-cpx .ft-cp-msg.is-user, .ft-cpx .ft-cpp-msg.is-user { color: #141416; font-weight: 500; }
+.ft-cpx-seg, .ft-cpx-filing { flex: none; }
+.ft-cp-card.ft-cpx { padding: 0; }
+.ft-cp-card .ft-cpx-seg { margin: 16px 16px 0; } .ft-cp-card .ft-cpx-filing { margin: 8px 16px 0; }
 .ft-cpx-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 18px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); }
 .ft-cpx-seg button { min-height: 52px; border: none; border-radius: 14px; padding: 6px 12px; text-align: left; background: transparent; color: #F6F4F0; font: inherit; cursor: pointer; }
 .ft-cpx-seg button b { display: block; font-size: 14px; } .ft-cpx-seg button span { display: block; font-size: 11.5px; opacity: .85; }
@@ -1625,3 +1628,6 @@ html { scrollbar-gutter: stable; } /* sheets lock page scroll; keep the page fro
 .ft-cpx .ft-cpa-btn { background: var(--cx-acc); color: #141416; }
 .ft-cpx .ft-cpa-btn.is-ghost { background: transparent; color: #F6F4F0; }
 @media (prefers-reduced-motion: reduce) { .ft-cpx-spin { animation: none; } }
+.ft-cpx .ft-tx-chip, .ft-cpx .ft-cpp-chip { background: rgba(255, 255, 255, .07); color: #F6F4F0; border: 1px solid rgba(255, 255, 255, .18); opacity: 1; }
+.ft-cpx { box-sizing: border-box; max-width: 100%; min-width: 0; }
+.ft-cpp.ft-cpx { padding: 14px; } .ft-cpp.ft-cpx > * { min-width: 0; }
