@@ -61,8 +61,14 @@ export function buildFacts(raw: RawData, now: Date, region: string): Facts {
   // Per asset: an explicit flag wins; an unflagged asset follows A's rule (Manual = cash).
   const isCash = (a: RawData['assets'][number]) => a.isLiquid ?? a.type === 'Manual';
   const holdings: Facts['holdings'] = [
-    ...raw.stocks.map((s) => ({ name: s.companyName, type: 'stock' as const, value: s.quantity * s.currentPrice, assetClass: 'equity' as const })),
-    ...raw.funds.map((f) => ({ name: f.schemeName, type: 'fund' as const, value: f.units * f.currentNAV, assetClass: fundClass(f.category) })),
+    ...raw.stocks.map((s) => ({
+      name: s.companyName, type: 'stock' as const, value: s.quantity * s.currentPrice, assetClass: 'equity' as const,
+      acquiredAt: s.createdAt ?? null, cost: s.quantity * (s.avgBuyPrice ?? s.currentPrice),
+    })),
+    ...raw.funds.map((f) => ({
+      name: f.schemeName, type: 'fund' as const, value: f.units * f.currentNAV, assetClass: fundClass(f.category),
+      acquiredAt: f.investedAt ? new Date(f.investedAt) : (f.createdAt ?? null), cost: f.units * (f.avgNAV ?? f.currentNAV),
+    })),
     ...raw.assets
       .filter((a) => a.isLiquid !== true)
       .map((a) => ({ name: a.name, type: 'manual' as const, value: a.currentValueInCents / 100, assetClass: 'other' as const })),
@@ -130,5 +136,12 @@ export function buildFacts(raw: RawData, now: Date, region: string): Facts {
     passiveIncomeAvg: passiveIncomeAverage(raw.transactions, keys),
     subscriptions: detectSubscriptions(raw.transactions, now, getRules(region)),
     lifestyleGap: lifestyleGap(raw.transactions, completedKeys),
+    taxProfile: raw.taxProfile ?? null,
+    retirementAccounts: (raw.retirementAccounts ?? []).map((a) => ({ type: a.type, balance: a.balance, monthlyContribution: a.monthlyContribution ?? 0 })),
+    estateItems: raw.estateItems ?? [],
+    retirementAge: raw.profile?.retirementAge ?? null,
+    annualExpense: avgExpense * 12,
+    monthlySaving: Math.max(0, avgIncome - avgExpense),
+    txns: raw.transactions.map((t) => ({ type: t.type, amount: t.amount, date: t.date, category: t.category })),
   };
 }

@@ -27,6 +27,17 @@ export interface Pillar {
   next?: NextAction;
   note?: string;
   dataNeeded?: string[];
+  sections?: Section[];
+}
+export interface Section {
+  id: 'tax' | 'retirement' | 'estate';
+  title: string;
+  status: Status;
+  headline: string;
+  metrics: Metric[];
+  note?: string;
+  next?: NextAction;
+  dataNeeded?: string[];
 }
 export interface HealthReport {
   score: number | null;
@@ -106,6 +117,18 @@ export interface RawData {
   creditScores?: { score: number; bureau: string; recordedAt: Date }[];
   documentNotes?: { kind: string }[];
   snapshotAt?: Date | null;
+  taxProfile?: RawTaxProfile | null;
+  retirementAccounts?: { type: string; balance: number; monthlyContribution: number | null }[];
+  estateItems?: { kind: string; hasNominee: boolean; lastReviewed: Date | null }[];
+}
+
+export interface RawTaxProfile {
+  regime: string | null;
+  grossAnnualIncome: number | null;
+  deductionsDeclared: unknown;
+  presumptive: boolean;
+  presumptiveRate: number | null;
+  financialYear: string;
 }
 
 export interface RawProfile {
@@ -113,6 +136,7 @@ export interface RawProfile {
   riskProfile: string | null;
   incomeType: string | null;
   dependents: number | null;
+  retirementAge?: number | null;
   region: string;
   confirmedNoLoans: boolean;
   confirmedNoInsurance: boolean;
@@ -142,6 +166,8 @@ export interface Facts {
     type: 'stock' | 'fund' | 'manual';
     value: number;
     assetClass?: 'equity' | 'debt' | 'other';
+    acquiredAt?: Date | null;
+    cost?: number;
   }[];
   sipCount: number;
   sipMonthly: number;
@@ -157,4 +183,11 @@ export interface Facts {
   passiveIncomeAvg: number;
   subscriptions: { merchant: string; monthly: number; months: number }[];
   lifestyleGap: number | null;
+  taxProfile: RawTaxProfile | null;
+  retirementAccounts: { type: string; balance: number; monthlyContribution: number }[];
+  estateItems: { kind: string; hasNominee: boolean; lastReviewed: Date | null }[];
+  retirementAge: number | null;
+  annualExpense: number;
+  monthlySaving: number;
+  txns: { type: string; amount: number; date: string; category: string }[];
 }

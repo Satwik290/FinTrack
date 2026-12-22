@@ -29,6 +29,13 @@ export const baseFacts = (over: Partial<Facts> = {}): Facts => ({
   passiveIncomeAvg: 0,
   subscriptions: [],
   lifestyleGap: null,
+  taxProfile: null,
+  retirementAccounts: [],
+  estateItems: [],
+  retirementAge: null,
+  annualExpense: 0,
+  monthlySaving: 0,
+  txns: [],
   ...over,
 });
 
