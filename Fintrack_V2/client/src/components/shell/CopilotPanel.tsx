@@ -6,10 +6,11 @@ import api from '@/lib/api';
 import { PanelSheet } from './PanelSheet';
 import { useDockStore } from '@/store/useDockStore';
 import { useSpeechController } from '@/app/(app)/copilot/useSpeechController';
+import { ChatMessage } from '@/components/copilot/ChatMessage';
+import { AdvisorBar, AttachMenu, starterChips, useAdvisor } from '@/components/copilot/AdvisorBar';
+import { useCommandMessages, type ChatMsg } from '@/lib/copilot/useCommandMessages';
 
-type Msg = { role: 'user' | 'copilot'; text: string };
 const HELLO = "Hi, I'm your Copilot. Ask me about your spending, budgets, goals or investments.";
-const PROMPTS = ['How is my portfolio doing?', 'Am I on track with my budget?', "What's my savings rate?"];
 const SLOW_MS = 20000;
 
 export function CopilotPanel() {
@@ -25,7 +26,7 @@ export function CopilotPanel() {
 
 // Mounted only while the panel is open, so each open starts with a fresh greeting.
 function CopilotBody({ onClose }: { onClose: () => void }) {
-  const [messages, setMessages] = useState<Msg[]>([]);
+  const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [waiting, setWaiting] = useState(false);
   const [text, setText] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
@@ -36,7 +37,11 @@ function CopilotBody({ onClose }: { onClose: () => void }) {
     setWaiting(false);
     setMessages((m) => [...m, { role: 'copilot', text: reply }]);
   }, []);
-  const { submitTextQuery } = useSpeechController({ onReply, muted: true });
+  const stopWaiting = useCallback(() => { if (slow.current) clearTimeout(slow.current); setWaiting(false); }, []);
+  const adv = useAdvisor();
+  const { onCommand, clarify, onFile } = useCommandMessages(setMessages, adv, stopWaiting);
+  const { submitTextQuery } = useSpeechController({ onReply, onCommand, muted: true });
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // A question handed over from another screen (for example an Insights card) is asked once, right after the greeting slot.
   const prefill = useRef(useDockStore.getState().copilotPrefill);
@@ -74,24 +79,26 @@ function CopilotBody({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="ft-cpp">
+    <div className="ft-cpp ft-cpx" data-advisor={adv.advisor}>
       <div className="ft-cpp-head">
         <span className="ft-cpp-orb" aria-hidden><Sparkles size={15} /></span>
         <b>Copilot</b>
         <Link href="/copilot" onClick={onClose} className="ft-cpp-link">Open full Copilot</Link>
       </div>
+      <AdvisorBar {...adv} />
       <div className="ft-cpp-list" role="log" aria-live="polite">
-        {messages.map((m, i) => <p key={i} className={`ft-cpp-msg is-${m.role}`}>{m.text}</p>)}
+        {messages.map((m, i) => <ChatMessage key={i} m={m} cls="ft-cpp-msg" onClarify={clarify} />)}
         {waiting && <p className="ft-cpp-msg is-copilot ft-cpp-dots" aria-label="Copilot is thinking"><i /><i /><i /></p>}
         <div ref={endRef} />
       </div>
       {messages.length <= 1 && (
         <div className="ft-cpp-prompts">
-          {PROMPTS.map((p) => <button key={p} type="button" className="ft-cpp-chip" onClick={() => ask(p)}>{p}</button>)}
+          {starterChips(adv.advisor, adv.filing).map((p) => <button key={p} type="button" className="ft-cpp-chip" onClick={() => ask(p)}>{p}</button>)}
         </div>
       )}
       <form className="ft-cpp-form" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about your money…" aria-label="Ask Copilot" maxLength={500} />
+        <AttachMenu onFile={onFile} disabled={waiting} />
+        <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask or tell me…" aria-label="Ask Copilot" maxLength={500} />
         <button type="submit" className="ft-cpp-send" aria-label="Send" disabled={!text.trim() || waiting}><ArrowUp size={18} aria-hidden /></button>
       </form>
     </div>

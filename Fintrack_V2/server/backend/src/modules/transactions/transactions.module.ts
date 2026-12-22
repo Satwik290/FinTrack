@@ -6,5 +6,6 @@ import { TransactionsController } from './transactions.controller';
 @Module({
   providers: [TransactionsService, TransactionsResolver],
   controllers: [TransactionsController],
+  exports: [TransactionsService],
 })
 export class TransactionsModule {}
