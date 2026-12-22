@@ -20,7 +20,7 @@ export function useAdvisor() {
 
 export function AdvisorBar({ advisor, setAdvisor, filing, cycleFiling }: ReturnType<typeof useAdvisor>) {
   return (
-    <>
+    <div className="ft-cpx-controls">
       <div className="ft-cpx-seg" role="group" aria-label="Choose your advisor">
         {([['ca', 'CA', 'Tax, bills, budgets'], ['cfa', 'CFA', 'Investments, goals']] as const).map(([id, label, hint]) => (
           <button key={id} type="button" aria-pressed={advisor === id} className={advisor === id ? 'is-on' : ''} onClick={() => setAdvisor(id)}>
@@ -36,7 +36,7 @@ export function AdvisorBar({ advisor, setAdvisor, filing, cycleFiling }: ReturnT
           </button>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
