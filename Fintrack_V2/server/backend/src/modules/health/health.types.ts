@@ -31,7 +31,7 @@ export interface Pillar {
 export interface HealthReport {
   score: number | null;
   covered: number;
-  total: number;
+  total: number; // pillars in the report (7)
   region: string;
   pillars: Pillar[];
 }

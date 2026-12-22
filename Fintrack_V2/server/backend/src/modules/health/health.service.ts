@@ -9,6 +9,7 @@ import { checkLiquidity } from './pillars/liquidity';
 import { checkDebt } from './pillars/debt';
 import { checkInvesting } from './pillars/investing';
 import { checkInsurance } from './pillars/insurance';
+import { checkHabits } from './pillars/habits';
 import { checkTaxRetirementEstate } from './pillars/tax-retirement-estate';
 
 const POINTS: Record<Exclude<Status, 'nodata'>, number> = { good: 100, watch: 60, act: 25 };
@@ -20,7 +21,7 @@ export function buildReport(pillars: Pillar[], region: string): HealthReport {
     scored.length === 0
       ? null
       : Math.round(scored.reduce((s, p) => s + POINTS[p.status as Exclude<Status, 'nodata'>], 0) / scored.length);
-  return { score, covered: scored.length, total: 6, region, pillars };
+  return { score, covered: scored.length, total: 7, region, pillars };
 }
 
 // Only the money tables decide emptiness; profile, scores and notes alone are not money data.
@@ -54,6 +55,7 @@ export class HealthService {
       checkInvesting(facts, rules),
       checkInsurance(facts, rules),
       checkTaxRetirementEstate(facts, rules),
+      checkHabits(facts, rules),
     ];
     return buildReport(isEmptyAccount(raw) ? pillars.map(asNoData) : pillars, region);
   }

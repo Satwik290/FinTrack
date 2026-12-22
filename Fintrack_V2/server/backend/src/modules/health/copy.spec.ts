@@ -46,6 +46,13 @@ describe('greetingFrom', () => {
   });
 });
 
+describe('answerFrom habits', () => {
+  it('a question about where documents are kept routes to habits', () => {
+    const r = report([p('habits', 'Habits and hygiene', 'watch', 'A few habits to tidy')]);
+    expect(answerFrom('where is my will kept', r)).toContain('A few habits to tidy');
+  });
+});
+
 describe('answerFrom', () => {
   const r = report([
     p('liquidity', 'Saving and liquidity', 'watch', 'About 4 months of expenses covered', 'Build your emergency fund'),

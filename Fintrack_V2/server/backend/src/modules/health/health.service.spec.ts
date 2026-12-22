@@ -40,7 +40,12 @@ describe('buildReport', () => {
   it('covered counts pillars that have data', () => {
     const r = buildReport([pillar('cashflow', 'watch'), pillar('debt', 'nodata'), pillar('insurance', 'act')], 'IN');
     expect(r.covered).toBe(2);
-    expect(r.total).toBe(6);
+    expect(r.total).toBe(7);
+  });
+
+  it('covered counts habits when it has data', () => {
+    const r = buildReport([pillar('habits', 'good'), pillar('debt', 'nodata')], 'IN');
+    expect(r.covered).toBe(1);
   });
 
   it('watch scores 60', () => {
@@ -49,9 +54,9 @@ describe('buildReport', () => {
 });
 
 describe('HealthService.getReport', () => {
-  it('empty account returns six nodata, score null, covered 0', async () => {
+  it('empty account returns seven nodata, score null, covered 0', async () => {
     const r = await new HealthService(fakePrisma()).getReport('u1', new Date(2026, 11, 22));
-    expect(r.pillars).toHaveLength(6);
+    expect(r.pillars).toHaveLength(7);
     expect(r.pillars.every((p) => p.status === 'nodata')).toBe(true);
     expect(r.score).toBeNull();
     expect(r.covered).toBe(0);
