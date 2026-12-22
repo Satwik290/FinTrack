@@ -22,3 +22,16 @@ export interface HealthReport {
   region: string;
   pillars: Pillar[];
 }
+
+export interface Profile {
+  birthYear: number | null;
+  riskProfile: 'conservative' | 'balanced' | 'growth' | null;
+  incomeType: 'salaried' | 'self_employed' | 'business' | null;
+  dependents: number | null;
+  region: string;
+  currency: string;
+  confirmedNoLoans: boolean;
+  confirmedNoInsurance: boolean;
+}
+export interface CreditScore { id: string; score: number; bureau: string; recordedAt: string }
+export interface DocumentNote { id: string; kind: string; location: string }

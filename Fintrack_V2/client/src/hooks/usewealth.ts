@@ -116,6 +116,7 @@ export function useAddAsset() {
     mutationFn: (dto: object) => api.post('/wealth/assets', dto),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['wealth-summary'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Asset added!');
     },
     onError: () => toast.error('Failed to add asset'),
@@ -128,6 +129,7 @@ export function useDeleteAsset() {
     mutationFn: (id: string) => api.delete(`/wealth/assets/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['wealth-summary'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Asset removed');
     },
   });
@@ -140,6 +142,7 @@ export function useAddLiability() {
     mutationFn: (dto: object) => api.post('/wealth/liabilities', dto),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['wealth-summary'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Liability added');
     },
     onError: () => toast.error('Failed to add liability'),
@@ -152,6 +155,7 @@ export function useDeleteLiability() {
     mutationFn: (id: string) => api.delete(`/wealth/liabilities/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['wealth-summary'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Liability removed');
     },
   });
@@ -164,6 +168,7 @@ export function useAddInsurance() {
     mutationFn: (dto: object) => api.post('/insurance', dto),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['wealth-summary'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Policy added! 🛡️');
     },
     onError: () => toast.error('Failed to add policy'),
@@ -176,6 +181,7 @@ export function usePayPremium() {
     mutationFn: (id: string) => api.post(`/insurance/${id}/pay`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['wealth-summary'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       // Invalidate current month txns might be ideal but usually dashboard fetches fresh
       toast.success('Premium marked as paid! Due date extended.');
     },
@@ -189,6 +195,7 @@ export function useDeleteInsurance() {
     mutationFn: (id: string) => api.delete(`/insurance/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['wealth-summary'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Policy removed');
     },
   });
@@ -201,6 +208,7 @@ export function useAddMFLumpsum() {
     mutationFn: (dto: object) => api.post('/mutual-funds/holdings/lumpsum', dto),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['wealth-summary'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Fund holding added! 📈');
     },
     onError: () => toast.error('Failed to add holding'),
@@ -213,6 +221,7 @@ export function useAddMFSip() {
     mutationFn: (dto: object) => api.post('/mutual-funds/holdings/sip', dto),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['wealth-summary'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('SIP added! 🔄');
     },
     onError: () => toast.error('Failed to add SIP'),
@@ -225,6 +234,7 @@ export function useDeleteMFHolding() {
     mutationFn: (id: string) => api.delete(`/mutual-funds/holdings/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['wealth-summary'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Holding removed');
     },
   });
@@ -236,6 +246,7 @@ export function useAddStock() {
     mutationFn: (dto: object) => api.post('/stocks/holdings', dto),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['wealth-summary'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Stock added! 📊');
     },
     onError: () => toast.error('Failed to add stock'),
@@ -248,6 +259,7 @@ export function useDeleteStock() {
     mutationFn: (id: string) => api.delete(`/stocks/holdings/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['wealth-summary'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Holding removed');
     },
   });

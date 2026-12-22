@@ -1,13 +1,17 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { LogOut } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { useDashboardStore } from '@/hooks/useDashboard';
 import { useAuth } from '@/hooks/useAuth';
 import { Card } from '@/components/dashboard/Card';
+import { ProfileForm } from '@/components/settings/ProfileForm';
+import { RecordsList } from '@/components/settings/RecordsList';
+import { parseTabParam } from '@/lib/health/profileView';
 
 const TABS = [
   { id: 'profile', label: 'Profile' },
+  { id: 'records', label: 'Records' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'notifications', label: 'Notifications' },
   { id: 'security', label: 'Security' },
@@ -44,6 +48,9 @@ export default function SettingsPage() {
   const { logout } = useAuth();
 
   const [tab, setTab] = useState<TabId>('profile');
+  // Insights links here with ?tab=profile or ?tab=records; read it once on arrival.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- URL is only readable after hydration
+  useEffect(() => setTab(parseTabParam(new URLSearchParams(window.location.search).get('tab'))), []);
   // ponytail: local only, not saved to the account yet; persist when the server has a preferences endpoint.
   const [budgetAlerts, setBudgetAlerts] = useState(true);
 
@@ -87,8 +94,11 @@ export default function SettingsPage() {
               <Row label="Sign out" hint="Log out of this device.">
                 <button type="button" className="ft-tx-btn is-danger" onClick={logout}><LogOut size={15} /> Sign out</button>
               </Row>
+              <ProfileForm />
             </>
           )}
+
+          {tab === 'records' && <RecordsList />}
 
           {tab === 'appearance' && (
             <Row label="Dark mode" hint="Switch between the light and dark theme.">

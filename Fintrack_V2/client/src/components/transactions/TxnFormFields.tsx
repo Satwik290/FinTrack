@@ -45,6 +45,16 @@ export function TxnFormFields({ form, idPrefix }: { form: UseFormReturn<TxnForm>
         <input id={id('date')} type="date" {...register('date')} aria-invalid={!!errors.date} />
         {errors.date && <p role="alert">{errors.date.message}</p>}
       </div>
+      {type === 'income' && (
+        <div className="ft-tx-field is-wide">
+          <label htmlFor={id('stream')}>Is this income earned by working, or does it come on its own?</label>
+          <select id={id('stream')} {...register('stream')}>
+            <option value="">Not sure (decide for me)</option>
+            <option value="active">Earned by working, such as salary or fees</option>
+            <option value="passive">Comes on its own, such as rent, interest or dividends</option>
+          </select>
+        </div>
+      )}
       <div className="ft-tx-field is-wide">
         <label htmlFor={id('note')}>Note (optional)</label>
         <input id={id('note')} type="text" autoComplete="off" {...register('note')} />

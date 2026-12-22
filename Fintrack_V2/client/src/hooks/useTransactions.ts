@@ -11,6 +11,7 @@ export interface Transaction {
   merchant: string;
   date: string;
   note?: string;
+  stream?: 'active' | 'passive';
 }
 
 export const CATEGORY_COLORS: Record<string, string> = {
@@ -49,6 +50,7 @@ export function useCreateTransaction() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['transactions'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Payment added');
     },
     onError: () => {
@@ -65,6 +67,7 @@ export function useDeleteTransaction() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['transactions'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Payment deleted');
     },
     onError: () => {
@@ -82,6 +85,7 @@ export function useUpdateTransaction() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['transactions'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Payment updated');
     },
     onError: () => {
