@@ -1,90 +1,88 @@
 'use client';
-import { motion } from 'framer-motion';
-import { TrendingDown, TrendingUp, AlertTriangle, PiggyBank, Lightbulb, ShoppingCart, Zap, BarChart3 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useHealth } from '@/hooks/useHealth';
+import { useInsights, type InsightAlert } from '@/hooks/useDashboard';
+import { useDockStore } from '@/store/useDockStore';
+import { coverageLabel, isEmpty } from '@/lib/health/view';
+import type { NextAction } from '@/lib/health/types';
+import { ScoreRing } from '@/components/health/ScoreRing';
+import { PillarCard } from '@/components/health/PillarCard';
 
-const INSIGHTS = [
-  { id: 1, icon: TrendingDown,  color: 'var(--warning)', bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.2)', tag: 'Spending Alert',  title: 'Food spending up 30% this week',        body: 'You\'ve spent ₹6,200 on food, 30% more than last week. Your highest spend was at Restaurant (₹1,800).', action: 'Set alert' },
-  { id: 2, icon: AlertTriangle, color: 'var(--danger)',  bg: 'rgba(239,68,68,0.08)',  border: 'rgba(239,68,68,0.2)',  tag: 'Budget Overrun', title: 'Shopping budget exceeded by ₹700',       body: 'Your shopping limit was ₹5,000 but you\'ve spent ₹5,700. Consider pausing discretionary spends.', action: 'Review budget' },
-  { id: 3, icon: PiggyBank,     color: 'var(--success)', bg: 'rgba(16,185,129,0.08)', border: 'rgba(16,185,129,0.2)', tag: 'Great Job!',      title: 'You saved 66% of income this month',    body: 'You saved ₹56,000 out of ₹85,000 total income. You\'re on track for your emergency fund goal.', action: 'View goals' },
-  { id: 4, icon: Lightbulb,     color: 'var(--info)',    bg: 'rgba(59,130,246,0.08)', border: 'rgba(59,130,246,0.2)', tag: 'Tip',            title: 'Optimize your subscription costs',       body: 'Your total recurring subscriptions add up to ₹999/month. Consider auditing which ones you use.', action: 'View subs' },
-  { id: 5, icon: TrendingUp,    color: 'var(--success)', bg: 'rgba(16,185,129,0.08)', border: 'rgba(16,185,129,0.2)', tag: 'Investment',     title: 'Dividend income received',               body: 'You received a ₹5,000 dividend. Reinvesting this could grow your portfolio by 0.6% over a year.', action: 'Explore' },
-  { id: 6, icon: Zap,           color: 'var(--warning)', bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.2)', tag: 'Anomaly',        title: 'Utilities bill 37% higher than usual', body: 'Your electricity bill was ₹620 vs your 6-month average of ₹452. An appliance may be inefficient.', action: 'Check bill' },
-];
-
-const STATS = [
-  { label: 'vs last month',     value: '-18%',   positive: true,  icon: TrendingDown },
-  { label: 'Budget adherence',  value: '83%',    positive: true,  icon: BarChart3    },
-  { label: 'Avg daily spend',   value: '₹935',   positive: false, icon: ShoppingCart },
-  { label: 'Potential savings', value: '₹4,200', positive: true,  icon: PiggyBank    },
-];
+const SEVERITY: Record<InsightAlert['severity'], { color: string; bg: string }> = {
+  info: { color: 'var(--info-text)', bg: 'var(--info-bg)' },
+  success: { color: 'var(--success-text)', bg: 'var(--success-bg)' },
+  warning: { color: 'var(--warning-text)', bg: 'var(--warning-bg)' },
+  danger: { color: 'var(--danger-text)', bg: 'var(--danger-bg)' },
+};
 
 export default function InsightsPage() {
+  const router = useRouter();
+  const setPanel = useDockStore((s) => s.setPanel);
+  const setPrefill = useDockStore((s) => s.setCopilotPrefill);
+  const { data: report, isLoading, isError } = useHealth();
+  const { data: alerts } = useInsights();
+
+  const go = (n: NextAction) => {
+    if (n.kind === 'open') return router.push(n.target);
+    setPrefill(n.target);
+    setPanel('copilot');
+  };
+
   return (
     <>
       <style>{`
-        .stats-grid {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 14px;
-          margin-bottom: 24px;
-        }
-        @media (max-width: 1023px) {
-          .stats-grid { grid-template-columns: repeat(2, 1fr); }
-        }
-        @media (max-width: 480px) {
-          .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-        }
-        .insight-card {
-          display: flex; align-items: flex-start; gap: 14px;
-          border-radius: 16px; padding: 18px;
-        }
-        @media (max-width: 480px) {
-          .insight-card { padding: 14px; gap: 10px; }
-          .insight-action { display: none; }
-        }
+        .hp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+        @media (max-width: 1023px) { .hp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 640px) { .hp-grid { grid-template-columns: 1fr; } }
       `}</style>
 
       <div className="animate-fade-in">
         <div className="page-header">
           <div>
-            <h1 className="page-title">AI Insights</h1>
-            <p className="page-subtitle">Personalized analysis from your data</p>
+            <h1 className="page-title">Money Health</h1>
+            <p className="page-subtitle">Checked against your own records, nothing estimated from other people</p>
           </div>
-          <span className="badge badge-indigo" style={{ padding: '6px 14px', fontSize: 12 }}>✨ AI-Powered</span>
         </div>
 
-        <div className="stats-grid">
-          {STATS.map((s, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}
-              className="card" style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 40, height: 40, borderRadius: 10, flexShrink: 0, background: s.positive ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <s.icon size={18} style={{ color: s.positive ? 'var(--success)' : 'var(--danger)' }} />
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <p style={{ fontSize: 18, fontWeight: 800, color: s.positive ? 'var(--success)' : 'var(--danger)', letterSpacing: -0.5 }}>{s.value}</p>
-                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1, lineHeight: 1.3 }}>{s.label}</p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
+        {isLoading && <p role="status" style={{ color: 'var(--text-muted)' }}>Checking your money…</p>}
+        {isError && <p role="alert" style={{ color: 'var(--danger-text)' }}>I could not load your Money Health. Please try again.</p>}
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {INSIGHTS.map((ins, i) => (
-            <motion.div key={ins.id} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.07 }}
-              className="insight-card"
-              style={{ background: ins.bg, border: `1px solid ${ins.border}` }}>
-              <div style={{ width: 42, height: 42, borderRadius: 10, flexShrink: 0, background: ins.color + '18', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <ins.icon size={18} style={{ color: ins.color }} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.5, color: ins.color, textTransform: 'uppercase' }}>{ins.tag}</span>
-                <h3 style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', margin: '4px 0', lineHeight: 1.3 }}>{ins.title}</h3>
-                <p style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>{ins.body}</p>
-              </div>
-              <button className="btn btn-sm btn-ghost insight-action" style={{ flexShrink: 0, fontSize: 12, whiteSpace: 'nowrap' }}>{ins.action}</button>
-            </motion.div>
-          ))}
-        </div>
+        {report && (
+          <>
+            <div className="card" style={{ padding: 20 }}>
+              <ScoreRing score={report.score} label={coverageLabel(report)} />
+              {isEmpty(report) && (
+                <p style={{ marginTop: 14, fontSize: 14, color: 'var(--text-secondary)' }}>
+                  Add a few transactions and I will start checking your money.
+                </p>
+              )}
+            </div>
+
+            <div className="hp-grid" role="list" aria-label="Money areas">
+              {report.pillars.map((p) => (
+                <div key={p.id} role="listitem" style={{ display: 'flex' }}>
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                    <PillarCard pillar={p} onNext={go} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {alerts && alerts.length > 0 && (
+          <section aria-labelledby="alerts-h" style={{ marginTop: 28 }}>
+            <h2 id="alerts-h" style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>Recent alerts</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {alerts.map((a) => (
+                <div key={a.id} style={{ borderRadius: 16, padding: 16, background: SEVERITY[a.severity].bg }}>
+                  <h3 style={{ fontSize: 14, fontWeight: 700, color: SEVERITY[a.severity].color }}>{a.title}</h3>
+                  <p style={{ fontSize: 13, lineHeight: 1.55, color: 'var(--text-secondary)', marginTop: 4 }}>{a.body}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </>
   );
