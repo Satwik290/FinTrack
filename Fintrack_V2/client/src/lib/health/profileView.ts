@@ -1,6 +1,6 @@
 import type { Profile } from './types.ts';
 
-export const SETTINGS_TABS = ['profile', 'records', 'appearance', 'notifications', 'security', 'data'] as const;
+export const SETTINGS_TABS = ['profile', 'records', 'tax', 'retirement', 'estate', 'appearance', 'notifications', 'security', 'data'] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export const parseTabParam = (value: string | null): SettingsTab =>

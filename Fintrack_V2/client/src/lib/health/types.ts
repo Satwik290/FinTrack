@@ -14,6 +14,17 @@ export interface Pillar {
   next?: NextAction;
   note?: string;
   dataNeeded?: string[];
+  sections?: Section[];
+}
+export interface Section {
+  id: 'tax' | 'retirement' | 'estate';
+  title: string;
+  status: Status;
+  headline: string;
+  metrics: Metric[];
+  note?: string;
+  next?: NextAction;
+  dataNeeded?: string[];
 }
 export interface HealthReport {
   score: number | null;
@@ -28,6 +39,7 @@ export interface Profile {
   riskProfile: 'conservative' | 'balanced' | 'growth' | null;
   incomeType: 'salaried' | 'self_employed' | 'business' | null;
   dependents: number | null;
+  retirementAge?: number | null;
   region: string;
   currency: string;
   confirmedNoLoans: boolean;
@@ -35,3 +47,14 @@ export interface Profile {
 }
 export interface CreditScore { id: string; score: number; bureau: string; recordedAt: string }
 export interface DocumentNote { id: string; kind: string; location: string }
+
+export interface TaxProfile {
+  regime: 'old' | 'new' | null;
+  grossAnnualIncome: number | null;
+  deductionsDeclared: Record<string, number> | null;
+  presumptive: boolean;
+  presumptiveRate: number | null;
+  financialYear: string;
+}
+export interface RetirementAccount { id: string; type: 'EPF' | 'PPF' | 'NPS' | 'OTHER'; balance: number; monthlyContribution: number | null }
+export interface EstateItem { id: string; kind: string; label: string; hasNominee: boolean; nomineeName: string | null; lastReviewed: string | null }

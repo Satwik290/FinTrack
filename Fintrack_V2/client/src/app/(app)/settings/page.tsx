@@ -7,11 +7,17 @@ import { useAuth } from '@/hooks/useAuth';
 import { Card } from '@/components/dashboard/Card';
 import { ProfileForm } from '@/components/settings/ProfileForm';
 import { RecordsList } from '@/components/settings/RecordsList';
+import { TaxProfileForm } from '@/components/settings/TaxProfileForm';
+import { RetirementList } from '@/components/settings/RetirementList';
+import { EstateChecklist } from '@/components/settings/EstateChecklist';
 import { parseTabParam } from '@/lib/health/profileView';
 
 const TABS = [
   { id: 'profile', label: 'Profile' },
   { id: 'records', label: 'Records' },
+  { id: 'tax', label: 'Tax' },
+  { id: 'retirement', label: 'Retirement' },
+  { id: 'estate', label: 'Estate' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'notifications', label: 'Notifications' },
   { id: 'security', label: 'Security' },
@@ -99,6 +105,9 @@ export default function SettingsPage() {
           )}
 
           {tab === 'records' && <RecordsList />}
+          {tab === 'tax' && <TaxProfileForm />}
+          {tab === 'retirement' && <RetirementList />}
+          {tab === 'estate' && <EstateChecklist />}
 
           {tab === 'appearance' && (
             <Row label="Dark mode" hint="Switch between the light and dark theme.">

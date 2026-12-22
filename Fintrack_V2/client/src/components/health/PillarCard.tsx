@@ -1,6 +1,9 @@
 'use client';
+import { useState } from 'react';
 import { CheckCircle2, Eye, AlertTriangle, CircleDashed } from 'lucide-react';
 import { statusMeta, type Tone } from '@/lib/health/view';
+import { sectionsOf } from '@/lib/health/sections';
+import { SectionList } from './SectionList';
 import type { NextAction, Pillar } from '@/lib/health/types';
 
 const ICON = { ok: CheckCircle2, warn: Eye, bad: AlertTriangle, calm: CircleDashed } as const;
@@ -11,6 +14,8 @@ export function PillarCard({ pillar, onNext }: { pillar: Pillar; onNext: (n: Nex
   const meta = statusMeta(pillar.status);
   const Icon = ICON[meta.tone];
   const nodata = pillar.status === 'nodata';
+  const [open, setOpen] = useState(false);
+  const sections = sectionsOf(pillar);
   return (
     <section className="card" aria-labelledby={`hp-${pillar.id}`} style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -33,6 +38,15 @@ export function PillarCard({ pillar, onNext }: { pillar: Pillar; onNext: (n: Nex
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
           {pillar.dataNeeded.map((d) => <li key={d}>{d}</li>)}
         </ul>
+      )}
+      {sections.length > 0 && (
+        <>
+          <button type="button" className="btn btn-sm btn-ghost" aria-expanded={open} aria-controls={`hp-sec-${pillar.id}`}
+            style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={() => setOpen((o) => !o)}>
+            {open ? 'Hide details' : 'Open details'}
+          </button>
+          {open && <div id={`hp-sec-${pillar.id}`}><SectionList sections={sections} onNext={onNext} /></div>}
+        </>
       )}
       {pillar.next && (
         <button type="button" className="btn btn-sm btn-ghost" onClick={() => onNext(pillar.next!)}
