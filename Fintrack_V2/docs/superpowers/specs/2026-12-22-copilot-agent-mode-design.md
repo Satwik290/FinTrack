@@ -63,3 +63,15 @@ Today the copilot is rule-based. A model only answers open questions, read-only,
 ## Risks
 
 Free models are flaky at tool calling and can take 5 to 20 s. Rate limits (429) are frequent. A model can propose a wrong action, which the Confirm tap catches. More data flows to a third party than today, though only through the tools the user's question needs.
+
+## Phase 0 results (2026-12-22, partial)
+
+Script: `server/backend/scripts/agent-spike.mjs` (synthetic account, 12 tools, 30 prompts; only part of it could run).
+
+- **Tool calling works when a model answers.** `nvidia/nemotron-3-ultra-550b-a55b:free`: 8 of 10 runs passed, every tool call was valid and the right tools were chosen. `openrouter/free` (the router): 4 of 6 passed before the daily cap. In all of these, every number in the answer came from a tool result.
+- **The two failures were a spike bug, not the models.** The `get_goals` tool had no result in the script, so the model retried until the round limit. Fixed in the script; the goals and prompt-injection prompts still need a rerun.
+- **Latency is too high for the 20 s budget.** Each model call took 5 to 10 s, so a single-tool question took about 12 s and a multi-step one 18 to 30 s. Plan for a 45 s budget and show each step as it completes.
+- **Capacity is the real blocker.** 3 of 6 candidate models were rate-limited upstream (shared pool) on every try, and the account hit OpenRouter's daily free cap after roughly 100 requests. One agent run uses 2 to 4 requests, so the free tier supports a pilot of a few users a day, not a launch.
+- **Stale defaults fixed.** The three model ids first set as defaults were no longer on OpenRouter's free list. Defaults now point at ids that were listed today.
+
+Provisional verdict: technically workable, not yet a go. Next: after the daily reset, rerun the full 30 prompts on the two working models (and a Gemini function-calling run, which needs `GEMINI_API_KEY`), then decide on capacity (a $10 OpenRouter credit raises the daily cap to about 1,000 requests; that is a paid step and needs your yes).

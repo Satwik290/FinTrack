@@ -27,8 +27,9 @@ function fmtShort(n: number): string {
   return `${sign}₹${Math.round(abs)}`;
 }
 
-// Free tier ids on OpenRouter, tried in order. Override with OPENROUTER_MODELS.
-const DEFAULT_OPENROUTER_MODELS = 'meta-llama/llama-3.3-70b-instruct:free,google/gemma-3-27b-it:free,mistralai/mistral-small-3.2-24b-instruct:free';
+// Free ids on OpenRouter, checked against its model list on 2026-12-22 and tried in order. Override with OPENROUTER_MODELS.
+// Reasoning models spend tokens thinking first, hence the larger max_tokens below.
+const DEFAULT_OPENROUTER_MODELS = 'nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-31b-it:free,openrouter/free';
 const clean = (t: string) => t.replace(/<(thought|think)>[\s\S]*?<\/\1>/gi, '').replace(/\*+/g, '').trim();
 
 @Injectable()
@@ -107,7 +108,7 @@ Respond naturally, like a trusted financial advisor who knows all their numbers.
         const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
           headers: { Authorization: `Bearer ${this.openRouterKey}`, 'Content-Type': 'application/json', 'X-Title': 'Copilot' },
-          body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], max_tokens: 400, temperature: 0.4 }),
+          body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], max_tokens: 1200, temperature: 0.4 }),
           signal: AbortSignal.timeout(15_000),
         });
         if (!res.ok) { this.logger.warn(`OpenRouter ${model}: HTTP ${res.status}`); continue; }
