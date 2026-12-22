@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { HealthService } from '../health/health.service';
 import { answerFrom, greetingFrom } from '../health/copy';
 import type { HealthReport } from '../health/health.types';
+import { minimise } from './minimise';
 import type {
   Goal,
   Insurance,
@@ -26,10 +27,17 @@ function fmtShort(n: number): string {
   return `${sign}₹${Math.round(abs)}`;
 }
 
+// Free ids on OpenRouter, checked against its model list on 2026-12-22 and tried in order. Override with OPENROUTER_MODELS.
+// Reasoning models spend tokens thinking first, hence the larger max_tokens below.
+const DEFAULT_OPENROUTER_MODELS = 'nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-31b-it:free,openrouter/free';
+const clean = (t: string) => t.replace(/<(thought|think)>[\s\S]*?<\/\1>/gi, '').replace(/\*+/g, '').trim();
+
 @Injectable()
 export class CopilotService {
   private readonly logger = new Logger(CopilotService.name);
   private genAI?: GoogleGenerativeAI;
+  private readonly openRouterKey?: string;
+  private readonly openRouterModels: string[];
 
   constructor(
     private readonly prisma: PrismaService,
@@ -38,7 +46,11 @@ export class CopilotService {
   ) {
     const apiKey = this.configService.get<string>('GEMINI_API_KEY');
     if (apiKey) this.genAI = new GoogleGenerativeAI(apiKey);
-    else this.logger.warn('GEMINI_API_KEY is not set: open questions fall back to Money Health answers.');
+    this.openRouterKey = this.configService.get<string>('OPENROUTER_API_KEY') || undefined;
+    // Free models come and go: set OPENROUTER_MODELS (comma separated, tried in order) to change them without a deploy.
+    this.openRouterModels = (this.configService.get<string>('OPENROUTER_MODELS') || DEFAULT_OPENROUTER_MODELS)
+      .split(',').map((m) => m.trim()).filter(Boolean);
+    if (!this.openRouterKey && !apiKey) this.logger.warn('No OPENROUTER_API_KEY or GEMINI_API_KEY set: open questions fall back to Money Health answers.');
   }
 
   /** Proactive line for the panel. Rules only, so it works when the model quota is out. */
@@ -53,11 +65,12 @@ export class CopilotService {
     );
   }
 
-  async processQuery(userId: string, transcript: string): Promise<string> {
+  /** `aiConsent`: the user agreed to send a names-free summary of their numbers to a third-party model. Without it only rules answer. */
+  async processQuery(userId: string, transcript: string, aiConsent = false): Promise<string> {
     const report = await this.health.getReport(userId).catch((): HealthReport | null => null);
-    if (!this.genAI) return this.fallback(transcript, report);
+    if (!aiConsent || (!this.openRouterKey && !this.genAI)) return this.fallback(transcript, report);
     const snapshot = {
-      ...(await this.buildFullSnapshot(userId)),
+      ...minimise(await this.buildFullSnapshot(userId)),
       // Headlines only: metrics can carry credit score, age-derived targets or other private details.
       health: (report?.pillars ?? []).map(({ id, status, headline }) => ({ id, status, headline })),
     };
@@ -83,20 +96,40 @@ User query: "${transcript}"
 Respond naturally, like a trusted financial advisor who knows all their numbers.
 `.trim();
 
+    // Order: OpenRouter free models, then Gemini free tier, then the rules-based answer. Never blocks the user.
+    const answer = (await this.askOpenRouter(systemPrompt)) ?? (await this.askGemini(systemPrompt));
+    return answer ?? (await this.fallback(transcript, report));
+  }
+
+  private async askOpenRouter(prompt: string): Promise<string | null> {
+    if (!this.openRouterKey) return null;
+    for (const model of this.openRouterModels) {
+      try {
+        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${this.openRouterKey}`, 'Content-Type': 'application/json', 'X-Title': 'Copilot' },
+          body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], max_tokens: 1200, temperature: 0.4 }),
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (!res.ok) { this.logger.warn(`OpenRouter ${model}: HTTP ${res.status}`); continue; }
+        const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+        const out = clean(body.choices?.[0]?.message?.content ?? '');
+        if (out) return out;
+      } catch (e) {
+        this.logger.warn(`OpenRouter ${model}: ${(e as Error).message}`);
+      }
+    }
+    return null;
+  }
+
+  private async askGemini(prompt: string): Promise<string | null> {
+    if (!this.genAI) return null;
     try {
-      const model = this.genAI.getGenerativeModel({
-        model: 'gemini-2.5-flash',
-      });
-      const result = await model.generateContent(systemPrompt);
-      const output = result.response
-        .text()
-        .replace(/<thought>[\s\S]*?<\/thought>/gi, '')
-        .replace(/\*+/g, '')
-        .trim();
-      return output || "I couldn't generate a response. Please try again.";
-    } catch (error: any) {
-      this.logger.error('Gemini error: ' + error.message);
-      return this.fallback(transcript, report);
+      const result = await this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' }).generateContent(prompt);
+      return clean(result.response.text()) || null;
+    } catch (error) {
+      this.logger.warn('Gemini error: ' + (error as Error).message);
+      return null;
     }
   }
 

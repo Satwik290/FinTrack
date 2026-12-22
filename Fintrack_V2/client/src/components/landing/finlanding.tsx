@@ -1,879 +1,580 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useRef, useState } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 import Link from 'next/link';
-import { motion, useScroll, useTransform, useInView, AnimatePresence, useMotionValue, useSpring } from 'framer-motion';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, Cell, ReferenceLine,
-} from 'recharts';
+import { ArrowRight, Check, FileText, ChartColumn, Moon, Play, ShieldCheck, Sparkles, Sun, UserRound, Zap } from 'lucide-react';
+import { useAppStore } from '@/store/useAppStore';
+import { useLandingMotion } from './useLandingMotion';
 
-/* ─────────────────────────────────────────────────
-   DATA
-───────────────────────────────────────────────── */
-const FORECAST_DATA = [
-  { m: 'Jan', v: 250000 }, { m: 'Feb', v: 280000 }, { m: 'Mar', v: 310000 },
-  { m: 'Apr', v: 380000 }, { m: 'May', v: 360000 }, { m: 'Jun', v: 450000 },
-  { m: 'Jul', v: 510000 }, { m: 'Aug', v: 600000 }, { m: 'Sep', v: 850000 },
-  { m: 'Oct', v: -200000, label: 'Capital Call' },
-  { m: 'Nov', v: 1200000 }, { m: 'Dec', v: 1500000 },
-];
+/* Colours come from the tokens in app/globals.css, so the app's .dark class switches the whole page.
+   The hero and closing panels use the signature palette (--hero, --warm-hi, --mint-hi) in both themes. */
 
-const FEATURES = [
-  {
-    icon: '⌗', color: '#0DDC9B', bg: 'rgba(13,220,155,0.08)', border: 'rgba(13,220,155,0.15)',
-    title: 'Integer Precision',
-    desc: 'Zero floating-point errors. Every paisa stored in BigInt, displayed flawlessly.',
-    demo: (
-      <div style={{ marginTop: 'auto', paddingTop: 20 }}>
-        <div style={{ background: '#0A0D17', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 12, padding: '12px 16px', textAlign: 'center', fontFamily: 'monospace' }}>
-          <span style={{ color: '#475569', textDecoration: 'line-through', fontSize: 12, marginRight: 12 }}>49.990001</span>
-          <span style={{ color: '#0DDC9B', fontWeight: 700, fontSize: 16 }}>₹50.00</span>
-        </div>
-      </div>
-    ),
-  },
-  {
-    icon: '↗', color: '#f97316', bg: 'rgba(249,115,22,0.08)', border: 'rgba(249,115,22,0.15)',
-    title: 'Live Market Data',
-    desc: 'Real-time feeds from Yahoo Finance, CoinGecko, MFAPI & Frankfurter FX.',
-    demo: null,
-  },
-  {
-    icon: '◎', color: '#6C74FF', bg: 'rgba(108,116,255,0.08)', border: 'rgba(108,116,255,0.15)',
-    title: '12-Month Forecasting',
-    desc: 'AI-powered projection models predict your exact net worth trajectory.',
-    demo: null,
-  },
-  {
-    icon: '⬡', color: '#8B5CF6', bg: 'rgba(139,92,246,0.08)', border: 'rgba(139,92,246,0.15)',
-    title: 'Neural AI Copilot',
-    desc: 'Gemini 2.5 RAG pipeline with dual CA & CFA financial personas.',
-    demo: (
-      <div style={{ marginTop: 'auto', paddingTop: 20 }}>
-        <div style={{ display: 'flex', background: '#0A0D17', borderRadius: 12, padding: 4, border: '1px solid rgba(255,255,255,0.06)', gap: 4 }}>
-          <div style={{ flex: 1, padding: '8px 0', textAlign: 'center', fontSize: 12, fontWeight: 700, background: 'rgba(139,92,246,0.15)', color: '#a78bfa', borderRadius: 8, border: '1px solid rgba(139,92,246,0.2)' }}>CA Mode</div>
-          <div style={{ flex: 1, padding: '8px 0', textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#475569' }}>CFA Mode</div>
-        </div>
-      </div>
-    ),
-  },
-  {
-    icon: '⚠', color: '#FF5C67', bg: 'rgba(255,92,103,0.08)', border: 'rgba(255,92,103,0.15)',
-    title: 'Anomaly Detection',
-    desc: 'Instant alerts on unusual spending patterns and budget spikes.',
-    demo: (
-      <div style={{ marginTop: 'auto', paddingTop: 20 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#0A0D17', borderRadius: 12, padding: '10px 14px', border: '1px solid rgba(255,92,103,0.15)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#FF5C67' }} />
-            <span style={{ fontSize: 13, color: '#cbd5e1' }}>AWS Hosting</span>
-          </div>
-          <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#FF5C67', background: 'rgba(255,92,103,0.1)', padding: '4px 8px', borderRadius: 6, fontWeight: 700 }}>+450%</span>
-        </div>
-      </div>
-    ),
-  },
-  {
-    icon: '⊘', color: '#14b8a6', bg: 'rgba(20,184,166,0.08)', border: 'rgba(20,184,166,0.15)',
-    title: 'Privacy Mode',
-    desc: 'Obscure all financial data with a single toggle. Zero data leaks.',
-    demo: null,
-  },
-];
+const REPO = 'https://github.com/Satwik290/FinTrack';
 
-const INTEGRATIONS = [
-  { name: 'Gemini 2.5 Flash', role: 'Neural AI Core', icon: '🧠' },
-  { name: 'Yahoo! Finance', role: 'Live Equity Data', icon: '📈' },
-  { name: 'CoinGecko', role: 'Crypto Pricing', icon: '🦎' },
-  { name: 'MFAPI', role: 'Mutual Fund NAV', icon: '💰' },
-  { name: 'Frankfurter', role: 'FX Conversion', icon: '💱' },
-  { name: 'PostgreSQL', role: 'ACID Storage', icon: '🛢️' },
-  { name: 'NestJS', role: 'Backend Runtime', icon: '⚙️' },
-  { name: 'Prisma ORM', role: 'Type-safe Queries', icon: '🔷' },
-];
-
-const TESTIMONIALS = [
-  {
-    name: 'Arjun M.', role: 'Sr. Engineering Manager', init: 'AM',
-    quote: "The BigInt architecture is why I switched. Every other platform loses precision on my crypto fractional shares. FinTrack's integer storage is the first system I genuinely trust.",
-  },
-  {
-    name: 'Priya S.', role: 'Independent Consultant', init: 'PS',
-    quote: "The 12-month Net Worth Forecast isn't just a chart — it's a crystal ball. Seeing exactly when I hit my Freedom Goal changed how I think about money completely.",
-  },
-  {
-    name: 'Rahul T.', role: 'Angel Investor', init: 'RT',
-    quote: "Having Gemini switch between a conservative CA persona for taxes and a sharp CFA persona for portfolio risk? That's not a feature — it's a competitive advantage.",
-  },
-];
-
-const BOT_RESPONSES: Record<string, string> = {
-  'Am I over budget this month?': '🛡️ CA Mode active.\n\nYou are ₹12,500 over budget in "Dining Out" (₹17,500 / ₹5,000 limit). Overall cash flow remains positive at +₹45,000 this month.\n\n→ Reallocate ₹8,000 from surplus "Entertainment" budget to cover the deficit.',
-  'Rebalance my portfolio': '📈 CFA Mode active.\n\nBased on 10Y-2Y yield curve inversion and your Aggressive risk profile:\n\n• Shift 15% Tech Equities → Short-term AAA Bonds\n• Risk reduction: ~22%\n• Return impact: -1.2% annualized\n\nConfirm to run rebalance simulation?',
+type Status = 'good' | 'watch' | 'act';
+const STATUS: Record<Status, { label: string; dot: string; fg: string; bg: string }> = {
+  good: { label: 'Good', dot: '#3BD580', fg: '#6BE3A0', bg: 'rgba(59,213,128,0.12)' },
+  watch: { label: 'Watch', dot: '#F5B342', fg: '#F8CB7A', bg: 'rgba(245,179,66,0.12)' },
+  act: { label: 'Act', dot: '#FF6B60', fg: '#FF9A92', bg: 'rgba(255,107,96,0.12)' },
 };
 
-/* ─────────────────────────────────────────────────
-   TYPES & SHARED COMPONENTS
-───────────────────────────────────────────────── */
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: Array<{
-    value: number;
-    payload: {
-      m: string;
-      label?: string;
-    };
-  }>;
-}
+const PILLARS: [string, Status][] = [
+  ['Income and cash flow', 'good'],
+  ['Saving and liquidity', 'good'],
+  ['Debt and credit', 'act'],
+  ['Investing', 'good'],
+  ['Insurance', 'watch'],
+  ['Tax, retirement and estate', 'watch'],
+  ['Habits and hygiene', 'good'],
+];
 
-const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
-  if (!active || !payload?.length) return null;
-  const val = payload[0].value;
-  return (
-    <div style={{ background: 'rgba(10,13,23,0.97)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: '10px 14px', backdropFilter: 'blur(20px)' }}>
-      <p style={{ color: '#64748b', fontSize: 11, marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{payload[0].payload.m} 2025</p>
-      <p style={{ fontFamily: 'monospace', fontSize: 16, fontWeight: 700, color: val >= 0 ? '#0DDC9B' : '#FF5C67', margin: 0 }}>
-        {val < 0 ? '-' : '+'}₹{Math.abs(val).toLocaleString('en-IN')}
-      </p>
-      {payload[0].payload.label && <p style={{ fontSize: 10, color: '#FF5C67', marginTop: 4, fontFamily: 'monospace', fontWeight: 700 }}>{payload[0].payload.label}</p>}
-    </div>
-  );
+const SOURCES = ['Yahoo Finance', 'CoinGecko', 'MFAPI', 'Frankfurter', 'OpenRouter', 'Gemini'];
+
+const STATS = [
+  ['7', 'areas in every Money Health check'],
+  ['0', 'paisa of rounding drift'],
+  ['3', 'fallbacks so you always get an answer'],
+  ['100%', 'of document reading on your device'],
+];
+
+const FORECAST = [25, 28, 31, 38, 36, 45, 51, 60, 70, 55, 82, 100];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const ONE_OFF_MONTH = 9;
+
+const CORE = [
+  ['Exact to the paisa', 'Amounts stored as whole numbers, so totals never drift.'],
+  ['Live prices', 'Stocks, mutual funds, crypto and currency rates kept current.'],
+  ['Budgets and alerts', 'Category limits and a flag when spending suddenly jumps.'],
+  ['Insurance tracker', 'Health, life and vehicle policies with expiry reminders.'],
+  ['Net worth history', 'Automatic snapshots build your growth chart over time.'],
+  ['Privacy mode', 'Blur every number with one tap when someone is looking.'],
+];
+
+const ADVISOR = {
+  CA: {
+    name: 'CA mode',
+    ask: 'Which tax regime should I pick this year?',
+    kind: 'REGIME COMPARISON · EXAMPLE',
+    rows: [['Old regime tax', '₹1,84,600'], ['New regime tax', '₹1,62,400'], ['80C headroom left', '₹45,000']],
+    confirm: 'Save to tax profile',
+    chips: ['Advance tax due?', 'Read my Form 16', 'Deductions left'],
+  },
+  CFA: {
+    name: 'CFA mode',
+    ask: 'Am I too heavy in equity for my age?',
+    kind: 'ALLOCATION CHECK · EXAMPLE',
+    rows: [['Equity now', '72%'], ['Suggested range', '55–65%'], ['Move to debt funds', '₹4,80,000']],
+    confirm: 'Create rebalance plan',
+    chips: ['Retirement on track?', 'Raise my SIP', 'Read my holdings'],
+  },
+} as const;
+type Mode = keyof typeof ADVISOR;
+
+const JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'FinTrack',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Web',
+  description:
+    'Personal finance tracker with a seven-area Money Health check, a copilot that logs and plans for you, tax, retirement and estate planning, and opt-in, privacy-first AI.',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 };
 
-/* ─────────────────────────────────────────────────
-   WORD-BY-WORD ANIMATED TEXT
-───────────────────────────────────────────────── */
-function AnimatedWords({ text, delay = 0, color, highlight }: {
-  text: string; delay?: number; color?: string; highlight?: Record<string, string>;
-}) {
-  const words = text.split(' ');
-  return (
-    <span style={{ display: 'inline' }}>
-      {words.map((word, i) => {
-        const hColor = highlight?.[word] || highlight?.[word + '.'] || highlight?.[word + ','];
-        const cleanWord = word.replace(/[.,]/g, '');
-        const punct = word.slice(cleanWord.length);
-        return (
-          <motion.span
-            key={i}
-            initial={{ opacity: 0, y: 14, filter: 'blur(4px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ duration: 0.5, delay: delay + i * 0.055, ease: [0.16, 1, 0.3, 1] }}
-            style={{ display: 'inline-block', marginRight: i < words.length - 1 ? '0.28em' : 0 }}
-          >
-            {hColor ? (
-              <span style={{ background: hColor, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', fontWeight: 700 }}>{cleanWord}</span>
-            ) : (
-              <span style={{ color: color || 'inherit' }}>{cleanWord}</span>
-            )}
-            {punct && <span style={{ color: color || 'inherit' }}>{punct}</span>}
-          </motion.span>
-        );
-      })}
-    </span>
-  );
+function Em({ children }: { children: React.ReactNode }) {
+  return <em className="fl-em">{children}</em>;
 }
 
-/* ─────────────────────────────────────────────────
-   FLOATING PARTICLES
-───────────────────────────────────────────────── */
-const PARTICLE_SEED = Array.from({ length: 28 }, (_, i) => ({
-  id: i,
-  x: ((i * 37 + 13) % 100),
-  y: ((i * 53 + 7) % 100),
-  size: (i % 4) * 0.6 + 0.9,
-  dur: (i % 6) * 2 + 10,
-  delay: (i % 8) * 1.1,
-  color: i % 5 === 0 ? '#6C74FF' : i % 7 === 0 ? '#0DDC9B' : 'rgba(255,255,255,0.35)',
-}));
-
-function Particles() {
+/* ───────────────────────── NAV ───────────────────────── */
+function Nav() {
+  const toggleDarkMode = useAppStore((s) => s.toggleDarkMode);
   return (
-    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
-      {PARTICLE_SEED.map(p => (
-        <motion.div key={p.id}
-          style={{ position: 'absolute', left: `${p.x}%`, top: `${p.y}%`, width: p.size, height: p.size, borderRadius: '50%', background: p.color, opacity: 0.5 }}
-          animate={{ y: [0, -55, 0], opacity: [0, 0.65, 0] }}
-          transition={{ duration: p.dur, delay: p.delay, repeat: Infinity, ease: 'easeInOut' }}
-        />
-      ))}
-    </div>
-  );
-}
-
-/* ─────────────────────────────────────────────────
-   NAVBAR
-───────────────────────────────────────────────── */
-function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 40);
-    window.addEventListener('scroll', fn, { passive: true });
-    return () => window.removeEventListener('scroll', fn);
-  }, []);
-
-  return (
-    <>
-      <nav style={{
-        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100, transition: 'all 0.4s',
-        padding: scrolled ? '10px 0' : '18px 0',
-        background: scrolled ? 'rgba(8,11,20,0.92)' : 'transparent',
-        backdropFilter: scrolled ? 'blur(20px)' : 'none',
-        borderBottom: scrolled ? '1px solid rgba(255,255,255,0.05)' : 'none',
-      }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #6C74FF, #7E5BFB)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 20px rgba(108,116,255,0.35)', fontSize: 16, flexShrink: 0 }}>⬡</div>
-            <span style={{ fontWeight: 700, fontSize: 18, color: '#f0f4fa', letterSpacing: '-0.02em' }}>FinTrack <span style={{ fontWeight: 400, color: '#475569', fontSize: 13 }}>v2</span></span>
-          </Link>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }} className="hidden-mobile">
-            {['Platform', 'Intelligence', 'AI Copilot', 'Customers'].map((l, i) => (
-              <a key={l} href={['#hero', '#features', '#copilot', '#testimonials'][i]}
-                style={{ padding: '8px 14px', fontSize: 13, color: '#94a3b8', textDecoration: 'none', borderRadius: 8, transition: 'all 0.2s', fontWeight: 500 }}
-                onMouseEnter={e => { (e.target as HTMLElement).style.color = '#f0f4fa'; (e.target as HTMLElement).style.background = 'rgba(255,255,255,0.04)'; }}
-                onMouseLeave={e => { (e.target as HTMLElement).style.color = '#94a3b8'; (e.target as HTMLElement).style.background = 'transparent'; }}
-              >{l}</a>
-            ))}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <a href="/auth" className="hidden-mobile" style={{ fontSize: 13, color: '#94a3b8', textDecoration: 'none', padding: '8px 12px', transition: 'color 0.2s' }}
-              onMouseEnter={e => (e.target as HTMLElement).style.color = '#f0f4fa'}
-              onMouseLeave={e => (e.target as HTMLElement).style.color = '#94a3b8'}>Sign In</a>
-            <a href="/auth" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#7E5BFB', color: '#fff', padding: '9px 20px', borderRadius: 50, fontSize: 13, fontWeight: 700, textDecoration: 'none', boxShadow: '0 4px 20px rgba(126,91,251,0.45)', transition: 'all 0.3s' }}
-              onMouseEnter={e => { (e.currentTarget).style.background = '#8B6BFF'; (e.currentTarget).style.transform = 'translateY(-1px)'; }}
-              onMouseLeave={e => { (e.currentTarget).style.background = '#7E5BFB'; (e.currentTarget).style.transform = 'translateY(0)'; }}>Initialize Copilot ↗</a>
-            <button onClick={() => setOpen(!open)} className="show-mobile" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, width: 36, height: 36, color: '#94a3b8', cursor: 'pointer', fontSize: 16 }}>{open ? '✕' : '☰'}</button>
-          </div>
+    <header style={{ borderBottom: '1px solid var(--border)' }}>
+      <nav aria-label="Main" className="fl-nav">
+        <Link href="/" className="ft-logo" style={{ fontSize: 19 }}>Fin<em>track</em></Link>
+        <div className="fl-seg fl-hide-sm">
+          <a href="#new">What&apos;s new</a>
+          <a href="#copilot">Copilot</a>
+          <a href="#forecast">Forecast</a>
+          <a href="#privacy">Privacy</a>
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button type="button" onClick={toggleDarkMode} aria-label="Toggle dark mode" className="fl-iconbtn">
+            <Moon size={18} className="fl-moon" aria-hidden />
+            <Sun size={18} className="fl-sun" aria-hidden />
+          </button>
+          <Link href="/auth" className="fl-hide-sm" style={{ padding: '12px 14px', fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)', textDecoration: 'none' }}>Sign in</Link>
+          <Link href="/auth" className="fl-ink" style={{ padding: '12px 20px', fontSize: 14 }}>Get started free</Link>
         </div>
       </nav>
-      <AnimatePresence>
-        {open && (
-          <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-            style={{ position: 'fixed', top: 64, left: 16, right: 16, zIndex: 99, background: 'rgba(22,27,41,0.97)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, padding: 16, boxShadow: '0 20px 60px rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)' }}>
-            {['Platform', 'Intelligence', 'AI Copilot', 'Customers'].map((l, i) => (
-              <a key={l} href={['#hero', '#features', '#copilot', '#testimonials'][i]} onClick={() => setOpen(false)}
-                style={{ display: 'block', padding: '12px 16px', color: '#94a3b8', textDecoration: 'none', borderRadius: 10, fontSize: 14, fontWeight: 500 }}>{l}</a>
-            ))}
-            <div style={{ height: 1, background: 'rgba(255,255,255,0.06)', margin: '8px 0' }} />
-            <a href="/auth" style={{ display: 'block', padding: '12px 16px', background: '#7E5BFB', color: '#fff', textDecoration: 'none', borderRadius: 10, textAlign: 'center', fontWeight: 700, fontSize: 14 }}>Initialize Copilot</a>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+    </header>
   );
 }
 
-/* ─────────────────────────────────────────────────
-   HERO — PREMIUM REDESIGN
-───────────────────────────────────────────────── */
-function HeroSection() {
-  const ref = useRef<HTMLElement>(null);
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const springX = useSpring(mouseX, { stiffness: 40, damping: 25 });
-  const springY = useSpring(mouseY, { stiffness: 40, damping: 25 });
-  const orb1X = useTransform(springX, v => v * 0.035);
-  const orb1Y = useTransform(springY, v => v * 0.035);
-  const orb2X = useTransform(springX, v => v * -0.025);
-  const orb2Y = useTransform(springY, v => v * -0.025);
-
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const chartY = useTransform(scrollYProgress, [0, 1], [0, 70]);
-  const contentY = useTransform(scrollYProgress, [0, 1], [0, 40]);
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.55], [1, 0]);
-
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    mouseX.set(e.clientX - rect.left - rect.width / 2);
-    mouseY.set(e.clientY - rect.top - rect.height / 2);
-  }, [mouseX, mouseY]);
-
+/* ───────────────────────── HERO ───────────────────────── */
+function Hero() {
   return (
-    <section
-      ref={ref} id="hero"
-      onMouseMove={handleMouseMove}
-      style={{ minHeight: '100vh', background: 'linear-gradient(180deg, #0B0E1A 0%, #0F121C 60%, #080B14 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '120px 32px 80px', position: 'relative', overflow: 'hidden' }}
-    >
-      {/* BG layers */}
-      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(circle, rgba(108,116,255,0.22) 1px, transparent 1px)', backgroundSize: '36px 36px', opacity: 0.13 }} />
-        <div style={{ position: 'absolute', inset: 0, backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(255,255,255,0.011) 3px, rgba(255,255,255,0.011) 4px)' }} />
-        <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at center, transparent 40%, rgba(5,7,14,0.65) 100%)' }} />
-      </div>
-
-      {/* Parallax orbs */}
-      <motion.div style={{ x: orb1X, y: orb1Y, position: 'absolute', width: 720, height: 720, borderRadius: '50%', background: 'radial-gradient(circle, rgba(108,116,255,0.18) 0%, transparent 70%)', filter: 'blur(60px)', top: '-12%', left: '3%', pointerEvents: 'none' }} />
-      <motion.div style={{ x: orb2X, y: orb2Y, position: 'absolute', width: 620, height: 620, borderRadius: '50%', background: 'radial-gradient(circle, rgba(126,91,251,0.13) 0%, transparent 70%)', filter: 'blur(80px)', bottom: '3%', right: '-2%', pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', width: 380, height: 380, borderRadius: '50%', background: 'radial-gradient(circle, rgba(13,220,155,0.07) 0%, transparent 70%)', filter: 'blur(80px)', top: '40%', right: '22%', pointerEvents: 'none' }} />
-
-      <Particles />
-
-      {/* CONTENT */}
-      <motion.div style={{ y: contentY, opacity: contentOpacity, maxWidth: 900, width: '100%', textAlign: 'center', position: 'relative', zIndex: 1 }}>
-
-        {/* Badge */}
-        <motion.div
-          initial={{ opacity: 0, y: -20, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 18px', borderRadius: 50, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.09)', fontSize: 12, color: '#94a3b8', marginBottom: 36, fontWeight: 600, backdropFilter: 'blur(16px)', boxShadow: '0 0 0 1px rgba(108,116,255,0.08), inset 0 1px 0 rgba(255,255,255,0.05)' }}
-        >
-          <span style={{ position: 'relative', display: 'inline-flex', width: 8, height: 8 }}>
-            <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: '#0DDC9B', opacity: 0.4, animation: 'ping 1.5s cubic-bezier(0,0,0.2,1) infinite' }} />
-            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#0DDC9B', display: 'block', position: 'relative', margin: 'auto' }} />
-          </span>
-          FinTrack V2 — Now with Gemini 2.5 Flash ⚡
-        </motion.div>
-
-        {/* Headline — word by word */}
-        <h1 style={{ fontSize: 'clamp(44px, 6.5vw, 82px)', fontWeight: 900, lineHeight: 1.08, letterSpacing: '-0.035em', marginBottom: 32, color: '#f0f4fa' }}>
-          <div style={{ display: 'block', marginBottom: 6 }}>
-            <AnimatedWords text="Your Financial Intelligence" delay={0.08} color="#f0f4fa" />
-          </div>
-          <div style={{ display: 'block' }}>
-            <AnimatedWords text="Command Center." delay={0.28}
-              highlight={{
-                'Command': 'linear-gradient(90deg, #6C74FF, #9F7AEA, #C084FC)',
-                'Center.': 'linear-gradient(90deg, #9F7AEA, #7E5BFB)',
-              }}
-            />
-          </div>
-        </h1>
-
-        {/* Subheading — 3-part staggered word animation */}
-        <div style={{ fontSize: 'clamp(15px, 1.7vw, 19px)', lineHeight: 1.8, maxWidth: 640, margin: '0 auto 44px', fontWeight: 400 }}>
-          <div style={{ marginBottom: 2 }}>
-            <AnimatedWords text="Not another expense tracker." delay={0.52} color="#3d4f68" />
-          </div>
-          <div style={{ marginBottom: 2 }}>
-            <AnimatedWords
-              text="A precision-engineered, AI-native wealth platform"
-              delay={0.70}
-              color="#94a3b8"
-              highlight={{
-                'precision-engineered,': 'linear-gradient(90deg, #6C74FF, #9F7AEA)',
-                'AI-native': 'linear-gradient(90deg, #8B5CF6, #6C74FF)',
-              }}
-            />
-          </div>
-          <div>
-            <AnimatedWords
-              text="that models your future, not just your past."
-              delay={0.97}
-              color="#64748b"
-              highlight={{
-                'future,': 'linear-gradient(90deg, #0DDC9B, #14b8a6)',
-              }}
-            />
-          </div>
-        </div>
-
-        {/* CTAs */}
-        <motion.div
-          initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, delay: 1.35 }}
-          style={{ display: 'flex', flexWrap: 'wrap', gap: 14, justifyContent: 'center', marginBottom: 60 }}
-        >
-          <motion.a href="/auth" whileHover={{ scale: 1.04, y: -2 }} whileTap={{ scale: 0.97 }}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'linear-gradient(135deg, #7E5BFB, #6C74FF)', color: '#fff', padding: '15px 32px', borderRadius: 50, fontWeight: 700, fontSize: 15, textDecoration: 'none', boxShadow: '0 8px 32px rgba(126,91,251,0.55), inset 0 1px 0 rgba(255,255,255,0.15)' }}>
-            <span>Start Forecasting</span>
-            <motion.span animate={{ x: [0, 4, 0] }} transition={{ duration: 1.5, repeat: Infinity }} style={{ fontSize: 16 }}>→</motion.span>
-          </motion.a>
-          <motion.a href="#features" whileHover={{ scale: 1.02 }}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#64748b', padding: '15px 28px', borderRadius: 50, fontWeight: 500, fontSize: 15, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.06)', background: 'rgba(255,255,255,0.02)', transition: 'color 0.25s, border-color 0.25s' }}
-            onMouseEnter={e => { (e.currentTarget).style.color = '#f0f4fa'; (e.currentTarget).style.borderColor = 'rgba(255,255,255,0.12)'; }}
-            onMouseLeave={e => { (e.currentTarget).style.color = '#64748b'; (e.currentTarget).style.borderColor = 'rgba(255,255,255,0.06)'; }}>
-            Explore Architecture →
-          </motion.a>
-        </motion.div>
-
-        {/* Stats */}
-        <motion.div
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          transition={{ duration: 0.7, delay: 1.55 }}
-          style={{ display: 'flex', justifyContent: 'center', gap: 'clamp(24px, 4vw, 60px)', marginBottom: 56, flexWrap: 'wrap' }}
-        >
-          {[['BigInt', 'Precision Storage'], ['12mo', 'Forecast Window'], ['6+', 'Data Oracles'], ['3-Role', 'RBAC System']].map(([val, label], i) => (
-            <motion.div key={label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.55 + i * 0.1 }}
-              style={{ textAlign: 'center' }}>
-              <p style={{ fontSize: 24, fontWeight: 800, fontFamily: 'monospace', color: '#f0f4fa', margin: '0 0 4px', letterSpacing: '-0.02em' }}>{val}</p>
-              <p style={{ fontSize: 10, color: '#2d3a4f', textTransform: 'uppercase', letterSpacing: '0.14em', fontFamily: 'monospace', margin: 0 }}>{label}</p>
-            </motion.div>
-          ))}
-        </motion.div>
-
-        {/* Chart card */}
-        <motion.div
-          initial={{ opacity: 0, y: 56 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 0.62, type: 'spring', bounce: 0.18 }}
-          style={{ y: chartY, position: 'relative' } as any}
-        >
-          {/* Halo glow behind */}
-          <div style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', bottom: -40, width: '65%', height: 80, background: 'rgba(108,116,255,0.22)', filter: 'blur(44px)', borderRadius: '50%', pointerEvents: 'none' }} />
-
-          <div style={{ background: 'rgba(18,22,36,0.88)', backdropFilter: 'blur(32px)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 24, padding: 'clamp(20px, 3vw, 32px)', boxShadow: '0 32px 80px rgba(0,0,0,0.7), 0 0 0 1px rgba(108,116,255,0.07), inset 0 1px 0 rgba(255,255,255,0.06)', position: 'relative', textAlign: 'left' }}>
-            {/* Shimmer top edge */}
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1, borderRadius: '24px 24px 0 0', background: 'linear-gradient(90deg, transparent 0%, rgba(108,116,255,0.55) 30%, rgba(159,122,234,0.55) 60%, transparent 100%)' }} />
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 100, borderRadius: '24px 24px 0 0', background: 'linear-gradient(180deg, rgba(108,116,255,0.06) 0%, transparent 100%)', pointerEvents: 'none' }} />
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24, gap: 16, flexWrap: 'wrap', position: 'relative', zIndex: 1 }}>
-              <div>
-                <h3 style={{ color: '#f0f4fa', fontWeight: 700, fontSize: 16, margin: '0 0 7px', display: 'flex', alignItems: 'center', gap: 9 }}>
-                  <span style={{ width: 30, height: 30, borderRadius: 9, background: 'rgba(139,92,246,0.18)', border: '1px solid rgba(139,92,246,0.25)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, flexShrink: 0 }}>⬡</span>
-                  12-Month Net Worth Forecast
-                </h3>
-                <p style={{ fontFamily: 'monospace', fontSize: 11, color: '#2d3a4f', margin: 0, letterSpacing: '0.09em' }}>MODEL: GEMINI-2.5-FLASH · PRECISION: BIGINT · CONFIDENCE: 94%</p>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(13,220,155,0.07)', border: '1px solid rgba(13,220,155,0.18)', borderRadius: 50, padding: '7px 14px', flexShrink: 0 }}>
-                <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#0DDC9B', boxShadow: '0 0 8px #0DDC9B', display: 'block' }} />
-                <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#0DDC9B', fontWeight: 700, letterSpacing: '0.08em' }}>LIVE SIMULATION</span>
-              </div>
-            </div>
-
-            <div style={{ height: 'clamp(240px, 28vw, 320px)', position: 'relative', zIndex: 1 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={FORECAST_DATA} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="gGain" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#0DDC9B" stopOpacity={0.95} />
-                      <stop offset="100%" stopColor="#0DDC9B" stopOpacity={0.4} />
-                    </linearGradient>
-                    <linearGradient id="gLoss" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#FF5C67" stopOpacity={0.95} />
-                      <stop offset="100%" stopColor="#FF5C67" stopOpacity={0.4} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.04)" />
-                  <XAxis dataKey="m" axisLine={false} tickLine={false} tick={{ fill: '#2d3a4f', fontSize: 11, fontFamily: 'monospace' }} dy={8} />
-                  <YAxis hide domain={[-400000, 1700000]} />
-                  <ReferenceLine y={0} stroke="rgba(255,255,255,0.07)" strokeDasharray="4 4" />
-                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(108,116,255,0.05)', radius: 4 } as React.SVGProps<SVGRectElement>} />
-                  <Bar dataKey="v" radius={[6, 6, 2, 2]} animationDuration={1800} animationEasing="ease-out">
-                    {FORECAST_DATA.map((d, i) => <Cell key={i} fill={d.v >= 0 ? 'url(#gGain)' : 'url(#gLoss)'} />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div style={{ display: 'flex', gap: 20, justifyContent: 'flex-end', marginTop: 12, position: 'relative', zIndex: 1 }}>
-              {[['#0DDC9B', 'Gains'], ['#FF5C67', 'Capital Events']].map(([c, l]) => (
-                <div key={l} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <div style={{ width: 8, height: 8, borderRadius: 2, background: c }} />
-                  <span style={{ fontFamily: 'monospace', fontSize: 11, color: '#2d3a4f' }}>{l}</span>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 56, borderRadius: '0 0 24px 24px', background: 'linear-gradient(to top, rgba(18,22,36,0.95), transparent)', pointerEvents: 'none', zIndex: 2 }} />
-          </div>
-        </motion.div>
-      </motion.div>
-
-      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 120, background: 'linear-gradient(to top, #080B14, transparent)', pointerEvents: 'none' }} />
-    </section>
-  );
-}
-
-/* ─────────────────────────────────────────────────
-   INTEGRATION STRIP
-───────────────────────────────────────────────── */
-function IntegrationStrip() {
-  const doubled = [...INTEGRATIONS, ...INTEGRATIONS];
-  return (
-    <div style={{ background: '#080B14', padding: '56px 0', borderTop: '1px solid rgba(255,255,255,0.04)', borderBottom: '1px solid rgba(255,255,255,0.04)', overflow: 'hidden', position: 'relative' }}>
-      <p style={{ textAlign: 'center', fontFamily: 'monospace', fontSize: 11, color: '#2d3a4f', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 36 }}>Powered by Live Data Oracles</p>
-      <div style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: 120, background: 'linear-gradient(to right, #080B14, transparent)', zIndex: 2, pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: 120, background: 'linear-gradient(to left, #080B14, transparent)', zIndex: 2, pointerEvents: 'none' }} />
-      <div style={{ overflow: 'hidden' }}>
-        <motion.div animate={{ x: ['0%', '-50%'] }} transition={{ duration: 38, repeat: Infinity, ease: 'linear' }}
-          style={{ display: 'flex', gap: 12, width: 'max-content' }}>
-          {doubled.map((item, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 20px', borderRadius: 16, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', minWidth: 200, cursor: 'default', flexShrink: 0, transition: 'all 0.2s' }}
-              onMouseEnter={e => { (e.currentTarget).style.borderColor = 'rgba(108,116,255,0.2)'; (e.currentTarget).style.background = 'rgba(255,255,255,0.04)'; }}
-              onMouseLeave={e => { (e.currentTarget).style.borderColor = 'rgba(255,255,255,0.05)'; (e.currentTarget).style.background = 'rgba(255,255,255,0.02)'; }}>
-              <span style={{ fontSize: 20, opacity: 0.7 }}>{item.icon}</span>
-              <div>
-                <p style={{ fontSize: 13, fontWeight: 600, color: '#cbd5e1', margin: 0, lineHeight: 1.3 }}>{item.name}</p>
-                <p style={{ fontSize: 11, fontFamily: 'monospace', color: '#475569', margin: 0 }}>{item.role}</p>
-              </div>
-            </div>
-          ))}
-        </motion.div>
-      </div>
-    </div>
-  );
-}
-
-/* ─────────────────────────────────────────────────
-   BENTO FEATURES
-───────────────────────────────────────────────── */
-function FeatureCard({ f, i }: { f: typeof FEATURES[0]; i: number }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-60px' });
-  return (
-    <motion.div ref={ref}
-      initial={{ opacity: 0, y: 32, filter: 'blur(6px)' }}
-      animate={inView ? { opacity: 1, y: 0, filter: 'blur(0px)' } : {}}
-      transition={{ duration: 0.6, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
-      whileHover={{ y: -5, transition: { duration: 0.2 } }}
-      style={{ background: 'rgba(22,27,41,0.8)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 20, padding: 24, display: 'flex', flexDirection: 'column', minHeight: 240, position: 'relative', overflow: 'hidden', backdropFilter: 'blur(12px)', cursor: 'default' }}>
-      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1, background: `linear-gradient(90deg, transparent, ${f.color}55, transparent)` }} />
-      <div style={{ width: 42, height: 42, borderRadius: 12, background: f.bg, border: `1px solid ${f.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, marginBottom: 16, color: f.color, fontWeight: 700 }}>{f.icon}</div>
-      <h3 style={{ fontSize: 16, fontWeight: 700, color: '#f0f4fa', margin: '0 0 8px' }}>{f.title}</h3>
-      <p style={{ fontSize: 13, color: '#64748b', lineHeight: 1.65, margin: 0, flex: 1 }}>{f.desc}</p>
-      {f.demo}
-    </motion.div>
-  );
-}
-
-function BentoFeatures() {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-80px' });
-  return (
-    <section id="features" style={{ background: '#080B14', padding: 'clamp(80px, 8vw, 140px) 32px', position: 'relative', overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: 700, height: 350, borderRadius: '50%', background: 'rgba(108,116,255,0.05)', filter: 'blur(140px)', pointerEvents: 'none' }} />
-      <div ref={ref} style={{ maxWidth: 1200, margin: '0 auto' }}>
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={inView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}
-          style={{ textAlign: 'center', marginBottom: 72 }}>
-          <p style={{ fontFamily: 'monospace', fontSize: 11, color: '#6C74FF', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 16 }}>◇ Core Architecture</p>
-          <h2 style={{ fontSize: 'clamp(32px, 4vw, 52px)', fontWeight: 800, color: '#f0f4fa', letterSpacing: '-0.03em', lineHeight: 1.15, margin: '0 0 16px' }}>
-            Engineered for{' '}
-            <span style={{ background: 'linear-gradient(90deg, #6C74FF, #9F7AEA)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Absolute Clarity</span>
-          </h2>
-          <p style={{ fontSize: 17, color: '#64748b', maxWidth: 520, margin: '0 auto', lineHeight: 1.7 }}>Six pillars of financial intelligence, built from the ground up.</p>
-        </motion.div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: 20 }}>
-          {FEATURES.map((f, i) => <FeatureCard key={i} f={f} i={i} />)}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ─────────────────────────────────────────────────
-   COPILOT
-───────────────────────────────────────────────── */
-function CopilotSection() {
-  const [msgs, setMsgs] = useState([{ from: 'bot', text: 'FinTrack Copilot initialized. I have analyzed your portfolio across 4 asset classes. What would you like to model today?' }]);
-  const [typing, setTyping] = useState(false);
-  const chatScrollRef = useRef<HTMLDivElement>(null);
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-80px' });
-
-  /* Scroll ONLY inside the chat container */
-  useEffect(() => {
-    if (chatScrollRef.current) {
-      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
-    }
-  }, [msgs, typing]);
-
-  const send = (q: string) => {
-    if (typing) return;
-    setMsgs(p => [...p, { from: 'user', text: q }]);
-    setTyping(true);
-    setTimeout(() => {
-      setMsgs(p => [...p, { from: 'bot', text: BOT_RESPONSES[q] || 'Processing...' }]);
-      setTyping(false);
-    }, 1600);
-  };
-
-  return (
-    <section id="copilot" ref={ref} style={{ background: '#0F121C', padding: 'clamp(80px, 8vw, 140px) 32px', position: 'relative', overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', top: '50%', left: 0, transform: 'translateY(-50%)', width: 500, height: 500, borderRadius: '50%', background: 'rgba(139,92,246,0.06)', filter: 'blur(140px)', pointerEvents: 'none' }} />
-      <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 400px), 1fr))', gap: 'clamp(32px, 5vw, 64px)', alignItems: 'start' }}>
-          {/* Left */}
-          <motion.div initial={{ opacity: 0, x: -24 }} animate={inView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.6 }}>
-            <p style={{ fontFamily: 'monospace', fontSize: 11, color: '#8B5CF6', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 16 }}>◇ AI Wealth Engine</p>
-            <h2 style={{ fontSize: 'clamp(28px, 3.5vw, 48px)', fontWeight: 800, color: '#f0f4fa', letterSpacing: '-0.03em', lineHeight: 1.15, margin: '0 0 20px' }}>
-              Chat with your{' '}
-              <span style={{ background: 'linear-gradient(90deg, #8B5CF6, #6C74FF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Wealth Copilot.</span>
-            </h2>
-            <p style={{ fontSize: 15, color: '#64748b', lineHeight: 1.7, marginBottom: 28 }}>
-              A powerful RAG pipeline connects Gemini 2.5 Flash directly to your financial database. Dual personas — the meticulous <strong style={{ color: '#94a3b8', fontWeight: 600 }}>CA</strong> and the strategic <strong style={{ color: '#94a3b8', fontWeight: 600 }}>CFA</strong> — deliver context-aware insights with zero hallucinations.
+    <section id="top" style={{ padding: '24px 24px 0' }}>
+      <div className="fl-panel">
+        <div className="fl-hero-in">
+          <div style={{ flex: '1 1 460px', minWidth: 0 }}>
+            <a href="#new" className="fl-pill-link">
+              <span style={{ padding: '4px 10px', borderRadius: 999, background: 'var(--mint-hi)', color: '#0B0A12', fontWeight: 600, fontSize: 12 }}>V2</span>
+              Money Health, Copilot actions and tax planning <span aria-hidden>→</span>
+            </a>
+            <h1 className="fl-h1">Know where your money stands. Then <em className="fl-em" style={{ color: 'var(--warm-hi)' }}>fix it.</em></h1>
+            <p className="js-hero-fade" style={{ margin: '0 0 36px', fontSize: 19, lineHeight: 1.6, color: 'rgba(246,244,240,0.72)', maxWidth: 540 }}>
+              FinTrack tracks every rupee to the paisa, checks your finances across seven areas, and gives you a copilot that does the work: log a bill, compare tax regimes, plan retirement.
             </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 24 }}>
-              {Object.keys(BOT_RESPONSES).map(q => (
-                <button key={q} onClick={() => send(q)} disabled={typing}
-                  style={{ textAlign: 'left', padding: '14px 18px', borderRadius: 12, background: 'rgba(30,37,56,0.8)', border: '1px solid rgba(255,255,255,0.07)', cursor: typing ? 'not-allowed' : 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, transition: 'all 0.25s', opacity: typing ? 0.5 : 1 }}
-                  onMouseEnter={e => { if (!typing) { (e.currentTarget).style.borderColor = 'rgba(139,92,246,0.3)'; (e.currentTarget).style.background = 'rgba(35,42,64,0.9)'; } }}
-                  onMouseLeave={e => { (e.currentTarget).style.borderColor = 'rgba(255,255,255,0.07)'; (e.currentTarget).style.background = 'rgba(30,37,56,0.8)'; }}>
-                  <span style={{ fontSize: 13, color: '#cbd5e1', fontWeight: 500 }}>&quot;{q}&quot;</span>
-                  <span style={{ fontSize: 14, color: '#475569', flexShrink: 0 }}>→</span>
-                </button>
-              ))}
+            <div className="js-hero-fade" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 40 }}>
+              <Link href="/auth" className="fl-light-btn">Check my Money Health <ArrowRight size={18} aria-hidden /></Link>
+              <a href="#copilot" className="fl-ghost-btn"><Play size={16} fill="currentColor" aria-hidden />Watch the copilot</a>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {['Gemini 2.5 Flash', 'RAG Pipeline', 'Web Speech API', 'TTS Output'].map(t => (
-                <span key={t} style={{ padding: '5px 10px', borderRadius: 8, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', fontSize: 11, fontFamily: 'monospace', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t}</span>
+            <ul className="js-hero-fade" style={{ display: 'flex', gap: 28, flexWrap: 'wrap', fontSize: 14, color: 'rgba(246,244,240,0.72)', listStyle: 'none' }}>
+              {['Free to use', 'Open source', 'AI is opt-in'].map((t) => (
+                <li key={t} style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Check size={16} color="var(--mint-hi)" strokeWidth={2.4} aria-hidden />{t}</li>
               ))}
-            </div>
-          </motion.div>
+            </ul>
+          </div>
 
-          {/* Right: Chat */}
-          <motion.div initial={{ opacity: 0, x: 24 }} animate={inView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.7, delay: 0.15 }}>
-            <div style={{ background: '#161B29', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 20, overflow: 'hidden', boxShadow: '0 24px 64px rgba(0,0,0,0.6)', display: 'flex', flexDirection: 'column', height: 520 }}>
-              <div style={{ padding: '14px 18px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #6C74FF, #8B5CF6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, flexShrink: 0, boxShadow: '0 0 12px rgba(108,116,255,0.35)' }}>⬡</div>
-                  <div>
-                    <p style={{ fontSize: 13, fontWeight: 600, color: '#f0f4fa', margin: 0 }}>AI Wealth Copilot</p>
-                    <p style={{ fontSize: 11, color: '#475569', margin: 0, display: 'flex', alignItems: 'center', gap: 5 }}>
-                      <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#0DDC9B', display: 'inline-block' }} />
-                      Active · Gemini 2.5
-                    </p>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 2, height: 18 }}>
-                  {[0, 0.15, 0.3, 0.45, 0.3].map((d, i) => (
-                    <motion.div key={i} animate={{ height: [4, 14, 4] }} transition={{ repeat: Infinity, duration: 0.8, delay: d }}
-                      style={{ width: 3, borderRadius: 2, background: 'linear-gradient(to top, #6C74FF, #8B5CF6)' }} />
-                  ))}
+          <div style={{ flex: '1 1 420px', minWidth: 0, maxWidth: 540, position: 'relative', padding: '36px 0 76px 28px' }}>
+            <div className="js-hero-card" style={{ background: '#18171D', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 24, padding: 28, boxShadow: '0 26px 64px rgba(0,0,0,0.6)' }}>
+              <div style={{ display: 'flex', gap: 24, alignItems: 'center', marginBottom: 22 }}>
+                <HealthRing />
+                <div style={{ minWidth: 0 }}>
+                  <p className="fl-mono" style={{ fontSize: 12, letterSpacing: '0.1em', color: '#9B99A1', marginBottom: 6 }}>MONEY HEALTH · EXAMPLE</p>
+                  <p style={{ fontSize: 40, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1, marginBottom: 4, color: '#F4F2EE' }}>4 of 7 <em className="fl-em" style={{ color: 'var(--mint-hi)', fontSize: '1em' }}>good</em></p>
+                  <p style={{ fontSize: 14, color: '#C9C7CE' }}>2 to watch, 1 to act on</p>
                 </div>
               </div>
-
-              {/* Scrollable chat */}
-              <div ref={chatScrollRef} style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {msgs.map((m, i) => (
-                  <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
-                    style={{ display: 'flex', gap: 8, maxWidth: '90%', alignSelf: m.from === 'user' ? 'flex-end' : 'flex-start', flexDirection: m.from === 'user' ? 'row-reverse' : 'row' }}>
-                    <div style={{ width: 26, height: 26, borderRadius: 8, background: m.from === 'bot' ? 'rgba(108,116,255,0.15)' : 'rgba(71,85,105,0.4)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12 }}>{m.from === 'bot' ? '✦' : '·'}</div>
-                    <div style={{ padding: '10px 14px', borderRadius: m.from === 'user' ? '16px 4px 16px 16px' : '4px 16px 16px 16px', fontSize: 12.5, lineHeight: 1.55, whiteSpace: 'pre-line', background: m.from === 'user' ? 'rgba(30,36,53,1)' : 'rgba(108,116,255,0.07)', border: m.from === 'user' ? '1px solid rgba(255,255,255,0.06)' : '1px solid rgba(108,116,255,0.15)', color: m.from === 'user' ? '#f0f4fa' : '#cbd5e1' }}>
-                      {m.text}
-                    </div>
-                  </motion.div>
+              <ul style={{ display: 'flex', flexDirection: 'column', gap: 6, listStyle: 'none' }}>
+                {PILLARS.map(([title, s]) => (
+                  <li key={title} className="js-pillar" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, background: '#222128' }}>
+                    <span style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: STATUS[s].dot }} />
+                    <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 500, color: '#F4F2EE' }}>{title}</span>
+                    <span className="fl-badge" style={{ color: STATUS[s].fg, background: STATUS[s].bg }}>{STATUS[s].label}</span>
+                  </li>
                 ))}
-                {typing && (
-                  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', gap: 8, alignSelf: 'flex-start' }}>
-                    <div style={{ width: 26, height: 26, borderRadius: 8, background: 'rgba(108,116,255,0.15)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12 }}>✦</div>
-                    <div style={{ padding: '12px 16px', borderRadius: '4px 16px 16px 16px', background: 'rgba(108,116,255,0.07)', border: '1px solid rgba(108,116,255,0.15)', display: 'flex', alignItems: 'center', gap: 5 }}>
-                      {[0, 0.15, 0.3].map(d => <motion.div key={d} animate={{ y: [0, -4, 0], opacity: [0.4, 1, 0.4] }} transition={{ repeat: Infinity, duration: 0.6, delay: d }} style={{ width: 6, height: 6, borderRadius: '50%', background: '#6C74FF' }} />)}
-                    </div>
-                  </motion.div>
-                )}
-              </div>
+              </ul>
+            </div>
 
-              <div style={{ padding: '12px 14px', borderTop: '1px solid rgba(255,255,255,0.06)', flexShrink: 0 }}>
-                <div style={{ position: 'relative' }}>
-                  <input readOnly placeholder="Ask anything about your wealth..." style={{ width: '100%', background: '#0F121C', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 12, padding: '10px 88px 10px 14px', fontSize: 13, color: '#94a3b8', outline: 'none', boxSizing: 'border-box' }} />
-                  <div style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', display: 'flex', gap: 4 }}>
-                    <button style={{ width: 30, height: 30, borderRadius: 8, background: 'rgba(255,255,255,0.05)', border: 'none', color: '#475569', cursor: 'pointer', fontSize: 13 }}>🎤</button>
-                    <button style={{ width: 30, height: 30, borderRadius: 8, background: '#6C74FF', border: 'none', color: '#fff', cursor: 'pointer', fontSize: 13, boxShadow: '0 0 12px rgba(108,116,255,0.4)' }}>→</button>
-                  </div>
+            <div className="fl-float js-float-a" style={{ top: -52, right: -12, minWidth: 184 }}>
+              <p style={{ fontSize: 12, color: '#68676C', marginBottom: 4 }}>Net worth</p>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                <p className="fl-mono" style={{ fontSize: 20, fontWeight: 600 }}>₹50.5L</p>
+                <span style={{ fontSize: 12, fontWeight: 600, color: '#0F5C33' }}>↑ 12.3%</span>
+              </div>
+              <svg aria-hidden width="150" height="30" viewBox="0 0 150 30" style={{ display: 'block', marginTop: 6 }}>
+                <path d="M0 26 L18 22 L36 24 L54 17 L72 19 L90 12 L108 13 L126 6 L150 3" fill="none" stroke="var(--accent-teal)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
+
+            <div className="fl-float js-float-b" style={{ bottom: 0, left: 0, width: 300, maxWidth: '80%' }}>
+              <p style={{ fontSize: 13, color: '#4A494F', marginBottom: 8 }}>&ldquo;Paid 1,200 for electricity yesterday&rdquo;</p>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                  <span style={{ width: 30, height: 30, flexShrink: 0, borderRadius: 9, background: 'var(--warm-hi)', display: 'grid', placeItems: 'center' }}><Zap size={16} color="#141416" aria-hidden /></span>
+                  <p style={{ fontSize: 14, fontWeight: 600 }}>Utilities · ₹1,200</p>
                 </div>
+                <span style={{ flexShrink: 0, fontSize: 12, fontWeight: 600, padding: '6px 12px', borderRadius: 10, background: '#141416', color: '#fff' }}>Confirm</span>
               </div>
             </div>
-          </motion.div>
+          </div>
+        </div>
+
+        <div className="fl-sources">
+          <p className="fl-mono js-source" style={{ fontSize: 12, letterSpacing: '0.1em', color: '#9B99A1' }}>LIVE DATA FROM</p>
+          {SOURCES.map((s) => <span key={s} className="js-source" style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: '#C9C7CE' }}>{s}</span>)}
         </div>
       </div>
     </section>
   );
 }
 
-/* ─────────────────────────────────────────────────
-   DASHBOARD
-───────────────────────────────────────────────── */
-function DashboardSection() {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-80px' });
+/** Seven equal arcs, one per pillar, coloured by status. */
+function HealthRing() {
+  const C = 2 * Math.PI * 54;
+  const seg = C / PILLARS.length;
   return (
-    <section style={{ background: '#080B14', padding: 'clamp(80px, 8vw, 140px) 32px', position: 'relative', overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: 600, height: 400, borderRadius: '50%', background: 'rgba(20,184,166,0.05)', filter: 'blur(140px)', pointerEvents: 'none' }} />
-      <div ref={ref} style={{ maxWidth: 1200, margin: '0 auto' }}>
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={inView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}
-          style={{ textAlign: 'center', marginBottom: 72 }}>
-          <p style={{ fontFamily: 'monospace', fontSize: 11, color: '#14b8a6', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 16 }}>◇ Unified Dashboard</p>
-          <h2 style={{ fontSize: 'clamp(32px, 4vw, 52px)', fontWeight: 800, color: '#f0f4fa', letterSpacing: '-0.03em', lineHeight: 1.15, margin: '0 0 16px' }}>
-            Visual Harmony. <span style={{ color: '#475569' }}>Zero Eye-Strain.</span>
-          </h2>
-          <p style={{ fontSize: 17, color: '#64748b', maxWidth: 520, margin: '0 auto', lineHeight: 1.7 }}>Jade for gains. Terracotta for losses. A meticulously crafted palette for instant, calm cognitive processing.</p>
-        </motion.div>
-        <motion.div initial={{ opacity: 0, y: 36 }} animate={inView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.7, delay: 0.2 }}
-          style={{ background: 'rgba(22,27,41,0.7)', backdropFilter: 'blur(20px)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 20, padding: 'clamp(20px, 3vw, 32px)', boxShadow: '0 20px 80px rgba(0,0,0,0.5)', position: 'relative' }}>
-          <div style={{ position: 'absolute', inset: -1, borderRadius: 20, background: 'linear-gradient(180deg, rgba(20,184,166,0.08) 0%, transparent 30%)', pointerEvents: 'none' }} />
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 20, position: 'relative', zIndex: 1 }}>
-            <div style={{ background: '#0F121C', borderRadius: 16, border: '1px solid rgba(255,255,255,0.06)', padding: 22 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20, gap: 12 }}>
-                <div>
-                  <h4 style={{ fontSize: 15, fontWeight: 600, color: '#f0f4fa', margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <span style={{ color: '#14b8a6' }}>◈</span> Portfolio Allocation
-                  </h4>
-                  <p style={{ fontFamily: 'monospace', fontSize: 11, color: '#475569', margin: 0, letterSpacing: '0.1em' }}>TRAILING 30D</p>
-                </div>
-                <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#0DDC9B', background: 'rgba(13,220,155,0.1)', padding: '4px 10px', borderRadius: 8, fontWeight: 700, flexShrink: 0 }}>+8.4%</span>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gridTemplateRows: '80px 80px 64px', gap: 8 }}>
-                {[
-                  { name: 'Equities', val: '₹16.2L', pct: '32%', color: '#0DDC9B', col: '1 / 3', row: '1 / 3', fs: 18 },
-                  { name: 'Crypto', val: '₹9.1L', pct: '18%', color: '#0DDC9B', col: '3 / 4', row: '1 / 3', fs: 14 },
-                  { name: 'Mutual Funds', val: '₹11.1L', pct: '22%', color: '#6C74FF', col: '1 / 2', row: '3 / 4', fs: 12 },
-                  { name: 'Bonds', val: '₹7.6L', pct: '15%', color: '#0DDC9B', col: '2 / 3', row: '3 / 4', fs: 12 },
-                  { name: 'Real Estate', val: '₹4.0L', pct: '8%', color: '#FF5C67', col: '3 / 4', row: '3 / 4', fs: 12 },
-                ].map((a, i) => (
-                  <motion.div key={a.name}
-                    initial={{ opacity: 0, scale: 0.88 }} animate={inView ? { opacity: 1, scale: 1 } : {}}
-                    transition={{ delay: 0.3 + i * 0.08 }}
-                    style={{ gridColumn: a.col, gridRow: a.row, borderRadius: 12, background: `rgba(${a.color === '#0DDC9B' ? '13,220,155' : a.color === '#6C74FF' ? '108,116,255' : '255,92,103'},0.08)`, border: `1px solid rgba(${a.color === '#0DDC9B' ? '13,220,155' : a.color === '#6C74FF' ? '108,116,255' : '255,92,103'},0.18)`, padding: 12, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: '#94a3b8', lineHeight: 1.2 }}>{a.name}</span>
-                    <div>
-                      <p style={{ fontFamily: 'monospace', fontSize: a.fs, fontWeight: 700, color: a.color, margin: '0 0 2px' }}>{a.val}</p>
-                      <p style={{ fontFamily: 'monospace', fontSize: 11, color: '#475569', margin: 0 }}>{a.pct}</p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {[
-                { label: 'Financial Freedom', value: '45', unit: '%', pct: '45%', sub: 'PAID: ₹24L / ₹53L', d: 0.5 },
-                { label: 'Passive Income', value: '₹12K', unit: '/mo', pct: '15%', sub: 'TARGET: ₹80K/MO', d: 0.7 },
-              ].map(g => (
-                <div key={g.label} style={{ background: '#0F121C', borderRadius: 16, border: '1px solid rgba(255,255,255,0.06)', padding: 20, flex: 1 }}>
-                  <p style={{ fontFamily: 'monospace', fontSize: 11, color: '#475569', letterSpacing: '0.12em', textTransform: 'uppercase', margin: '0 0 10px' }}>{g.label}</p>
-                  <p style={{ fontSize: 36, fontWeight: 800, fontFamily: 'monospace', color: '#0DDC9B', margin: '0 0 14px', lineHeight: 1 }}>
-                    {g.value}<span style={{ fontSize: 14, color: '#475569', fontWeight: 400 }}>{g.unit}</span>
-                  </p>
-                  <div style={{ height: 8, borderRadius: 50, background: 'rgba(30,37,56,1)', overflow: 'hidden', marginBottom: 8 }}>
-                    <motion.div initial={{ width: 0 }} animate={inView ? { width: g.pct } : {}} transition={{ duration: 1.8, ease: [0.16, 1, 0.3, 1], delay: g.d }}
-                      style={{ height: '100%', borderRadius: 50, background: 'linear-gradient(90deg, #14b8a6, #0DDC9B)', boxShadow: '0 0 10px rgba(13,220,155,0.3)' }} />
-                  </div>
-                  <p style={{ fontFamily: 'monospace', fontSize: 11, color: '#475569', margin: 0 }}>{g.sub}</p>
-                </div>
-              ))}
-              <div style={{ background: '#0F121C', borderRadius: 16, border: '1px solid rgba(255,255,255,0.06)', padding: 20 }}>
-                <p style={{ fontFamily: 'monospace', fontSize: 11, color: '#475569', letterSpacing: '0.12em', textTransform: 'uppercase', margin: '0 0 10px' }}>Total Net Worth</p>
-                <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                  <p style={{ fontSize: 32, fontWeight: 800, fontFamily: 'monospace', color: '#f0f4fa', margin: 0, lineHeight: 1 }}>₹50.5L</p>
-                  <span style={{ fontSize: 12, fontFamily: 'monospace', color: '#0DDC9B', background: 'rgba(13,220,155,0.1)', padding: '5px 10px', borderRadius: 8, fontWeight: 700 }}>↑ 12.3%</span>
-                </div>
-              </div>
-            </div>
+    <svg className="js-ring" role="img" aria-label="Money Health: 4 good, 2 to watch, 1 to act on" width="128" height="128" viewBox="0 0 128 128" style={{ flexShrink: 0, transform: 'rotate(-90deg)' }}>
+      {PILLARS.map(([title, s], i) => (
+        <circle key={title} cx="64" cy="64" r="54" fill="none" stroke={STATUS[s].dot} strokeWidth="12" strokeDasharray={`${seg - 4.5} ${C}`} strokeDashoffset={-i * seg} />
+      ))}
+    </svg>
+  );
+}
+
+/* ───────────────────────── STATS ───────────────────────── */
+function Stats() {
+  return (
+    <section aria-label="FinTrack in numbers" style={{ maxWidth: 1264, margin: '0 auto', padding: '24px 24px 0' }}>
+      <div className="fl-hairgrid" style={{ boxShadow: 'var(--shadow-sm)' }}>
+        {STATS.map(([v, l]) => (
+          <div key={l} className="js-rise" style={{ flex: '1 1 240px', minWidth: 0, background: 'var(--bg-surface)', padding: '28px 32px' }}>
+            <p style={{ fontSize: 44, fontWeight: 600, letterSpacing: '-0.035em', lineHeight: 1, marginBottom: 6 }}><span className="js-count">{parseInt(v, 10)}</span>{v.replace(/^\d+/, '')}</p>
+            <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>{l}</p>
           </div>
-        </motion.div>
+        ))}
       </div>
     </section>
   );
 }
 
-/* ─────────────────────────────────────────────────
-   TESTIMONIALS + CTA + FOOTER
-───────────────────────────────────────────────── */
-function TestimonialsSection() {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-80px' });
-  const ctaRef = useRef(null);
-  const ctaInView = useInView(ctaRef, { once: true, margin: '-80px' });
+/* ───────────────────────── WHAT'S NEW ───────────────────────── */
+function WhatsNew() {
   return (
-    <>
-      <section id="testimonials" ref={ref} style={{ background: '#0F121C', padding: 'clamp(80px, 8vw, 140px) 32px', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', width: 600, height: 400, borderRadius: '50%', background: 'rgba(108,116,255,0.05)', filter: 'blur(140px)', pointerEvents: 'none' }} />
-        <div style={{ maxWidth: 1200, margin: '0 auto', position: 'relative', zIndex: 1 }}>
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={inView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}
-            style={{ textAlign: 'center', marginBottom: 72 }}>
-            <p style={{ fontFamily: 'monospace', fontSize: 11, color: '#6C74FF', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 16 }}>◇ Testimonials</p>
-            <h2 style={{ fontSize: 'clamp(32px, 4vw, 52px)', fontWeight: 800, color: '#f0f4fa', letterSpacing: '-0.03em', lineHeight: 1.15, margin: 0 }}>
-              Built for{' '}
-              <span style={{ background: 'linear-gradient(90deg, #6C74FF, #8B5CF6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Power Users.</span>
-            </h2>
-          </motion.div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 20 }}>
-            {TESTIMONIALS.map((t, i) => (
-              <motion.div key={i}
-                initial={{ opacity: 0, y: 28, filter: 'blur(5px)' }} animate={inView ? { opacity: 1, y: 0, filter: 'blur(0px)' } : {}}
-                transition={{ duration: 0.6, delay: i * 0.12 }} whileHover={{ y: -4 }}
-                style={{ background: 'rgba(22,27,41,0.6)', backdropFilter: 'blur(16px)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 20, padding: 26, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden' }}>
-                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1, background: 'linear-gradient(90deg, transparent, rgba(108,116,255,0.4), transparent)' }} />
-                <div style={{ display: 'flex', gap: 3, marginBottom: 18 }}>{[...Array(5)].map((_, j) => <span key={j} style={{ color: '#f59e0b', fontSize: 13 }}>★</span>)}</div>
-                <p style={{ fontSize: 13.5, color: '#94a3b8', lineHeight: 1.7, flex: 1, marginBottom: 20, fontStyle: 'italic' }}>&quot;{t.quote}&quot;</p>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingTop: 18, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                  <div style={{ width: 40, height: 40, borderRadius: 12, background: 'linear-gradient(135deg, #6C74FF, #8B5CF6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: '#fff', flexShrink: 0 }}>{t.init}</div>
-                  <div>
-                    <p style={{ fontSize: 14, fontWeight: 600, color: '#f0f4fa', margin: 0 }}>{t.name}</p>
-                    <p style={{ fontSize: 12, color: '#475569', fontFamily: 'monospace', margin: 0 }}>{t.role}</p>
-                  </div>
-                </div>
-              </motion.div>
+    <section id="new" className="fl-wrap">
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 24, marginBottom: 48 }}>
+        <div style={{ maxWidth: 660 }}>
+          <p className="fl-eyebrow" style={{ color: 'var(--info-text)' }}>WHAT&apos;S NEW IN V2</p>
+          <h2 className="fl-h2">From a tracker to an advisor that <Em>shows its working.</Em></h2>
+        </div>
+        <p style={{ maxWidth: 360, fontSize: 16, lineHeight: 1.6, color: 'var(--text-secondary)' }}>Every answer comes from rules you can read. AI only joins in when you switch it on.</p>
+      </div>
+
+      <div className="fl-row">
+        <article className="fl-card fl-tile fl-tile-wide js-rise" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 28 }}>
+          <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+            <span className="fl-badge" style={{ background: 'var(--success-bg)', color: 'var(--success-text)', display: 'inline-block', marginBottom: 16 }}>New</span>
+            <h3 style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 10 }}>Money Health report</h3>
+            <p className="fl-body">Seven areas checked against clear rules. Each gets a verdict, the number behind it and one next step. Too little data? It says so instead of guessing.</p>
+          </div>
+          <div style={{ flex: '1 1 260px', minWidth: 0, background: 'var(--bg-surface-2)', borderRadius: 16, padding: 20, border: '1px solid var(--fl-bad-line)' }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--danger-text)', marginBottom: 6 }}>Debt and credit · Act now</p>
+            <p style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.25, letterSpacing: '-0.02em', marginBottom: 12 }}>Loan payments take 45% of your income</p>
+            <div className="fl-bar"><div style={{ width: '45%', background: 'var(--danger)' }} /></div>
+            <p style={{ fontSize: 13, lineHeight: 1.55, color: 'var(--text-secondary)' }}>Pay extra in this order: credit card (36%), then personal loan (14%).</p>
+          </div>
+        </article>
+
+        <article className="fl-card fl-tile js-rise">
+          <span className="fl-badge" style={{ alignSelf: 'flex-start', background: 'var(--info-bg)', color: 'var(--info-text)' }}>New</span>
+          <h3 className="fl-h3" style={{ fontSize: 24 }}>Copilot actions</h3>
+          <p className="fl-body" style={{ marginBottom: 8 }}>Log a payment, add a policy or set a budget by typing it. Nothing changes until you confirm.</p>
+          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="fl-minirow"><span>Set dining budget ₹6,000</span><span style={{ color: 'var(--success-text)', fontWeight: 600 }}>Done</span></div>
+            <div className="fl-minirow"><span>Add health policy, renews Jan 9</span><span style={{ color: 'var(--info-text)', fontWeight: 600 }}>Confirm?</span></div>
+          </div>
+        </article>
+
+        <Tile icon={<FileText size={22} aria-hidden />} title="Reads documents on your device">
+          Bills, Form 16 and holdings statements. Figures are pulled out in your browser. Nothing is uploaded.
+        </Tile>
+
+        <Tile icon={<ChartColumn size={22} aria-hidden />} title="Tax, retirement, estate"
+          extra={
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12, color: 'var(--text-muted)', marginTop: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span style={{ width: 36 }}>Old</span><div className="fl-bar fl-bar-lg" style={{ flex: 1, margin: 0 }}><div style={{ width: '82%', background: 'var(--text-muted)' }} /></div></div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span style={{ width: 36 }}>New</span><div className="fl-bar fl-bar-lg" style={{ flex: 1, margin: 0 }}><div style={{ width: '64%', background: 'var(--info)' }} /></div></div>
+            </div>
+          }>
+          Old vs new regime, deduction headroom, advance tax, a retirement plan and an estate score.
+        </Tile>
+
+        <Tile icon={<ShieldCheck size={22} aria-hidden />} title="Privacy-first AI">
+          Off by default. When on, models see a short summary with no names, accounts or documents.
+        </Tile>
+
+        <Tile icon={<UserRound size={22} aria-hidden />} title="Two advisors in one">
+          Ask the CA about tax and filing, or the CFA about your portfolio. Same data, different lens.
+        </Tile>
+
+        <article className="fl-tile fl-tile-wide js-rise" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 28, alignItems: 'center', background: 'var(--fl-accent-panel)', border: '1px solid var(--fl-accent-line)', borderRadius: 24 }}>
+          <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+            <h3 style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.025em', marginBottom: 10 }}>Retirement, mapped <Em>year by year</Em></h3>
+            <p className="fl-body">See the corpus you need, the gap today, and the monthly SIP that closes it.</p>
+          </div>
+          <div style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', gap: 12 }}>
+            {[['Corpus needed', '₹3.2 Cr', 'var(--text-primary)'], ['Monthly SIP', '₹28,500', 'var(--info-text)']].map(([k, v, col]) => (
+              <div key={k} style={{ flex: 1, background: 'var(--bg-surface)', borderRadius: 16, padding: 16 }}>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>{k}</p>
+                <p className="fl-mono" style={{ fontSize: 18, fontWeight: 600, color: col }}>{v}</p>
+              </div>
+            ))}
+          </div>
+        </article>
+      </div>
+    </section>
+  );
+}
+
+function Tile({ icon, title, children, extra }: { icon: React.ReactNode; title: string; children: React.ReactNode; extra?: React.ReactNode }) {
+  return (
+    <article className="fl-card fl-tile js-rise">
+      <span className="fl-icon">{icon}</span>
+      <h3 className="fl-h3">{title}</h3>
+      <p className="fl-body">{children}</p>
+      {extra}
+    </article>
+  );
+}
+
+/* ───────────────────────── COPILOT ───────────────────────── */
+function Copilot() {
+  const [mode, setMode] = useState<Mode>('CA');
+  const v = ADVISOR[mode];
+  const chatRef = useRef<HTMLDivElement>(null);
+  // Cross-fade the answer when the advisor changes.
+  useGSAP(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    gsap.from('.js-chat', { y: 10, autoAlpha: 0, stagger: 0.08, duration: 0.6, ease: 'power3.out' });
+  }, { scope: chatRef, dependencies: [mode], revertOnUpdate: true });
+  return (
+    <section id="copilot" className="fl-band" style={{ borderBottom: '1px solid var(--border)' }}>
+      <div className="fl-wrap fl-split">
+        <div style={{ flex: '1 1 400px', minWidth: 0 }}>
+          <p className="fl-eyebrow" style={{ color: 'var(--info-text)' }}>COPILOT</p>
+          <h2 className="fl-h2" style={{ marginBottom: 20 }}>Say it once. Confirm. <Em>Done.</Em></h2>
+          <p className="fl-lead" style={{ marginBottom: 32 }}>Type what you&apos;d tell a friend. The copilot turns it into an action card, asks only for what&apos;s missing, and waits for your OK.</p>
+          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 10 }}>Ask it as</p>
+          <div role="group" aria-label="Advisor" className="fl-seg" style={{ display: 'inline-flex' }}>
+            {(['CA', 'CFA'] as const).map((m) => (
+              <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={mode === m ? 'is-active' : undefined} style={{ minHeight: 44, padding: '0 18px', fontSize: 14 }}>
+                {m === 'CA' ? 'CA — tax and filing' : 'CFA — investing'}
+              </button>
             ))}
           </div>
         </div>
-      </section>
 
-      <section ref={ctaRef} style={{ background: '#080B14', padding: 'clamp(80px, 8vw, 140px) 32px', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: 800, height: 300, borderRadius: '50%', background: 'rgba(126,91,251,0.07)', filter: 'blur(140px)', pointerEvents: 'none' }} />
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={ctaInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.7 }}
-          style={{ maxWidth: 680, margin: '0 auto', position: 'relative', zIndex: 1 }}>
-          <p style={{ fontFamily: 'monospace', fontSize: 11, color: '#6C74FF', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 28 }}>◇ Get Started</p>
-          <h2 style={{ fontSize: 'clamp(32px, 4.5vw, 56px)', fontWeight: 900, color: '#f0f4fa', letterSpacing: '-0.03em', lineHeight: 1.15, margin: '0 0 12px' }}>Stop recording the past.</h2>
-          <h2 style={{ fontSize: 'clamp(32px, 4.5vw, 56px)', fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1.15, margin: '0 0 48px', background: 'linear-gradient(90deg, #6C74FF, #9F7AEA, #7E5BFB)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
-            Start modeling your future.
+        <div ref={chatRef} className="fl-card js-rise" style={{ flex: '1 1 520px', minWidth: 0, overflow: 'hidden', boxShadow: 'var(--shadow-lg)' }}>
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ width: 32, height: 32, borderRadius: 10, background: 'var(--ink)', color: 'var(--text-inverse)', display: 'grid', placeItems: 'center' }}><Sparkles size={16} aria-hidden /></span>
+              <p style={{ fontSize: 15, fontWeight: 600 }}>Copilot · {v.name}</p>
+            </div>
+            <span className="fl-badge" style={{ background: 'var(--success-bg)', color: 'var(--success-text)' }}>Answers from rules</span>
+          </div>
+          <div aria-live="polite" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <p className="js-chat" style={{ marginLeft: 'auto', maxWidth: '80%', padding: '12px 16px', borderRadius: '18px 18px 4px 18px', background: 'var(--ink)', color: 'var(--text-inverse)', fontSize: 15 }}>{v.ask}</p>
+            <div className="js-chat" style={{ border: '1px solid var(--border)', borderRadius: 18, background: 'var(--bg-surface-2)', padding: 20 }}>
+              <p className="fl-mono" style={{ fontSize: 11, letterSpacing: '0.1em', color: 'var(--info-text)', marginBottom: 14 }}>{v.kind}</p>
+              <dl style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
+                {v.rows.map(([k, val]) => (
+                  <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14, paddingBottom: 10, borderBottom: '1px solid var(--border)' }}>
+                    <dt style={{ color: 'var(--text-secondary)' }}>{k}</dt>
+                    <dd className="fl-mono" style={{ fontWeight: 500 }}>{val}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <Link href="/auth" className="fl-ink" style={{ minHeight: 44, padding: '0 18px', fontSize: 14 }}>{v.confirm}</Link>
+                <Link href="/auth" className="fl-outline" style={{ minHeight: 44, padding: '0 18px', fontSize: 14 }}>Edit</Link>
+              </div>
+            </div>
+            <div className="js-chat" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {v.chips.map((ch) => <span key={ch} className="fl-chip">{ch}</span>)}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── FORECAST + CORE ───────────────────────── */
+function Forecast() {
+  return (
+    <section id="forecast" className="fl-wrap">
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'flex-end', marginBottom: 40 }}>
+        <div style={{ flex: '1 1 420px', minWidth: 0 }}>
+          <p className="fl-eyebrow" style={{ color: 'var(--success-text)' }}>12-MONTH FORECAST</p>
+          <h2 className="fl-h2">See next December <Em>before it arrives.</Em></h2>
+        </div>
+        <p className="fl-lead" style={{ flex: '1 1 320px' }}>Your income, spending and investments, projected month by month. Big one-off costs show up before they hit.</p>
+      </div>
+
+      <div className="fl-card js-rise" style={{ padding: 32, boxShadow: 'var(--shadow-md)' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16, marginBottom: 28 }}>
+          <div>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 4 }}>Projected net worth in 12 months · example</p>
+            <p className="fl-mono" style={{ fontSize: 32, fontWeight: 600 }}>₹68.4L</p>
+          </div>
+          <div style={{ display: 'flex', gap: 20, fontSize: 13, color: 'var(--text-secondary)', alignItems: 'center' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="fl-swatch" style={{ background: 'var(--accent-teal)' }} />Monthly gain</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="fl-swatch" style={{ background: 'var(--accent-ember)' }} />One-off cost</span>
+          </div>
+        </div>
+        <div role="img" aria-label="Bar chart: monthly gains rising through the year, with one large cost in October" className="fl-chart">
+          {FORECAST.map((h, i) => (
+            <div key={MONTHS[i]} className="fl-chart-col">
+              <div style={{ height: `${h}%`, background: i === ONE_OFF_MONTH ? 'var(--accent-ember)' : 'var(--accent-teal)' }} />
+            </div>
+          ))}
+        </div>
+        <div aria-hidden style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+          {MONTHS.map((m) => <span key={m} className="fl-mono" style={{ flex: 1, textAlign: 'center', fontSize: 11, color: 'var(--text-muted)' }}>{m}</span>)}
+        </div>
+      </div>
+
+      <div className="fl-hairgrid" style={{ marginTop: 20 }}>
+        {CORE.map(([t, d]) => (
+          <div key={t} className="js-rise" style={{ flex: '1 1 360px', minWidth: 0, background: 'var(--bg-surface)', padding: '26px 28px' }}>
+            <h3 style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.015em', marginBottom: 6 }}>{t}</h3>
+            <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)' }}>{d}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── PRIVACY ───────────────────────── */
+function Privacy() {
+  return (
+    <section id="privacy" className="fl-band">
+      <div className="fl-wrap fl-split">
+        <div style={{ flex: '1 1 400px', minWidth: 0 }}>
+          <p className="fl-eyebrow" style={{ color: 'var(--success-text)' }}>PRIVATE BY DEFAULT</p>
+          <h2 className="fl-h2" style={{ marginBottom: 20 }}>Your numbers <Em>stay yours.</Em></h2>
+          <p className="fl-lead" style={{ marginBottom: 28 }}>AI is off until you switch it on. Even then it sees a short summary with no names in it, and FinTrack&apos;s own rules answer if every model is down.</p>
+          <div className="fl-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '16px 18px', borderRadius: 16, maxWidth: 440 }}>
+            <span style={{ fontSize: 15, fontWeight: 500 }}>Use AI models for richer answers</span>
+            <span aria-hidden style={{ width: 46, height: 28, borderRadius: 99, background: 'var(--success)', position: 'relative', flexShrink: 0 }}>
+              <span style={{ position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: '50%', background: '#fff' }} />
+            </span>
+          </div>
+        </div>
+        <div style={{ flex: '1 1 440px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="js-rise" style={{ padding: 20, borderRadius: 18, border: '1.5px dashed var(--border-strong)', background: 'var(--bg-surface)' }}>
+            <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--success-text)', marginBottom: 8 }}>What a model sees</p>
+            <p className="fl-mono" style={{ fontSize: 13, lineHeight: 1.7 }}>Debt: act. Loans take 45% of income.<br />Saving: good. 6.2 months covered.</p>
+          </div>
+          <div className="fl-card js-rise" style={{ padding: 20, borderRadius: 18, boxShadow: 'none' }}>
+            <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--danger-text)', marginBottom: 8 }}>What it never sees</p>
+            <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)' }}>Your name, account numbers, payees or documents.</p>
+          </div>
+          <ol aria-label="Answer order" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13, color: 'var(--text-secondary)', listStyle: 'none' }}>
+            {['Free open models', 'Gemini free tier', 'FinTrack rules'].map((t, i) => (
+              <li key={t} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {i > 0 && <span aria-hidden>→</span>}
+                <span className="fl-chip" style={{ background: 'var(--bg-surface)' }}>{i + 1} · {t}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── CTA + FOOTER ───────────────────────── */
+function Closing() {
+  return (
+      <section id="start" className="fl-band" style={{ padding: '0 24px 24px', borderTop: 0 }}>
+        <div className="fl-panel js-cta" style={{ padding: 'clamp(64px, 8vw, 96px) 32px', textAlign: 'center', backgroundSize: '24px 24px' }}>
+          <h2 style={{ margin: '0 auto 18px', maxWidth: 800, fontSize: 'clamp(40px, 5.4vw, 64px)', lineHeight: 1.02, letterSpacing: '-0.045em', fontWeight: 600, color: 'var(--text-on-hero)' }}>
+            Your first check-up takes <em className="fl-em" style={{ color: 'var(--warm-hi)' }}>five minutes.</em>
           </h2>
-          <motion.a href="/auth" whileHover={{ scale: 1.04, y: -2 }} whileTap={{ scale: 0.97 }}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#fff', color: '#0F121C', padding: '16px 32px', borderRadius: 50, fontWeight: 800, fontSize: 15, textDecoration: 'none', boxShadow: '0 4px 30px rgba(255,255,255,0.1)' }}>
-            Initialize Your Wealth Engine →
-          </motion.a>
-          <p style={{ fontFamily: 'monospace', fontSize: 11, color: '#2d3a4f', marginTop: 24 }}>Free forever · No credit card · Open source</p>
-        </motion.div>
+          <p style={{ margin: '0 auto 36px', maxWidth: 520, fontSize: 18, lineHeight: 1.6, color: 'rgba(246,244,240,0.72)' }}>Add a few accounts, answer a short profile, and see all seven areas at once.</p>
+          <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Link href="/auth" className="fl-light-btn">Start free <ArrowRight size={18} aria-hidden /></Link>
+            <a href={REPO} target="_blank" rel="noopener noreferrer" className="fl-ghost-btn">View source</a>
+          </div>
+        </div>
       </section>
+  );
+}
 
-      <footer style={{ background: '#04060E', borderTop: '1px solid rgba(255,255,255,0.04)', padding: '32px' }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontWeight: 700, color: '#f0f4fa', fontSize: 14 }}>FinTrack</span>
-            <span style={{ fontFamily: 'monospace', fontSize: 11, color: '#475569', background: 'rgba(255,255,255,0.04)', padding: '3px 8px', borderRadius: 6 }}>v2.0.0</span>
+function Footer() {
+  return (
+      <footer className="fl-band" style={{ borderTop: 0 }}>
+        <div style={{ maxWidth: 1264, margin: '0 auto', padding: '24px 32px 32px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16, fontSize: 13, color: 'var(--text-muted)' }}>
+          <span>Fin<em className="fl-em" style={{ fontSize: 16 }}>track</em> v2 · Not financial advice. Confirm tax figures with your CA.</span>
+          <div style={{ display: 'flex', gap: 20 }}>
+            <a href="/docs/api" className="fl-foot">API docs</a>
+            <a href="#privacy" className="fl-foot">Privacy</a>
+            <a href={REPO} target="_blank" rel="noopener noreferrer" className="fl-foot">GitHub</a>
           </div>
-          <div style={{ display: 'flex', gap: 24 }}>
-            <a href="https://github.com/Satwik290/FinTrack" target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: '#475569', textDecoration: 'none' }}
-              onMouseEnter={e => (e.target as HTMLElement).style.color = '#f0f4fa'} onMouseLeave={e => (e.target as HTMLElement).style.color = '#475569'}>⌘ Source</a>
-            <a href="/docs/api" style={{ fontSize: 13, color: '#475569', textDecoration: 'none' }}
-              onMouseEnter={e => (e.target as HTMLElement).style.color = '#f0f4fa'} onMouseLeave={e => (e.target as HTMLElement).style.color = '#475569'}>⎈ API Docs</a>
-          </div>
-          <p style={{ fontFamily: 'monospace', fontSize: 11, color: '#2d3a4f', margin: 0 }}>© {new Date().getFullYear()} FinTrack Intelligence</p>
         </div>
       </footer>
-    </>
   );
 }
 
-/* ─────────────────────────────────────────────────
-   ROOT
-───────────────────────────────────────────────── */
-export default function FinTrackLanding() {
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    /* Disable browser scroll restoration so it can't jump to #copilot */
-    if ('scrollRestoration' in history) {
-      history.scrollRestoration = 'manual';
-    }
-    /* Always start at top — instant, no animation */
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
-  }, []);
+const CSS = `
+.fl{--fl-band:var(--bg-surface-2);--fl-accent-panel:var(--indigo-50);--fl-accent-line:var(--indigo-200);--fl-bad-line:rgba(210,56,43,.3);--fl-hero-edge:transparent;
+  background:var(--bg-base);color:var(--text-primary);font-family:var(--font-sans),-apple-system,'Segoe UI',sans-serif;min-height:100vh}
+.dark .fl{--fl-band:#131217;--fl-accent-panel:rgba(123,147,255,.08);--fl-accent-line:rgba(123,147,255,.3);--fl-bad-line:rgba(255,107,96,.3);--fl-hero-edge:rgba(255,255,255,.08)}
+.fl a:focus-visible,.fl button:focus-visible{outline:2px solid var(--accent-blue);outline-offset:2px}
+.fl-mono{font-family:var(--font-mono),monospace}
+.fl-em{font-family:var(--font-serif),serif;font-style:italic;font-weight:400;font-size:1.15em;letter-spacing:-.01em}
+.fl-nav{max-width:1264px;margin:0 auto;padding:12px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.fl-seg{display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--track)}
+.fl-seg a,.fl-seg button{padding:10px 16px;border:0;border-radius:999px;background:none;font:inherit;font-size:13px;font-weight:500;color:var(--text-muted);text-decoration:none;cursor:pointer;transition:color .2s}
+.fl-seg a:hover,.fl-seg button:hover{color:var(--text-primary)}
+.fl-seg .is-active{background:var(--ink);color:var(--text-inverse)}
+.fl-seg .is-active:hover{color:var(--text-inverse)}
+.fl-iconbtn{width:44px;height:44px;border-radius:999px;border:1px solid var(--border);background:var(--bg-surface);color:var(--text-secondary);display:grid;place-items:center;cursor:pointer}
+.fl-iconbtn:hover{color:var(--text-primary)}
+.fl-sun{display:none}.dark .fl-sun{display:block}.dark .fl-moon{display:none}
+.fl-ink,.fl-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;font-weight:600;text-decoration:none;transition:transform .2s var(--spring),box-shadow .2s}
+.fl-ink{background:var(--ink);color:var(--text-inverse);box-shadow:var(--shadow-sm)}
+.fl-ink:hover{transform:translateY(-1px);box-shadow:var(--shadow-md)}
+.fl-outline{border:1px solid var(--border);background:var(--bg-surface);color:var(--text-secondary)}
+.fl-outline:hover{color:var(--text-primary);border-color:var(--border-strong)}
+.fl-panel{max-width:1264px;margin:0 auto;border-radius:var(--radius-hero);background:var(--hero);color:var(--text-on-hero);border:1px solid var(--fl-hero-edge);overflow:hidden;
+  background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
+.fl-hero-in{padding:88px 56px 72px;display:flex;flex-wrap:wrap;gap:64px;align-items:center}
+.fl-h1{margin:0 0 24px;font-size:clamp(44px,6vw,72px);line-height:1;letter-spacing:-.045em;font-weight:600}
+.fl-pill-link{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:rgba(246,244,240,.78);font-size:13px;text-decoration:none;margin-bottom:28px}
+.fl-light-btn,.fl-ghost-btn{display:inline-flex;align-items:center;gap:10px;padding:16px 26px;border-radius:16px;font-size:16px;text-decoration:none;transition:transform .2s var(--spring)}
+.fl-light-btn{background:var(--text-on-hero);color:#141416;font-weight:600}
+.fl-light-btn:hover{transform:translateY(-1px)}
+.fl-ghost-btn{border:1px solid rgba(255,255,255,.16);color:var(--text-on-hero)}
+.fl-ghost-btn:hover{border-color:rgba(255,255,255,.32)}
+.fl-float{position:absolute;background:var(--text-on-hero);color:#141416;border-radius:18px;padding:14px 16px;box-shadow:0 22px 50px rgba(0,0,0,.45)}
+.fl-sources{border-top:1px solid rgba(255,255,255,.08);padding:24px 56px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px}
+.fl-badge{flex-shrink:0;font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px}
+.fl-hairgrid{display:flex;flex-wrap:wrap;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:24px;overflow:hidden}
+.fl-wrap{max-width:1200px;margin:0 auto;padding:clamp(72px,9vw,112px) 32px}
+.fl-band{background:var(--fl-band);border-top:1px solid var(--border)}
+.fl-split{display:flex;flex-wrap:wrap;gap:64px;align-items:center}
+.fl-eyebrow{font-family:var(--font-mono),monospace;font-size:12px;letter-spacing:.12em;margin-bottom:14px}
+.fl-h2{font-size:clamp(36px,4.4vw,52px);line-height:1.05;letter-spacing:-.04em;font-weight:600}
+.fl-h3{font-size:22px;font-weight:600;letter-spacing:-.025em}
+.fl-lead{font-size:17px;line-height:1.65;color:var(--text-secondary)}
+.fl-body{font-size:15px;line-height:1.6;color:var(--text-secondary)}
+.fl-row{display:flex;flex-wrap:wrap;gap:20px}
+.fl-card{background:var(--bg-surface);border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow-sm)}
+.fl-tile{flex:1 1 340px;min-width:0;padding:32px;display:flex;flex-direction:column;gap:12px}
+.fl-tile-wide{flex:2 1 560px}
+.fl-icon{width:44px;height:44px;border-radius:12px;background:var(--bg-surface-2);display:grid;place-items:center;color:var(--text-primary)}
+.fl-minirow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg-surface-2);font-size:13px}
+.fl-bar{height:8px;border-radius:99px;background:var(--track);margin-bottom:12px;overflow:hidden}
+.fl-bar>div{height:100%;border-radius:99px}
+.fl-bar-lg{height:10px}
+.fl-chip{display:inline-block;padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:var(--bg-surface-2);font-size:13px;color:var(--text-secondary)}
+.fl-swatch{width:10px;height:10px;border-radius:3px}
+.fl-chart{display:flex;align-items:flex-end;gap:10px;height:220px;border-bottom:1px solid var(--border)}
+.fl-chart-col{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.fl-chart-col>div{width:100%;max-width:48px;border-radius:8px 8px 3px 3px}
+.fl-foot{color:var(--text-secondary);text-decoration:none}.fl-foot:hover{color:var(--text-primary)}
+.fl-card.fl-tile{transition:transform .5s var(--ease-out),box-shadow .5s var(--ease-out),border-color .5s}
+.fl-card.fl-tile:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);border-color:var(--border-strong)}
+.fl-h1 div,.fl-h2 div{will-change:transform}
+@media (prefers-reduced-motion:reduce){.fl *{transition:none!important}}
+@media (max-width:767px){.fl-hide-sm{display:none!important}.fl-nav{padding:12px 16px}.fl-hero-in{padding:56px 24px 48px;gap:40px}.fl-sources{padding:20px 24px}.fl-wrap{padding-left:20px;padding-right:20px}.fl-tile{padding:24px}}
+`;
 
+export default function FinTrackLanding() {
+  const root = useRef<HTMLDivElement>(null);
+  useLandingMotion(root);
   return (
-    <>
-      <style>{`
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        html { scroll-behavior: smooth; }
-        body { background: #080B14; overflow-x: hidden; }
-        @keyframes ping { 75%, 100% { transform: scale(2.2); opacity: 0; } }
-        @media (max-width: 768px) { .hidden-mobile { display: none !important; } }
-        @media (min-width: 769px) { .show-mobile { display: none !important; } }
-        ::-webkit-scrollbar { width: 5px; }
-        ::-webkit-scrollbar-track { background: #080B14; }
-        ::-webkit-scrollbar-thumb { background: rgba(108,116,255,0.25); border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(108,116,255,0.45); }
-        ::selection { background: rgba(108,116,255,0.3); }
-      `}</style>
-      <div style={{ background: '#080B14', color: '#f0f4fa', fontFamily: '-apple-system, "Segoe UI", sans-serif', WebkitFontSmoothing: 'antialiased', MozOsxFontSmoothing: 'grayscale' }}>
-        <Navbar />
-        <HeroSection />
-        <IntegrationStrip />
-        <BentoFeatures />
-        <CopilotSection />
-        <DashboardSection />
-        <TestimonialsSection />
-      </div>
-    </>
+    <div ref={root} className="fl">
+      <style>{CSS}</style>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
+      <Nav />
+      <main>
+        <Hero />
+        <Stats />
+        <WhatsNew />
+        <Copilot />
+        <Forecast />
+        <Privacy />
+        <Closing />
+      </main>
+      <Footer />
+    </div>
   );
 }
