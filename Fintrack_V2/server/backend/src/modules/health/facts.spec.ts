@@ -166,3 +166,20 @@ describe('buildFacts capture inputs', () => {
     expect(f.documentKinds.sort()).toEqual(['tax', 'will']);
   });
 });
+
+describe('buildFacts derivations', () => {
+  it('fills buckets, subscriptions and passive income from transactions', () => {
+    const raw = empty();
+    const m = ['2026-10', '2026-11', '2026-12'];
+    raw.transactions = m.flatMap((k) => [
+      { ...tx(`${k}-02`, 'expense', 500, 'Entertainment'), merchant: 'Netflix' },
+      { ...tx(`${k}-03`, 'expense', 1000, 'Groceries'), merchant: 'Shop' },
+      { ...tx(`${k}-04`, 'income', 100, 'Dividend'), merchant: 'Broker' },
+    ]);
+    const f = buildFacts(raw, NOW, 'IN');
+    expect(f.buckets.need).toBe(1000);
+    expect(f.needsExpense).toBe(1000);
+    expect(f.passiveIncomeAvg).toBe(100);
+    expect(f.subscriptions.map((s) => s.merchant).sort()).toEqual(['netflix', 'shop']);
+  });
+});

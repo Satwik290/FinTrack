@@ -1,4 +1,8 @@
 import type { Facts, RawData } from './health.types';
+import { getRules } from './rules';
+import { passiveIncomeAverage, splitBuckets } from './derive/buckets';
+import { detectSubscriptions } from './derive/subscriptions';
+import { lifestyleGap } from './derive/lifestyle';
 
 const monthKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -69,6 +73,8 @@ export function buildFacts(raw: RawData, now: Date, region: string): Facts {
   const limitSum = limited.reduce((s, l) => s + (l.creditLimitInCents ?? 0), 0);
   const latestScore = [...(raw.creditScores ?? [])].sort((a, b) => +b.recordedAt - +a.recordedAt)[0];
   const sips = raw.funds.filter((f) => f.isSIP);
+  const keys = completedKeys.length > 0 ? completedKeys : [curKey];
+  const buckets = splitBuckets(raw.transactions, keys);
 
   return {
     now,
@@ -120,11 +126,10 @@ export function buildFacts(raw: RawData, now: Date, region: string): Facts {
     cardUtilisation: limitSum > 0 ? limited.reduce((s, l) => s + l.remainingBalanceInCents, 0) / limitSum : null,
     documentKinds: [...new Set((raw.documentNotes ?? []).map((d) => d.kind))],
     snapshotAgeDays: raw.snapshotAt ? Math.floor((now.getTime() - raw.snapshotAt.getTime()) / 86_400_000) : null,
-    // Filled by derive/* in Task 7.
-    needsExpense: 0,
-    buckets: { need: 0, want: 0, saving: 0, unsorted: 0 },
-    passiveIncomeAvg: 0,
-    subscriptions: [],
-    lifestyleGap: null,
+    needsExpense: buckets.need,
+    buckets,
+    passiveIncomeAvg: passiveIncomeAverage(raw.transactions, keys),
+    subscriptions: detectSubscriptions(raw.transactions, now, getRules(region)),
+    lifestyleGap: lifestyleGap(raw.transactions, completedKeys),
   };
 }
