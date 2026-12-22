@@ -4,10 +4,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Check } from 'lucide-react';
 import api from '@/lib/api';
-import { confirmAction, QUERY_KEYS, type Action, type CommandResult, type Fill } from '@/lib/copilot/command';
+import { confirmAction, QUERY_KEYS, type Action, type Card as AnswerData, type CommandResult, type Fill } from '@/lib/copilot/command';
 import { next, start, undoPath } from '@/lib/copilot/flow';
 
-type Result = Extract<CommandResult, { kind: 'action' | 'clarify' }>;
+type Result = Extract<CommandResult, { kind: 'action' | 'clarify' | 'answer' }>;
 const UNDO_MS = 60_000;
 const TITLES = { add_transaction: 'Add transaction', set_budget: 'Set budget', create_goal: 'New goal' } as const;
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30,7 +30,50 @@ function useTyped(text: string) {
 }
 
 export function CopilotAction({ result, onClarify }: { result: Result; onClarify: (fill: Fill) => void }) {
-  return result.kind === 'clarify' ? <Clarify result={result} onClarify={onClarify} /> : <Card result={result} />;
+  if (result.kind === 'clarify') return <Clarify result={result} onClarify={onClarify} />;
+  return result.kind === 'answer' ? <Answer result={result} /> : <Card result={result} />;
+}
+
+const TONES = ['var(--mint-hi)', '#7C6BFF', 'var(--warm-hi)'];
+
+/** A rule-based answer: figures from the user's own data and the rules table. Never writes anything. */
+function Answer({ result }: { result: Extract<Result, { kind: 'answer' }> }) {
+  const [shown, setShown] = useState(() => (reduced() ? result.steps.length : 0));
+  useEffect(() => {
+    if (shown >= result.steps.length) return;
+    const id = setTimeout(() => setShown((n) => n + 1), 150);
+    return () => clearTimeout(id);
+  }, [shown, result.steps.length]);
+  const c: AnswerData = result.card;
+  return (
+    <div className="ft-cpa" role="group" aria-label={`${c.tag} answer`}>
+      <ol className="ft-cpa-steps" aria-label="What Copilot checked">
+        {result.steps.slice(0, shown).map((s) => <li key={s}><Check size={13} aria-hidden /> {s}</li>)}
+      </ol>
+      {shown >= result.steps.length && (
+        <div className="ft-cpa-card">
+          <b className="ft-cpa-pill">{c.tag}</b>
+          <div className="ft-cpa-big">{c.big}</div>
+          <p className="ft-cpa-sub">{c.sub}</p>
+          {c.cols && (
+            <div className="ft-cpa-cols">
+              {c.cols.map((k) => <div key={k.h} className={k.best ? 'is-best' : ''}><small>{k.h}</small><b>{k.v}</b><small>{k.s}</small></div>)}
+            </div>
+          )}
+          {c.bar && c.bar.length > 0 && (
+            <>
+              <div className="ft-cpa-bar" role="img" aria-label={c.bar.map((b) => b.l).join(', ')}>
+                {c.bar.map((b) => <i key={b.l} style={{ flex: `${b.n} 1 0`, background: TONES[b.tone % 3] }} />)}
+              </div>
+              <ul className="ft-cpa-legend">{c.bar.map((b) => <li key={b.l}><i style={{ background: TONES[b.tone % 3] }} aria-hidden />{b.l}</li>)}</ul>
+            </>
+          )}
+          {c.rows.length > 0 && <dl className="ft-cpa-sum is-ruled">{c.rows.map((r) => <div key={r.k}><dt>{r.k}</dt><dd>{r.v}</dd></div>)}</dl>}
+          <p className="ft-cpa-note">{c.note}</p>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function Clarify({ result, onClarify }: { result: Extract<Result, { kind: 'clarify' }>; onClarify: (f: Fill) => void }) {

@@ -45,6 +45,7 @@ export const documentBody = z.object({
   kind: z.enum(['bill', 'tax', 'portfolio']),
   text: z.string().max(20000),
   currency: z.string().max(3).optional(),
+  fill: z.object({ category: z.string().max(60).optional() }).optional(),
 });
 
 export const confirmBody = z.object({
@@ -94,7 +95,7 @@ export class CommandService {
     const body = this.check(documentBody, raw);
     const { facts, taxRules, gate, currency, now } = await this.context(userId, body.currency);
     if (body.kind === 'bill') {
-      const r = billAction(body.text, now, currency);
+      const r = billAction(body.text, now, currency, body.fill?.category);
       return r.kind === 'action' ? { ...r, advisor: 'ca' } : r;
     }
     if (body.kind === 'tax') return taxDocAnswer(body.text, taxRules, gate, now, currency);

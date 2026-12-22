@@ -3,7 +3,8 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import api from "@/lib/api";
 import { Mic, Square, CornerDownLeft, Volume2, VolumeX, Trash2 } from "lucide-react";
 import { useSpeechController, type CopilotState } from "./useSpeechController";
-import { CopilotAction } from "@/components/copilot/CopilotAction";
+import { ChatMessage } from "@/components/copilot/ChatMessage";
+import { AdvisorBar, AttachMenu, starterChips, useAdvisor } from "@/components/copilot/AdvisorBar";
 import { useCommandMessages, type ChatMsg } from "@/lib/copilot/useCommandMessages";
 
 type Message = ChatMsg;
@@ -20,17 +21,6 @@ const INITIAL_MESSAGE: Message = {
   text: "Hi, I'm your Copilot. Ask me about your spending, budgets, goals or investments, by typing or with the mic.",
 };
 
-// Action chips pre-fill a sentence the command engine understands; the user finishes it.
-const STARTERS: [string, string][] = [["Add expense", "Spent  on "], ["Add income", "Got  from "], ["Set budget", "Set  budget to "], ["New goal", "Save  for  by "]];
-
-const SUGGESTIONS = [
-  "How is my portfolio doing?",
-  "Am I on track with my budget?",
-  "What's my savings rate?",
-  "Best performing investment?",
-  "Analyze my debt situation",
-  "How much should I invest monthly?",
-];
 
 export default function CopilotPage() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -52,7 +42,8 @@ export default function CopilotPage() {
     return () => { live = false; };
   }, []);
 
-  const { onCommand, clarify } = useCommandMessages(setMessages);
+  const adv = useAdvisor();
+  const { onCommand, clarify, onFile } = useCommandMessages(setMessages, adv);
   const { status, transcript, startListening, stopInteraction, submitTextQuery } = useSpeechController({ onReply, onCommand, muted });
   const busy = status === "listening" || status === "thinking";
   const active = status !== "idle";
@@ -94,11 +85,10 @@ export default function CopilotPage() {
         </div>
       </div>
 
-      <section className="ft-card ft-cp-card" aria-label="Conversation">
+      <section className="ft-card ft-cp-card ft-cpx" data-advisor={adv.advisor} aria-label="Conversation">
+        <AdvisorBar {...adv} />
         <div className="ft-cp-log" role="log" aria-live="polite">
-          {messages.map((m, i) => m.flow
-            ? <CopilotAction key={i} result={m.flow.result} onClarify={(f) => clarify(m.flow!, f)} />
-            : <p key={i} className={`ft-cp-msg is-${m.role}`}>{m.text}</p>)}
+          {messages.map((m, i) => <ChatMessage key={i} m={m} cls="ft-cp-msg" onClarify={clarify} />)}
           {status === "thinking" && <p className="ft-cp-msg is-copilot ft-cp-typing" aria-label="Copilot is thinking"><i /><i /><i /></p>}
           {status === "listening" && transcript && <p className="ft-cp-msg is-user is-live">{transcript}</p>}
           <div ref={endRef} />
@@ -106,12 +96,12 @@ export default function CopilotPage() {
 
         {fresh && !busy && (
           <div className="ft-cp-sugg">
-            {STARTERS.map(([label, tpl]) => <button key={label} className="ft-tx-chip" onClick={() => { setText(tpl); inputRef.current?.focus(); }}>+ {label}</button>)}
-            {SUGGESTIONS.map((s) => <button key={s} className="ft-tx-chip" onClick={() => ask(s)}>{s}</button>)}
+            {starterChips(adv.advisor, adv.filing).map((s) => <button key={s} className="ft-tx-chip" onClick={() => ask(s)}>{s}</button>)}
           </div>
         )}
 
         <form className="ft-cp-input" onSubmit={(e) => { e.preventDefault(); send(); }}>
+          <AttachMenu onFile={onFile} disabled={busy} />
           <label className="ft-tx-search">
             <input
               ref={inputRef}

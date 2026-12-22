@@ -16,7 +16,7 @@ const lastNumber = (line: string): number | null => {
   return m.length ? m[m.length - 1] : null;
 };
 
-export function billAction(raw: string, now: Date, currency: string): ParseResult | Retake {
+export function billAction(raw: string, now: Date, currency: string, pick?: string): ParseResult | Retake {
   const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const low = lines.map((l) => l.toLowerCase());
 
@@ -34,7 +34,7 @@ export function billAction(raw: string, now: Date, currency: string): ParseResul
   if (!merchant) return retake();
 
   const date = billDate(raw, now) ?? iso(now);
-  const category = lookupCategory(raw.toLowerCase(), EXPENSE_WORDS) ?? lookupCategory(merchant.toLowerCase(), EXPENSE_WORDS);
+  const category = pick ?? lookupCategory(raw.toLowerCase(), EXPENSE_WORDS) ?? lookupCategory(merchant.toLowerCase(), EXPENSE_WORDS);
   if (!category) {
     return { kind: 'clarify', missing: 'category', reply: `Which category fits ${merchant}?`, options: ['Food', 'Transport', 'Shopping', 'Entertainment', 'Healthcare', 'Utilities', 'Other'].map((c) => ({ label: c, value: c })) };
   }
