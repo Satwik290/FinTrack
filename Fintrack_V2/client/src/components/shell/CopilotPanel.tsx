@@ -38,7 +38,19 @@ function CopilotBody({ onClose }: { onClose: () => void }) {
   }, []);
   const { submitTextQuery } = useSpeechController({ onReply, muted: true });
 
+  // A question handed over from another screen (for example an Insights card) is asked once, right after the greeting slot.
+  const prefill = useRef(useDockStore.getState().copilotPrefill);
   useEffect(() => {
+    const q = prefill.current;
+    if (!q) return;
+    useDockStore.getState().setCopilotPrefill(null);
+    setMessages([{ role: 'copilot', text: HELLO }]);
+    ask(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (prefill.current) return;
     let live = true;
     api.get('/copilot/greeting')
       .then((res) => live && setMessages([{ role: 'copilot', text: res.data?.data?.response ?? res.data?.response ?? HELLO }]))

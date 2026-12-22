@@ -273,6 +273,7 @@ export class WealthService {
       ticker?: string;
       quantity?: number;
       currentValueInCents: number;
+      isLiquid?: boolean | null;
     },
   ) {
     return this.prisma.asset.create({
@@ -295,6 +296,7 @@ export class WealthService {
       interestRate: number;
       remainingBalanceInCents: number;
       emiInCents?: number;
+      creditLimitInCents?: number;
       dueDate?: string;
     },
   ) {

@@ -22,4 +22,7 @@ export class CreateTransactionDto extends createZodDto(
 
   @ApiProperty({ example: 'Dinner', required: false })
   note?: string;
+
+  @ApiProperty({ enum: ['active', 'passive'], required: false })
+  stream?: 'active' | 'passive';
 }

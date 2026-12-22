@@ -27,10 +27,6 @@ export class CopilotController {
 
   @Get('greeting')
   async greeting(@CurrentUser() user: RequestUser) {
-    const response = await this.copilotService.processQuery(
-      user.sub,
-      '__PROACTIVE_INSIGHTS__',
-    );
-    return { response };
+    return { response: await this.copilotService.greeting(user.sub) };
   }
 }

@@ -21,6 +21,12 @@ model User {
   stockHoldings      StockHolding[]
   insurances         Insurance[]
   goals              Goal[]
+  profile            UserProfile?
+  creditScores       CreditScoreEntry[]
+  documentNotes      DocumentNote[]
+  taxProfile         TaxProfile?
+  retirementAccounts RetirementAccount[]
+  estateItems        EstateItem[]
 }
 
 model Transaction {
@@ -31,6 +37,7 @@ model Transaction {
   merchant  String
   date      String
   note      String?
+  stream    String?  // 'active' | 'passive', null = infer
   createdAt DateTime @default(now())
 
   userId    String
@@ -57,6 +64,7 @@ model Asset {
   quantity            Float    @default(1.0)
   type                String   // 'Market' | 'Manual'
   currentValueInCents Int
+  isLiquid            Boolean? // null = unknown
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 }
@@ -74,6 +82,7 @@ model Liability {
   interestRate            Float    // e.g. 5.5 for 5.5%
   remainingBalanceInCents Int
   
+  creditLimitInCents      Int?
   dueDate                 String?  // Stored as 'YYYY-MM-DD' or simple day string '15'
   
   createdAt               DateTime @default(now())
@@ -180,4 +189,80 @@ model Goal {
   
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+}
+model UserProfile {
+  id                   String   @id @default(uuid())
+  userId               String   @unique
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  birthYear            Int?
+  riskProfile          String?
+  incomeType           String?
+  dependents           Int?
+  region               String   @default("IN")
+  currency             String   @default("INR")
+  confirmedNoLoans     Boolean  @default(false)
+  confirmedNoInsurance Boolean  @default(false)
+  retirementAge        Int?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model CreditScoreEntry {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  score      Int
+  bureau     String   @default("CIBIL")
+  recordedAt DateTime @default(now())
+
+  @@index([userId, recordedAt])
+}
+
+model DocumentNote {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  location  String
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model TaxProfile {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  regime             String?
+  grossAnnualIncome  Float?
+  deductionsDeclared Json?
+  presumptive        Boolean  @default(false)
+  presumptiveRate    Float?
+  financialYear      String
+  updatedAt          DateTime @updatedAt
+}
+
+model RetirementAccount {
+  id                  String   @id @default(uuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type                String
+  balance             Float
+  monthlyContribution Float?
+  updatedAt           DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model EstateItem {
+  id           String    @id @default(uuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind         String
+  label        String
+  hasNominee   Boolean   @default(false)
+  nomineeName  String?
+  lastReviewed DateTime?
+
+  @@index([userId])
 }

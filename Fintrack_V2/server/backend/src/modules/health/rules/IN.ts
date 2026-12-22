@@ -1,0 +1,33 @@
+import type { Rules } from '../health.types';
+
+// Common rules of thumb. Team Evatril or a CA should review these values.
+export const IN: Rules = {
+  region: 'IN',
+  emergencyMonthsTarget: 6,
+  emergencyMonthsMin: 3,
+  savingsRateTarget: 0.2,
+  savingsRateMin: 0.1,
+  emiToIncomeLimit: 0.4,
+  emiToIncomeWatch: 0.3,
+  highInterestRate: 12,
+  concentrationLimit: 0.25,
+  termCoverMultiple: 10,
+  minCompletedMonths: 2,
+  shortGoalMonths: 24,
+  leakGrowth: 0.3,
+  dueSoonDays: 30,
+  scoreRange: { min: 300, max: 900 },
+  scoreBands: { good: 750, watch: 700 },
+  utilisationWatch: 0.3,
+  equityMin: 20,
+  equityMax: 80,
+  riskAdjustment: { conservative: -15, balanced: 0, growth: 15 },
+  healthCoverMinimum: 1000000,
+  lifestyleGapPoints: 5,
+  snapshotStaleDays: 45,
+  subscriptionMinMonths: 3,
+  subscriptionTolerance: 0.1,
+  driftWatch: 10,
+  needsShareWatch: 0.6,
+  budgetSplit: { need: 0.5, want: 0.3, saving: 0.2 },
+};

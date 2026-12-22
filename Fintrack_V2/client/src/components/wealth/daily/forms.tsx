@@ -119,21 +119,22 @@ export function FundForm({ sip, onDone }: FormProps & { sip: boolean }) {
 }
 
 export function AssetForm({ onDone }: FormProps) {
-  const [f, setF] = useState({ name: '', type: 'Property', currentValue: '' });
+  const [f, setF] = useState({ name: '', type: 'Property', currentValue: '', liquid: 'unsure' });
   const add = useAddAsset();
   return (
     <>
       <Field label="Asset name" value={f.name} onChange={(v) => setF((p) => ({ ...p, name: v }))} placeholder="e.g. Apartment" />
       <Pick label="Type" value={f.type} onChange={(v) => setF((p) => ({ ...p, type: v }))} options={['Property', 'Fixed Deposit', 'Gold', 'Vehicle', 'Other']} />
       <Field label={`Current value ${cur()}`} value={f.currentValue} onChange={(v) => setF((p) => ({ ...p, currentValue: v }))} type="number" placeholder="5000000" />
+      <Pick label="Can you use this money within a week?" value={f.liquid} onChange={(v) => setF((p) => ({ ...p, liquid: v }))} options={[['unsure', 'Not sure'], ['yes', 'Yes'], ['no', 'No']]} />
       <Actions onCancel={onDone} loading={add.isPending} label="Add asset" disabled={!f.name || !f.currentValue}
-        onSubmit={() => add.mutate({ name: f.name, type: f.type, currentValueInCents: Math.round(parseFloat(f.currentValue) * 100) }, { onSuccess: onDone })} />
+        onSubmit={() => add.mutate({ name: f.name, type: f.type, currentValueInCents: Math.round(parseFloat(f.currentValue) * 100), isLiquid: f.liquid === 'unsure' ? undefined : f.liquid === 'yes' }, { onSuccess: onDone })} />
     </>
   );
 }
 
 export function LoanForm({ onDone }: FormProps) {
-  const [f, setF] = useState({ loanName: '', category: 'Home Loan', totalPrincipal: '', remainingBalance: '', interestRate: '', emi: '', dueDate: '' });
+  const [f, setF] = useState({ loanName: '', category: 'Home Loan', totalPrincipal: '', remainingBalance: '', interestRate: '', emi: '', dueDate: '', limit: '' });
   const add = useAddLiability();
   const set = (k: string) => (v: string) => setF((p) => ({ ...p, [k]: v }));
   return (
@@ -146,12 +147,14 @@ export function LoanForm({ onDone }: FormProps) {
         <Field label="Interest rate (%)" value={f.interestRate} onChange={set('interestRate')} type="number" placeholder="8.5" />
         <Field label={`Monthly EMI ${cur()} (optional)`} value={f.emi} onChange={set('emi')} type="number" placeholder="18000" />
         <Field label="Next EMI due date (optional)" value={f.dueDate} onChange={set('dueDate')} type="date" />
+        {f.category === 'Credit Card' && <Field label={`Card limit ${cur()}`} value={f.limit} onChange={set('limit')} type="number" placeholder="200000" />}
       </Grid>
       <Actions onCancel={onDone} loading={add.isPending} label="Add loan" disabled={!f.loanName || !f.totalPrincipal || !f.remainingBalance || !f.interestRate}
         onSubmit={() => add.mutate({
           loanName: f.loanName, category: f.category, totalPrincipalInCents: Math.round(parseFloat(f.totalPrincipal) * 100),
           remainingBalanceInCents: Math.round(parseFloat(f.remainingBalance) * 100), interestRate: parseFloat(f.interestRate),
           emiInCents: f.emi ? Math.round(parseFloat(f.emi) * 100) : undefined, dueDate: f.dueDate || undefined,
+          creditLimitInCents: f.category === 'Credit Card' && f.limit ? Math.round(parseFloat(f.limit) * 100) : undefined,
         }, { onSuccess: onDone })} />
     </>
   );

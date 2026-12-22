@@ -7,4 +7,5 @@ export const createTransactionSchema = z.object({
   merchant: z.string(),
   date: z.string(),
   note: z.string().optional(),
+  stream: z.enum(['active', 'passive']).optional(),
 });

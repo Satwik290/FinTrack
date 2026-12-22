@@ -10,7 +10,7 @@ const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-const blank = (): TxnForm => ({ type: 'expense', amount: '' as unknown as number, category: 'Food', merchant: '', date: today(), note: '' });
+const blank = (): TxnForm => ({ type: 'expense', amount: '' as unknown as number, category: 'Food', merchant: '', date: today(), note: '', stream: undefined });
 
 /** The add-payment form body. Used by the Transactions page sheet and the dock's quick-add host. */
 export function PaymentForm({ onDone }: { onDone: () => void }) {

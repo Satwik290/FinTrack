@@ -2,6 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { ConfigService } from '@nestjs/config';
+import { HealthService } from '../health/health.service';
+import { answerFrom, greetingFrom } from '../health/copy';
+import type { HealthReport } from '../health/health.types';
 import type {
   Goal,
   Insurance,
@@ -26,19 +29,38 @@ function fmtShort(n: number): string {
 @Injectable()
 export class CopilotService {
   private readonly logger = new Logger(CopilotService.name);
-  private genAI: GoogleGenerativeAI;
+  private genAI?: GoogleGenerativeAI;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
+    private readonly health: HealthService,
   ) {
-    const apiKey =
-      this.configService.get<string>('GEMINI_API_KEY') ?? 'dummy_key';
-    this.genAI = new GoogleGenerativeAI(apiKey);
+    const apiKey = this.configService.get<string>('GEMINI_API_KEY');
+    if (apiKey) this.genAI = new GoogleGenerativeAI(apiKey);
+    else this.logger.warn('GEMINI_API_KEY is not set: open questions fall back to Money Health answers.');
+  }
+
+  /** Proactive line for the panel. Rules only, so it works when the model quota is out. */
+  async greeting(userId: string): Promise<string> {
+    return greetingFrom(await this.health.getReport(userId));
+  }
+
+  private async fallback(transcript: string, report: HealthReport | null): Promise<string> {
+    return (
+      (report && answerFrom(transcript, report)) ||
+      "I can answer questions about your budget, savings, debt, investments and insurance. Try asking about one of those."
+    );
   }
 
   async processQuery(userId: string, transcript: string): Promise<string> {
-    const snapshot = await this.buildFullSnapshot(userId);
+    const report = await this.health.getReport(userId).catch((): HealthReport | null => null);
+    if (!this.genAI) return this.fallback(transcript, report);
+    const snapshot = {
+      ...(await this.buildFullSnapshot(userId)),
+      // Headlines only: metrics can carry credit score, age-derived targets or other private details.
+      health: (report?.pillars ?? []).map(({ id, status, headline }) => ({ id, status, headline })),
+    };
 
     const systemPrompt = `
 You are the AI Wealth Copilot for FinTrack, an Indian personal finance app.
@@ -74,7 +96,7 @@ Respond naturally, like a trusted financial advisor who knows all their numbers.
       return output || "I couldn't generate a response. Please try again.";
     } catch (error: any) {
       this.logger.error('Gemini error: ' + error.message);
-      return "I'm currently unable to access my intelligence network. Please check the GEMINI_API_KEY configuration.";
+      return this.fallback(transcript, report);
     }
   }
 
