@@ -43,9 +43,8 @@ export class HealthService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getReport(userId: string, now: Date = new Date()): Promise<HealthReport> {
-    // 'IN' until a per-user region setting exists.
-    const region = 'IN';
     const raw = await loadRaw(this.prisma, userId, now);
+    const region = raw.profile?.region ?? 'IN';
     const facts = buildFacts(raw, now, region);
     const rules = getRules(region);
     const pillars = [
