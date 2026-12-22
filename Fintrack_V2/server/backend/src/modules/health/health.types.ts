@@ -51,6 +51,7 @@ export interface Rules {
   shortGoalMonths: number;
   leakGrowth: number;
   dueSoonDays: number;
+  scoreRange: { min: number; max: number };
 }
 
 /** Rows as Prisma returns them. Asset, Liability and Insurance money is in cents. */

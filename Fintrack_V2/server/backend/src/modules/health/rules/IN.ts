@@ -16,4 +16,5 @@ export const IN: Rules = {
   shortGoalMonths: 24,
   leakGrowth: 0.3,
   dueSoonDays: 30,
+  scoreRange: { min: 300, max: 900 },
 };
