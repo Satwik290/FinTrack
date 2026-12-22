@@ -1,6 +1,7 @@
 import type { RulesResult, TaxRules } from './types';
+import { IN_FY2026_27 } from './IN-FY2026-27';
 
-export const TAX_TABLES: TaxRules[] = [];
+export const TAX_TABLES: TaxRules[] = [IN_FY2026_27];
 
 export function getTaxRules(region: string, on: Date, tables: TaxRules[] = TAX_TABLES): RulesResult {
   const mine = tables.filter((t) => t.region === region);

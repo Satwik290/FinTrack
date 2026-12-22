@@ -27,3 +27,15 @@ describe('getTaxRules', () => {
     expect(getTaxRules('IN', d('2026-06-01'), [{ ...F, reviewed: false }])).toEqual({ reason: 'unreviewed' });
   });
 });
+
+describe('shipped India table', () => {
+  it('is registered, covers its fy window, and is unreviewed so getTaxRules returns unreviewed', () => {
+    const { TAX_TABLES } = jest.requireActual('./index');
+    const t = TAX_TABLES.find((x: TaxRules) => x.region === 'IN' && x.fy === '2026-27');
+    expect(t).toBeDefined();
+    expect(t.validFrom).toBe('2026-04-01');
+    expect(t.validTo).toBe('2027-03-31');
+    expect(t.reviewed).toBe(false);
+    expect(getTaxRules('IN', d('2026-12-22'))).toEqual({ reason: 'unreviewed' });
+  });
+});
