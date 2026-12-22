@@ -24,6 +24,9 @@ model User {
   profile            UserProfile?
   creditScores       CreditScoreEntry[]
   documentNotes      DocumentNote[]
+  taxProfile         TaxProfile?
+  retirementAccounts RetirementAccount[]
+  estateItems        EstateItem[]
 }
 
 model Transaction {
@@ -199,6 +202,7 @@ model UserProfile {
   currency             String   @default("INR")
   confirmedNoLoans     Boolean  @default(false)
   confirmedNoInsurance Boolean  @default(false)
+  retirementAge        Int?
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 }
@@ -221,6 +225,44 @@ model DocumentNote {
   kind      String
   location  String
   updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model TaxProfile {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  regime             String?
+  grossAnnualIncome  Float?
+  deductionsDeclared Json?
+  presumptive        Boolean  @default(false)
+  presumptiveRate    Float?
+  financialYear      String
+  updatedAt          DateTime @updatedAt
+}
+
+model RetirementAccount {
+  id                  String   @id @default(uuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type                String
+  balance             Float
+  monthlyContribution Float?
+  updatedAt           DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model EstateItem {
+  id           String    @id @default(uuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind         String
+  label        String
+  hasNominee   Boolean   @default(false)
+  nomineeName  String?
+  lastReviewed DateTime?
 
   @@index([userId])
 }
