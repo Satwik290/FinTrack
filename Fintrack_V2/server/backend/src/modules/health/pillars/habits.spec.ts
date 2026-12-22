@@ -29,3 +29,12 @@ describe('checkHabits', () => {
     expect(p.note).toContain('Scam safety: no bank or tax office will ask for your OTP or PIN.');
   });
 });
+
+describe('checkHabits without notes', () => {
+  it('fresh snapshot and no notes is nodata, not a verdict', () => {
+    expect(checkHabits(baseFacts({ snapshotAgeDays: 5 }), IN).status).toBe('nodata');
+  });
+  it('stale snapshot alone is still watch', () => {
+    expect(checkHabits(baseFacts({ snapshotAgeDays: 90 }), IN).status).toBe('watch');
+  });
+});

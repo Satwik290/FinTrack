@@ -2,8 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import type { CreditScore, DocumentNote, Profile } from '@/lib/health/types';
+import { unwrapBody } from '@/lib/health/profileView';
 
-const unwrap = <T,>(res: { data?: { data?: T } & T }): T => (res.data?.data ?? res.data) as T;
+const unwrap = <T,>(res: { data?: unknown }): T => unwrapBody(res.data) as T;
 
 export function useProfile() {
   return useQuery<Profile | null>({

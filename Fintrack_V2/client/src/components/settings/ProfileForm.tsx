@@ -11,7 +11,15 @@ const toDraft = (p: Profile | null): Draft =>
   p ? { birthYear: p.birthYear?.toString() ?? '', riskProfile: p.riskProfile ?? '', incomeType: p.incomeType ?? '', dependents: p.dependents?.toString() ?? '', noLoans: p.confirmedNoLoans, noInsurance: p.confirmedNoInsurance } : blank;
 
 export function ProfileForm() {
-  const { data: profile, isPending } = useProfile();
+  const { data: profile, isPending, isError, refetch } = useProfile();
+  if (isError) {
+    return (
+      <div style={{ padding: '18px 0' }}>
+        <p className="ft-st-hint">Could not load your profile, so I will not show an empty form that could overwrite it.</p>
+        <button type="button" className="ft-tx-btn" onClick={() => refetch()}>Try again</button>
+      </div>
+    );
+  }
   if (isPending) return <p className="ft-st-hint" style={{ padding: '18px 0' }}>Loading your profile…</p>;
   return <Fields profile={profile ?? null} />;
 }

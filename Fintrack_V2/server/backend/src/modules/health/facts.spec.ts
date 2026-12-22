@@ -180,6 +180,25 @@ describe('buildFacts derivations', () => {
     expect(f.buckets.need).toBe(1000);
     expect(f.needsExpense).toBe(1000);
     expect(f.passiveIncomeAvg).toBe(100);
-    expect(f.subscriptions.map((s) => s.merchant).sort()).toEqual(['netflix', 'shop']);
+    expect(f.subscriptions.map((s) => s.merchant).sort()).toEqual(['netflix']);
+  });
+});
+
+describe('review fixes', () => {
+  it('a No on one asset does not erase an unflagged Manual asset from cash', () => {
+    const raw = empty();
+    raw.assets = [
+      { name: 'Savings', type: 'Manual', currentValueInCents: 100_000, isLiquid: null },
+      { name: 'Car', type: 'Manual', currentValueInCents: 500_000, isLiquid: false },
+    ];
+    expect(buildFacts(raw, NOW, 'IN').liquid).toBe(1000);
+  });
+  it('groceries, rent and EMIs are not subscriptions', () => {
+    const raw = empty();
+    raw.transactions = ['2026-10', '2026-11', '2026-12'].flatMap((k) => [
+      { ...tx(`${k}-02`, 'expense', 1000, 'Groceries'), merchant: 'Shop' },
+      { ...tx(`${k}-03`, 'expense', 500, 'Entertainment'), merchant: 'Netflix' },
+    ]);
+    expect(buildFacts(raw, NOW, 'IN').subscriptions.map((s) => s.merchant)).toEqual(['netflix']);
   });
 });

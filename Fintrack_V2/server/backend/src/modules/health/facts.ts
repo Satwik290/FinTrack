@@ -58,14 +58,13 @@ export function buildFacts(raw: RawData, now: Date, region: string): Facts {
     const l = c.toLowerCase();
     return l.includes('equity') ? 'equity' : l.includes('debt') || l.includes('liquid') ? 'debt' : 'other';
   };
-  // Liquidity flag: if the user flagged any asset, trust the flags; else fall back to Manual (A's rule).
-  const flagged = raw.assets.some((a) => a.isLiquid != null);
-  const isCash = (a: RawData['assets'][number]) => (flagged ? a.isLiquid === true : a.type === 'Manual');
+  // Per asset: an explicit flag wins; an unflagged asset follows A's rule (Manual = cash).
+  const isCash = (a: RawData['assets'][number]) => a.isLiquid ?? a.type === 'Manual';
   const holdings: Facts['holdings'] = [
     ...raw.stocks.map((s) => ({ name: s.companyName, type: 'stock' as const, value: s.quantity * s.currentPrice, assetClass: 'equity' as const })),
     ...raw.funds.map((f) => ({ name: f.schemeName, type: 'fund' as const, value: f.units * f.currentNAV, assetClass: fundClass(f.category) })),
     ...raw.assets
-      .filter((a) => !(flagged && a.isLiquid === true))
+      .filter((a) => a.isLiquid !== true)
       .map((a) => ({ name: a.name, type: 'manual' as const, value: a.currentValueInCents / 100, assetClass: 'other' as const })),
   ];
   const age = raw.profile?.birthYear != null && raw.profile.birthYear <= now.getFullYear() ? now.getFullYear() - raw.profile.birthYear : null;

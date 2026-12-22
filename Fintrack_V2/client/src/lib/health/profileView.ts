@@ -23,3 +23,7 @@ export const DOC_KINDS: [string, string][] = [
   ['will', 'Will'], ['insurance', 'Insurance papers'], ['tax', 'Tax papers'],
   ['property', 'Property papers'], ['bank', 'Bank papers'], ['investment', 'Investment papers'],
 ];
+
+/** The API wraps replies as { success, data }; data can legitimately be null. */
+export const unwrapBody = (body: unknown): unknown =>
+  body && typeof body === 'object' && 'data' in body ? (body as { data: unknown }).data : body;

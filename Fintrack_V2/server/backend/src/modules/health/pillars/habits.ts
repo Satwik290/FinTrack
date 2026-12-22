@@ -18,7 +18,19 @@ export function checkHabits(f: Facts, r: Rules): Pillar {
   }
 
   const stale = f.snapshotAgeDays !== null && f.snapshotAgeDays > r.snapshotStaleDays;
-  const missing = KEY_DOCS.filter((k) => !f.documentKinds.includes(k));
+  // Missing papers only count once the user has started recording them.
+  const missing = f.documentKinds.length === 0 ? [] : KEY_DOCS.filter((k) => !f.documentKinds.includes(k));
+  if (!stale && f.documentKinds.length === 0) {
+    return {
+      ...base,
+      status: 'nodata',
+      headline: 'Record where your papers are',
+      metrics: [{ label: 'Net worth last recorded', value: `${f.snapshotAgeDays} days ago` }],
+      note: SCAM,
+      dataNeeded: ['Where your will, insurance and tax papers are kept'],
+      next: { label: 'Record where your papers are', kind: 'open', target: '/settings?tab=records' },
+    };
+  }
   const status: Status = stale || missing.length > 0 ? 'watch' : 'good';
   const notes = [
     stale ? `Your net worth was last recorded ${f.snapshotAgeDays} days ago. Open Wealth to refresh it.` : '',

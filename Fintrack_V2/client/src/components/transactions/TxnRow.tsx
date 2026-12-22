@@ -19,7 +19,7 @@ export function TxnRow({ txn, open, onToggle, masked }: { txn: Transaction; open
   const [bg, fg] = tintFor(income ? 'Salary' : txn.category);
   const label = txn.merchant || txn.category;
 
-  const current: TxnForm = { type: txn.type, amount: txn.amount, category: txn.category, merchant: txn.merchant, date: txn.date.slice(0, 10), note: txn.note ?? '', stream: txn.stream };
+  const current: TxnForm = { type: txn.type, amount: txn.amount, category: txn.category, merchant: txn.merchant, date: txn.date.slice(0, 10), note: txn.note ?? '', stream: txn.stream ?? undefined };
   const form = useForm<TxnForm>({ resolver: zodResolver(txnSchema) as Resolver<TxnForm>, defaultValues: current });
 
   const close = () => { setMode('view'); if (open) onToggle(); };

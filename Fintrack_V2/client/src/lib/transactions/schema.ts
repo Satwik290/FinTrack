@@ -8,7 +8,7 @@ export const txnSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date'),
   note: z.string().optional(),
   // '' = not sure; the server then infers active or passive from the category.
-  stream: z.enum(['active', 'passive', '']).optional().transform((v) => v || undefined),
+  stream: z.enum(['active', 'passive', '']).nullish().transform((v) => v || undefined),
 });
 
 export type TxnForm = z.infer<typeof txnSchema>;

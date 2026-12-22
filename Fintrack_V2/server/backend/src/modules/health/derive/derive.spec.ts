@@ -78,3 +78,14 @@ describe('targetEquity', () => {
   });
   it('drift is actual minus target', () => expect(allocationDrift(85, 70)).toBe(15));
 });
+
+describe('equityShare ignores homes and cars', () => {
+  it('measures over stocks and funds only', () => {
+    const { equityShare } = require('./allocation');
+    const h = [
+      { name: 'House', type: 'manual', value: 10_000_000, assetClass: 'other' },
+      { name: 'F', type: 'fund', value: 1_000_000, assetClass: 'equity' },
+    ];
+    expect(equityShare(h)).toBe(100);
+  });
+});

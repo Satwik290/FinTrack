@@ -25,3 +25,10 @@ test('parseTabParam accepts known ids and falls back to profile', () => {
   assert.equal(parseTabParam('nope'), 'profile');
   assert.equal(parseTabParam(null), 'profile');
 });
+
+import { unwrapBody } from './profileView.ts';
+test('unwrapBody returns null for a wrapped null and the data for a wrapped value', () => {
+  assert.equal(unwrapBody({ success: true, data: null }), null);
+  assert.deepEqual(unwrapBody({ success: true, data: { a: 1 } }), { a: 1 });
+  assert.deepEqual(unwrapBody({ a: 1 }), { a: 1 });
+});

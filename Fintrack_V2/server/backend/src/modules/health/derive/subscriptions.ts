@@ -1,4 +1,5 @@
 import type { RawData, Rules } from '../health.types';
+import { bucketOf } from '../rules/category-buckets';
 
 type Tx = RawData['transactions'][number];
 const key = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, '0')}`;
@@ -12,7 +13,8 @@ export function detectSubscriptions(txns: Tx[], now: Date, rules: Rules) {
   const groups = new Map<string, Map<string, number>>();
   for (const t of txns) {
     const name = (t.merchant ?? '').trim().toLowerCase();
-    if (t.type !== 'expense' || !name) continue;
+    // Groceries, rent and EMIs repeat monthly but are not subscriptions you can cancel.
+    if (t.type !== 'expense' || !name || ['need', 'saving'].includes(bucketOf(t.category))) continue;
     const g = groups.get(name) ?? new Map<string, number>();
     const mk = t.date.slice(0, 7);
     g.set(mk, (g.get(mk) ?? 0) + t.amount);

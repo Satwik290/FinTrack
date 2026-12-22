@@ -7,7 +7,9 @@ export function targetEquity(age: number | null, risk: string | null, rules: Rul
   return Math.min(rules.equityMax, Math.max(rules.equityMin, 100 - a + rules.riskAdjustment[risk]));
 }
 
-export function equityShare(holdings: Facts['holdings']): number {
+/** Share of stocks and funds that is equity. Homes, cars and gold are not part of a market mix. */
+export function equityShare(all: Facts['holdings']): number {
+  const holdings = all.filter((h) => h.type !== 'manual');
   const total = holdings.reduce((s, h) => s + h.value, 0);
   return total > 0 ? (holdings.filter((h) => h.assetClass === 'equity').reduce((s, h) => s + h.value, 0) / total) * 100 : 0;
 }
