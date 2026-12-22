@@ -32,6 +32,19 @@ describe('tax services', () => {
     await expect(new EstateItemsService(prisma).remove('u1', 'x')).rejects.toThrow();
     expect(prisma.estateItem.delete).not.toHaveBeenCalled();
   });
+  it('estate add and update stamp lastReviewed so a kept checklist is not stale', async () => {
+    const prisma: any = { estateItem: { create: jest.fn().mockResolvedValue({}), update: jest.fn().mockResolvedValue({}), findFirstOrThrow: jest.fn().mockResolvedValue({}) } };
+    const svc = new EstateItemsService(prisma);
+    await svc.add('u1', { kind: 'bank', label: 'x' });
+    expect(prisma.estateItem.create.mock.calls[0][0].data.lastReviewed).toBeInstanceOf(Date);
+    await svc.update('u1', 'i', { hasNominee: true });
+    expect(prisma.estateItem.update.mock.calls[0][0].data.lastReviewed).toBeInstanceOf(Date);
+  });
+  it('a body userId cannot override the signed-in user', async () => {
+    const prisma: any = { estateItem: { create: jest.fn().mockResolvedValue({}) } };
+    await new EstateItemsService(prisma).add('u1', { kind: 'bank', label: 'x', userId: 'evil' });
+    expect(prisma.estateItem.create.mock.calls[0][0].data.userId).toBe('u1');
+  });
   it('list returns only the caller\'s rows', async () => {
     const prisma: any = { retirementAccount: { findMany: jest.fn().mockResolvedValue([]) } };
     await new RetirementAccountsService(prisma).list('u1');

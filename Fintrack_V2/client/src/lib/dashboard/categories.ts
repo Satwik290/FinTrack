@@ -15,7 +15,7 @@ const TABLE: [RegExp, Tint][] = [
 export const OTHER_TINT: Tint = ['#ECE8E1', '#55534F'];
 export const PALETTE: Tint[] = [...TABLE.map(([, t]) => t), ['#E0F2FE', '#075985']];
 
-export const CATEGORY_OPTIONS = ['Food', 'Transport', 'Travel', 'Shopping', 'Bills', 'Health', 'Entertainment', 'Salary', 'Investment', 'Other'];
+export const CATEGORY_OPTIONS = ['Food', 'Transport', 'Travel', 'Shopping', 'Bills', 'Health', 'Entertainment', 'Salary', 'Investment', 'Advance tax', 'Other'];
 
 /** One fixed tint per category name, the same on every page and range. */
 export function tintFor(category: string): Tint {

@@ -93,7 +93,7 @@ export interface RawData {
     interestRate: number;
     creditLimitInCents?: number | null;
   }[];
-  stocks: { companyName: string; quantity: number; currentPrice: number; avgBuyPrice?: number; createdAt?: Date }[];
+  stocks: { exchange?: string; companyName: string; quantity: number; currentPrice: number; avgBuyPrice?: number; createdAt?: Date }[];
   funds: {
     schemeName: string;
     units: number;
@@ -168,6 +168,7 @@ export interface Facts {
     assetClass?: 'equity' | 'debt' | 'other';
     acquiredAt?: Date | null;
     cost?: number;
+    listed?: boolean; // false for foreign shares and crypto
   }[];
   sipCount: number;
   sipMonthly: number;

@@ -2,7 +2,7 @@ import type { Facts, Metric, Pillar, Rules, Section, Status } from '../health.ty
 import { getTaxRules } from '../rules/tax';
 import type { GainClass, TaxRules } from '../rules/tax/types';
 import { advanceTaxPlan } from '../maths/advance-tax';
-import { estimateBusinessTax } from '../maths/business';
+import { estimateBusinessTax, TAX_PAYMENT } from '../maths/business';
 import { portfolioGainTax } from '../maths/capital-gains';
 import { estateScore } from '../maths/estate';
 import { compareRegimes, deductionHeadroom } from '../maths/regime';
@@ -29,7 +29,7 @@ function taxSection(f: Facts, rules: TaxRules, now: Date): Section {
     rules,
     f.holdings.flatMap((h) => {
       const cls = toClass(h);
-      return cls && h.cost != null ? [{ cost: h.cost, value: h.value, cls, acquiredAt: h.acquiredAt ?? null }] : [];
+      return cls && h.listed !== false && h.cost != null ? [{ cost: h.cost, value: h.value, cls, acquiredAt: h.acquiredAt ?? null }] : [];
     }),
     now,
   );
@@ -51,6 +51,7 @@ function taxSection(f: Facts, rules: TaxRules, now: Date): Section {
     if (mine !== c.best && c.saving > mineTax * 0.1) {
       return { ...base, status: 'act', headline: `The ${c.best} regime would save about ${fmt(c.saving)}`, metrics, note, next: SETTINGS('tax', 'Review your regime') };
     }
+    if (mine !== c.best) return { ...base, status: 'watch', headline: `The ${c.best} regime is slightly cheaper (about ${fmt(c.saving)})`, metrics, note, next: SETTINGS('tax', 'Review your regime') };
     return { ...base, status: 'good', headline: `Your ${mine} regime is the cheaper one`, metrics, note };
   }
 
@@ -63,12 +64,15 @@ function taxSection(f: Facts, rules: TaxRules, now: Date): Section {
   }
   const fyStart = now.getUTCMonth() >= 3 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
   const paid = f.txns
-    .filter((t) => t.type === 'expense' && /tax/i.test(t.category) && t.date >= `${fyStart}-04-01`)
+    .filter((t) => t.type === 'expense' && TAX_PAYMENT.test(t.category) && t.date >= `${fyStart}-04-01`)
     .reduce((s, t) => s + t.amount, 0);
   const plan = advanceTaxPlan(rules, est.tax, paid, now, presumptive);
   metrics.push({ label: 'Yearly profit (estimate)', value: fmt(est.annualProfit) }, { label: 'Tax (estimate)', value: fmt(est.tax) });
   if (plan.overdue) {
-    return { ...base, status: 'act', headline: `An advance-tax instalment is overdue: about ${fmt(plan.overdue.amount)}`, metrics, note, next: SETTINGS('tax', 'Review your tax details') };
+    // We only see payments recorded under a tax category; with none recorded, say "may be", not "is".
+    return paid > 0
+      ? { ...base, status: 'act', headline: `An advance-tax instalment is overdue: about ${fmt(plan.overdue.amount)}`, metrics, note, next: SETTINGS('tax', 'Review your tax details') }
+      : { ...base, status: 'watch', headline: `An advance-tax instalment may be overdue: about ${fmt(plan.overdue.amount)}, unless you have already paid it`, metrics, note: `${note} Record tax payments under a category named "Advance tax" so this check can see them.` };
   }
   if (plan.next) metrics.push({ label: `Next instalment (${plan.next.due})`, value: fmt(plan.next.amount) });
   return { ...base, status: plan.applicable ? 'watch' : 'good', headline: plan.applicable ? 'Advance tax applies: stay ahead of each date' : 'No advance tax due at this level', metrics, note };
@@ -119,7 +123,7 @@ function estateSection(f: Facts, rules: TaxRules, now: Date): Section {
   return {
     ...base,
     status,
-    headline: status === 'good' ? 'Nominees, will and reviews are in order' : !e.hasWill ? 'No will recorded' : `${e.total - e.withNominee} accounts have no nominee`,
+    headline: status === 'good' ? 'Nominees, will and reviews are in order' : !e.hasWill ? 'No will recorded' : (e.total - e.withNominee) === 1 ? '1 account has no nominee' : `${e.total - e.withNominee} accounts have no nominee`,
     metrics: [
       { label: 'Accounts with a nominee', value: `${e.withNominee} of ${e.total}` },
       { label: 'Will', value: e.hasWill ? 'Recorded' : 'Not recorded' },
@@ -151,7 +155,8 @@ export function checkTaxRetirementEstate(f: Facts, _r: Rules, now: Date = f.now,
   return {
     ...BASE,
     status: worst.status,
-    headline: worst.status === 'nodata' ? 'Add details to see your tax, retirement and estate checks' : `${worst.title}: ${worst.headline}`,
+    // Numberless on purpose: pillar headlines go to the copilot model. Figures stay in the sections.
+    headline: worst.status === 'nodata' ? 'Add details to see your tax, retirement and estate checks' : `${worst.title}: ${worst.status === 'act' ? 'needs action' : worst.status === 'watch' ? 'worth a look' : 'in good shape'}`,
     metrics: [],
     note: estimate(rules.fy),
     next: worst.next,

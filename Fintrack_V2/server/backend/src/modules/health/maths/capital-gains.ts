@@ -8,7 +8,7 @@ export function holdingPeriod(acquiredAt: Date | null, cls: GainClass, today: Da
   if (!acquiredAt) return { known: false, days: 0, isLongTerm: false, daysToLongTerm: 0 };
   const days = Math.max(0, Math.floor((today.getTime() - acquiredAt.getTime()) / DAY));
   const need = rules.capitalGains[cls].longTermAfterDays;
-  return { known: true, days, isLongTerm: days >= need, daysToLongTerm: Math.max(0, need - days) };
+  return { known: true, days, isLongTerm: days > need, daysToLongTerm: Math.max(0, need + 1 - days) };
 }
 
 /** `exemptionLeft` is what remains of the class's annual exemption; pass it in so a portfolio uses it once. */
@@ -35,9 +35,11 @@ export function portfolioGainTax(rules: TaxRules, holdings: GainHolding[], today
   const items: GainResult[] = [];
   let total = 0;
   for (const h of holdings) {
-    left[h.cls] ??= rules.capitalGains[h.cls].annualExemption;
-    const r = indicativeGainTax(rules, h, today, left[h.cls]);
-    left[h.cls] -= r.exemptionApplied;
+    // Listed equity and equity funds share one exemption.
+    const key = h.cls === 'equityFund' ? 'listedEquity' : h.cls;
+    left[key] ??= rules.capitalGains[key].annualExemption;
+    const r = indicativeGainTax(rules, h, today, left[key]);
+    left[key] -= r.exemptionApplied;
     total += r.tax;
     items.push(r);
   }

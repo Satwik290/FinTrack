@@ -2,7 +2,7 @@ export interface Slab { upTo: number | null; rate: number }
 export interface RegimeRules {
   slabs: Slab[];
   standardDeduction: number;
-  rebate: { incomeUpTo: number; maxRebate: number } | null;
+  rebate: { incomeUpTo: number; maxRebate: number; marginalRelief?: boolean } | null;
   surcharge: { above: number; rate: number }[];
   cess: number;
 }

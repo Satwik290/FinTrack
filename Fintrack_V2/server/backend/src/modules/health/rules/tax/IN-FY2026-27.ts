@@ -22,7 +22,7 @@ export const IN_FY2026_27: TaxRules = {
         { upTo: null, rate: 0.3 },
       ],
       standardDeduction: 75000,
-      rebate: { incomeUpTo: 1200000, maxRebate: 60000 },
+      rebate: { incomeUpTo: 1200000, maxRebate: 60000, marginalRelief: true }, // marginal relief applies in the new regime only; UNVERIFIED
       surcharge: [
         { above: 5000000, rate: 0.1 },
         { above: 10000000, rate: 0.15 },

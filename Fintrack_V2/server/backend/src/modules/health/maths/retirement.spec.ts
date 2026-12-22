@@ -24,6 +24,7 @@ describe('retirementPlan', () => {
     const p = retirementPlan({ age: 70, retireAge: 60, annualExpense: 600000, currentCorpus: 1e6, monthlySaving: 0 }, R)!;
     expect(p.yearsLeft).toBe(0);
     expect(Object.values(p).every(Number.isFinite)).toBe(true);
+    expect(p.monthlyGap).toBe(0);
   });
   it('age null returns null', () => {
     expect(retirementPlan({ age: null, retireAge: null, annualExpense: 1, currentCorpus: 0, monthlySaving: 0 }, R)).toBeNull();

@@ -122,3 +122,4 @@ Status: only the new-regime slabs, 87A rebate, standard deduction and surcharge 
 | `estate.items.5.label` | EPF / PPF / NPS | UNVERIFIED - attach official URL | ____ |
 | `estate.reviewMonths` | 24 | UNVERIFIED - attach official URL | ____ |
 | `estate.nomineeMinBalance` | 0 | UNVERIFIED - attach official URL | ____ |
+| `regimes.new.rebate.marginalRelief` | true | UNVERIFIED - attach official URL | ____ |

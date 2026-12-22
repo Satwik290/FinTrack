@@ -64,6 +64,7 @@ export function buildFacts(raw: RawData, now: Date, region: string): Facts {
     ...raw.stocks.map((s) => ({
       name: s.companyName, type: 'stock' as const, value: s.quantity * s.currentPrice, assetClass: 'equity' as const,
       acquiredAt: s.createdAt ?? null, cost: s.quantity * (s.avgBuyPrice ?? s.currentPrice),
+      listed: !s.exchange || ['NSE', 'BSE'].includes(s.exchange.toUpperCase()),
     })),
     ...raw.funds.map((f) => ({
       name: f.schemeName, type: 'fund' as const, value: f.units * f.currentNAV, assetClass: fundClass(f.category),

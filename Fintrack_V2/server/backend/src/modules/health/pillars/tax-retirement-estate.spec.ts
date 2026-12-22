@@ -65,8 +65,24 @@ describe('checkTaxRetirementEstate sections', () => {
       { type: 'expense', amount: 50000, date: `2026-${m}-10`, category: 'Rent' },
     ]);
     const p = run({ profile: profile({ incomeType: 'self_employed' }), taxProfile: taxProfile({ regime: 'new', grossAnnualIncome: null }), txns });
+    expect(sec(p, 'tax').status).toBe('watch'); // no payment visible in the books: say so, do not accuse
+    expect(sec(p, 'tax').headline).toMatch(/may be overdue/i);
+  });
+  it('a payment in the books that falls short of the instalment is act', () => {
+    const txns = ['07', '08', '09', '10', '11'].flatMap((m) => [
+      { type: 'income', amount: 400000, date: `2026-${m}-05`, category: 'Sales' },
+      { type: 'expense', amount: 50000, date: `2026-${m}-10`, category: 'Rent' },
+    ]).concat([{ type: 'expense', amount: 1000, date: '2026-08-01', category: 'Advance tax' }]);
+    const p = run({ profile: profile({ incomeType: 'self_employed' }), taxProfile: taxProfile({ regime: 'new', grossAnnualIncome: null }), txns });
     expect(sec(p, 'tax').status).toBe('act');
-    expect(sec(p, 'tax').headline).toMatch(/overdue/i);
+  });
+  it('"Taxi" is not a tax payment', () => {
+    const txns = ['07', '08', '09', '10', '11'].flatMap((m) => [
+      { type: 'income', amount: 400000, date: `2026-${m}-05`, category: 'Sales' },
+      { type: 'expense', amount: 500, date: `2026-${m}-10`, category: 'Taxi' },
+    ]);
+    const p = run({ profile: profile({ incomeType: 'business' }), taxProfile: taxProfile({ regime: 'new', grossAnnualIncome: null }), txns });
+    expect(sec(p, 'tax').headline).toMatch(/may be overdue/i);
   });
   it('tax payments in the books reduce what is due', () => {
     const txns = ['07', '08', '09'].flatMap((m) => [
@@ -124,5 +140,30 @@ describe('checkTaxRetirementEstate sections', () => {
   it('the shipped pillar never puts private values in headline-only fields', () => {
     const p = run({ profile: profile(), taxProfile: taxProfile({ grossAnnualIncome: 2345678 }) });
     expect(p.headline).not.toMatch(/2345678|2,345,678/);
+  });
+
+  it('pillar headline carries no money figures (it reaches the model)', () => {
+    const p = run({ profile: profile(), taxProfile: taxProfile({ grossAnnualIncome: 250000 }) });
+    expect(p.status).toBe('act');
+    expect(p.headline).not.toMatch(/\d/);
+  });
+  it('salaried on the dearer regime within 10% is watch, never "cheaper"', () => {
+    const p = run({ profile: profile(), taxProfile: taxProfile({ grossAnnualIncome: 600000, regime: 'old' }) });
+    expect(sec(p, 'tax').status).toBe('watch');
+    expect(sec(p, 'tax').headline).not.toMatch(/Your old regime is the cheaper/);
+  });
+  it('foreign shares and crypto are left out of the gain estimate', () => {
+    const p = run({ profile: profile(), taxProfile: taxProfile({ grossAnnualIncome: 250000 }), holdings: [
+      { name: 'BTC', type: 'stock', value: 200000, assetClass: 'equity', cost: 100000, acquiredAt: new Date('2020-01-01'), listed: false } ] });
+    expect(sec(p, 'tax').metrics.find((m) => m.label.startsWith('Tax if you sold'))).toBeUndefined();
+  });
+  it('retired user gets no monthly-gap metric', () => {
+    const p = run({ age: 70, profile: profile(), taxProfile: taxProfile(), annualExpense: 600000, retirementAccounts: [{ type: 'EPF', balance: 1e6, monthlyContribution: 0 }] });
+    expect(sec(p, 'retirement').metrics.find((m) => m.label === 'Extra saving a month')).toBeUndefined();
+  });
+  it('estate headline uses the singular for one account', () => {
+    const p = run({ profile: profile(), taxProfile: taxProfile(), estateItems: [
+      { kind: 'will', hasNominee: false, lastReviewed: now }, { kind: 'bank', hasNominee: false, lastReviewed: now }] });
+    expect(sec(p, 'estate').headline).toBe('1 account has no nominee');
   });
 });

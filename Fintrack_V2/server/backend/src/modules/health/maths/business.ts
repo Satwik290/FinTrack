@@ -1,9 +1,11 @@
 import type { TaxRules } from '../rules/tax/types';
 import { regimeTax } from './regime';
 
+export const TAX_PAYMENT = /^\s*(advance|income|self[- ]assessment)?\s*tax\b/i;
+
 /** Annualises the months present. null with fewer than 3 distinct months of rows. */
 export function estimateBusinessTax(
-  txns: { type: string; amount: number; date: string }[],
+  txns: { type: string; amount: number; date: string; category?: string }[],
   _today: Date,
   rules: TaxRules,
   regime: 'old' | 'new',
@@ -15,7 +17,7 @@ export function estimateBusinessTax(
   let expense = 0;
   for (const t of txns) {
     if (t.type === 'income') income += t.amount;
-    else if (t.type === 'expense') expense += t.amount;
+    else if (t.type === 'expense' && !TAX_PAYMENT.test(t.category ?? '')) expense += t.amount; // tax paid is not a business cost
   }
   const f = 12 / months.size;
   const annualIncome = income * f;

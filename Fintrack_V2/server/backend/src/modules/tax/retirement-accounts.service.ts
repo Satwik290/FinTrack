@@ -9,7 +9,7 @@ export class RetirementAccountsService {
     return this.prisma.retirementAccount.findMany({ where: { userId }, orderBy: { updatedAt: 'desc' } });
   }
   add(userId: string, dto: { type: string; balance: number; monthlyContribution?: number | null }) {
-    return this.prisma.retirementAccount.create({ data: { userId, ...dto } });
+    return this.prisma.retirementAccount.create({ data: { ...dto, userId } });
   }
   async remove(userId: string, id: string) {
     await this.prisma.retirementAccount.findFirstOrThrow({ where: { id, userId } });

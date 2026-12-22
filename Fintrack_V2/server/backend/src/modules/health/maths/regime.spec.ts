@@ -47,3 +47,16 @@ describe('taxableFor / compare / headroom', () => {
     expect(deductionHeadroom(F)[0].left).toBe(50000);
   });
 });
+
+describe('rebate marginal relief', () => {
+  const mr = { ...F.regimes.new, rebate: { incomeUpTo: 150000, maxRebate: 5000, marginalRelief: true } };
+  it('just above the limit tax never exceeds the income above the limit', () => {
+    expect(regimeTax(mr, 150500).total).toBe(500);
+  });
+  it('far above the limit the relief no longer applies', () => {
+    expect(regimeTax(mr, 190000).total).toBe(9000);
+  });
+  it('without the flag there is no relief (old regime)', () => {
+    expect(regimeTax(F.regimes.old, 150500).total).toBeCloseTo(5050);
+  });
+});

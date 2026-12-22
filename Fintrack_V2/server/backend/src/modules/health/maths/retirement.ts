@@ -21,6 +21,6 @@ export function retirementPlan(
   const projectedCorpus = fv(saving, r.returnRate, months, corpus);
   const need = targetCorpus - fv(0, r.returnRate, months, corpus);
   const perUnit = fv(1, r.returnRate, months) || 1;
-  const monthlyGap = need <= 0 ? 0 : Math.max(0, need / perUnit - saving);
+  const monthlyGap = need <= 0 || months === 0 ? 0 : Math.max(0, need / perUnit - saving);
   return { yearsLeft, targetCorpus, projectedCorpus, paceRatio: projectedCorpus / targetCorpus, monthlyGap };
 }

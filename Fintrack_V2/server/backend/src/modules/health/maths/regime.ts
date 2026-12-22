@@ -13,6 +13,8 @@ export function regimeTax(r: RegimeRules, taxableIncome: number): { tax: number;
     if (income <= top) break;
   }
   if (r.rebate && income <= r.rebate.incomeUpTo) tax = Math.max(0, tax - r.rebate.maxRebate);
+  // Marginal relief: just above the rebate limit, tax never exceeds the income above the limit.
+  else if (r.rebate?.marginalRelief && income > r.rebate.incomeUpTo) tax = Math.min(tax, income - r.rebate.incomeUpTo);
   // Highest surcharge band whose threshold the income exceeds; no marginal relief.
   const band = [...r.surcharge].sort((a, b) => b.above - a.above).find((b) => income > b.above);
   if (band) tax += tax * band.rate;

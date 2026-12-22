@@ -6,11 +6,11 @@ const ago = (days: number) => new Date(today.getTime() - days * 86400000);
 const h = (o: Partial<Parameters<typeof indicativeGainTax>[1]> = {}) => ({ cost: 100000, value: 150000, cls: 'listedEquity' as const, acquiredAt: ago(400), ...o });
 
 describe('capital gains', () => {
-  it('exactly at the threshold is long-term', () => {
-    expect(holdingPeriod(ago(365), 'listedEquity', today, F).isLongTerm).toBe(true);
+  it('exactly at the threshold is still short-term (law says more than 12 months)', () => {
+    expect(holdingPeriod(ago(365), 'listedEquity', today, F)).toMatchObject({ isLongTerm: false, daysToLongTerm: 1 });
   });
-  it('one day before is short-term with daysToLongTerm 1', () => {
-    expect(holdingPeriod(ago(364), 'listedEquity', today, F)).toMatchObject({ isLongTerm: false, daysToLongTerm: 1 });
+  it('one day past the threshold is long-term', () => {
+    expect(holdingPeriod(ago(366), 'listedEquity', today, F)).toMatchObject({ isLongTerm: true, daysToLongTerm: 0 });
   });
   it('no purchase date returns known false and term unknown', () => {
     expect(holdingPeriod(null, 'listedEquity', today, F).known).toBe(false);
@@ -29,5 +29,9 @@ describe('capital gains', () => {
     const r = portfolioGainTax(F, [h(), h()], today);
     expect(r.items.map((i) => i.exemptionApplied)).toEqual([10000, 0]);
     expect(r.total).toBe(4000 + 5000);
+  });
+  it('listed equity and equity funds share one annual exemption', () => {
+    const r = portfolioGainTax(F, [h(), h({ cls: 'equityFund' })], today);
+    expect(r.items.map((i) => i.exemptionApplied)).toEqual([10000, 0]);
   });
 });
