@@ -1,5 +1,6 @@
 import type { Facts, Pillar, Rules, Status } from '../health.types';
 import { fmt, pct } from './format';
+import { bucketTotal, isSorted } from '../derive/buckets';
 
 const base = { id: 'cashflow', name: 'Income and cash flow', advisor: 'CA' } as const;
 
@@ -28,6 +29,10 @@ export function checkCashflow(f: Facts, r: Rules): Pillar {
   const rate = (f.avgIncome - f.avgExpense) / f.avgIncome;
   let status: Status = rate >= r.savingsRateTarget ? 'good' : rate >= r.savingsRateMin ? 'watch' : 'act';
 
+  const sortedSplit = isSorted(f.buckets);
+  const needsShare = sortedSplit ? f.buckets.need / f.avgIncome : 0;
+  if (needsShare > r.needsShareWatch && status === 'good') status = 'watch';
+
   const over = f.budgets.filter((b) => (f.currentMonth.byCategory[b.category] ?? 0) > b.monthlyLimit);
   if (over.length > 0 && status === 'good') status = 'watch';
 
@@ -40,16 +45,37 @@ export function checkCashflow(f: Facts, r: Rules): Pillar {
     }
   }
 
+  const notes: string[] = [];
+  if (leak) notes.push(`${leak.cat} is up ${pct(leak.growth)} on your 3-month average.`);
+  if (f.subscriptions.length > 0) {
+    const yearly = f.subscriptions.reduce((s, x) => s + x.monthly * 12, 0);
+    notes.push(`Your subscriptions cost about ${fmt(yearly)} a year (${f.subscriptions.map((s) => s.merchant).join(', ')}).`);
+  }
+  if (f.lifestyleGap != null && f.lifestyleGap >= r.lifestyleGapPoints) {
+    notes.push(`Your spending has grown faster than your income, by about ${Math.round(f.lifestyleGap)} points over the year.`);
+  }
+  const total = bucketTotal(f.buckets);
+  if (total > 0 && f.buckets.unsorted / total > 0.3) {
+    notes.push(`${pct(f.buckets.unsorted / total)} of your spending is not sorted into needs or wants yet.`);
+  }
+
+  const metrics = [
+    { label: 'Savings rate', value: pct(rate) },
+    { label: 'Budgets over limit', value: String(over.length) },
+    { label: 'Average monthly spend', value: fmt(f.avgExpense) },
+  ];
+  if (sortedSplit) {
+    const share = (n: number) => String(Math.round((n / f.avgIncome) * 100));
+    metrics.push({ label: 'Needs / wants / savings', value: `${share(f.buckets.need)} / ${share(f.buckets.want)} / ${share(f.buckets.saving)}` });
+  }
+  if (f.passiveIncomeAvg > 0) metrics.push({ label: 'Passive income', value: pct(f.passiveIncomeAvg / f.avgIncome) });
+
   return {
     ...base,
     status,
     headline: rate >= 0 ? `You keep ${pct(rate)} of what you earn` : 'You are spending more than you earn',
-    metrics: [
-      { label: 'Savings rate', value: pct(rate) },
-      { label: 'Budgets over limit', value: String(over.length) },
-      { label: 'Average monthly spend', value: fmt(f.avgExpense) },
-    ],
-    note: leak ? `${leak.cat} is up ${pct(leak.growth)} on your 3-month average.` : undefined,
+    metrics,
+    note: notes.length ? notes.join(' ') : undefined,
     next:
       status === 'good'
         ? { label: 'Put the extra into a goal', kind: 'open', target: '/goals' }

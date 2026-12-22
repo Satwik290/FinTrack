@@ -15,6 +15,14 @@ export function splitBuckets(txns: Tx[], monthKeys: string[]): Record<Bucket, nu
   return out;
 }
 
+export const bucketTotal = (b: Record<Bucket, number>): number => b.need + b.want + b.saving + b.unsorted;
+
+/** Enough spending is categorised (at most 30% unsorted) to trust the split. */
+export const isSorted = (b: Record<Bucket, number>): boolean => {
+  const t = bucketTotal(b);
+  return t > 0 && b.unsorted / t <= 0.3;
+};
+
 /** Monthly average of passive income: explicit stream wins, else the category decides. */
 export function passiveIncomeAverage(txns: Tx[], monthKeys: string[]): number {
   if (monthKeys.length === 0) return 0;

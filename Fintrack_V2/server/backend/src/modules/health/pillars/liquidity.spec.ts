@@ -58,3 +58,17 @@ describe('checkLiquidity', () => {
     expect(p.metrics.some((m) => /estimate/i.test(m.label))).toBe(true);
   });
 });
+
+describe('checkLiquidity needs-only', () => {
+  const sorted = { need: 35000, want: 25000, saving: 10000, unsorted: 0 };
+  it('uses needs-only expenses when buckets are sorted', () => {
+    const p = checkLiquidity(baseFacts({ avgExpense: 70000, needsExpense: 35000, buckets: sorted, liquid: 210000 }), IN);
+    expect(p.status).toBe('good'); // 6 months of needs, only 3 of all spend
+    expect(p.note ?? '').toMatch(/essential/i);
+  });
+  it('falls back to all expenses and says so when nothing is sorted', () => {
+    const p = checkLiquidity(baseFacts({ avgExpense: 70000, liquid: 210000, buckets: { need: 0, want: 0, saving: 0, unsorted: 70000 } }), IN);
+    expect(p.status).toBe('watch');
+    expect(p.note ?? '').toMatch(/all your spending/i);
+  });
+});
