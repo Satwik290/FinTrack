@@ -1,0 +1,53 @@
+import { checkLiquidity } from './liquidity';
+import { baseFacts, noBadNumbers } from './fixture';
+import { IN } from '../rules/IN';
+
+describe('checkLiquidity', () => {
+  it('is good at 7 months', () => {
+    const p = checkLiquidity(baseFacts({ avgExpense: 50000, liquid: 350000 }), IN);
+    expect(p.status).toBe('good');
+    expect(p.advisor).toBe('CFA');
+    expect(p.id).toBe('liquidity');
+  });
+
+  it('is watch at 4 months', () => {
+    expect(checkLiquidity(baseFacts({ avgExpense: 50000, liquid: 200000 }), IN).status).toBe('watch');
+  });
+
+  it('is act at 1 month', () => {
+    expect(checkLiquidity(baseFacts({ avgExpense: 50000, liquid: 50000 }), IN).status).toBe('act');
+  });
+
+  it('is nodata when expenses are zero', () => {
+    const p = checkLiquidity(baseFacts({ avgExpense: 0, liquid: 10000 }), IN);
+    expect(p.status).toBe('nodata');
+    expect(noBadNumbers(p)).toBe(true);
+  });
+
+  it('is nodata when history is thin', () => {
+    expect(checkLiquidity(baseFacts({ thin: true }), IN).status).toBe('nodata');
+  });
+
+  it('lists goals due within 24 months as keep-out-of-market-risk', () => {
+    const p = checkLiquidity(
+      baseFacts({
+        avgExpense: 50000,
+        liquid: 350000,
+        goals: [
+          { name: 'Trip', targetAmount: 50000, currentAmount: 0, monthsLeft: 10 },
+          { name: 'Retire', targetAmount: 9e6, currentAmount: 0, monthsLeft: 200 },
+          { name: 'Undated', targetAmount: 1000, currentAmount: 0, monthsLeft: null },
+        ],
+      }),
+      IN,
+    );
+    expect(p.note).toContain('Trip');
+    expect(p.note).not.toContain('Retire');
+    expect(p.note).not.toContain('Undated');
+  });
+
+  it('labels the cash figure as an estimate', () => {
+    const p = checkLiquidity(baseFacts({ avgExpense: 50000, liquid: 350000 }), IN);
+    expect(p.metrics.some((m) => /estimate/i.test(m.label))).toBe(true);
+  });
+});
