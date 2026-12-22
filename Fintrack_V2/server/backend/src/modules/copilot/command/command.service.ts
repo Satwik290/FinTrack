@@ -8,11 +8,22 @@ import { createTransactionSchema } from '../../transactions/transaction.schema';
 import { CreateBudgetSchema } from '../../budgets/budget.schema';
 import { CreateGoalSchema } from '../../goals/goal.schema';
 import { parseCommand, type ParseResult } from './parser';
+import { adviceTopic, isQuestion, portfolioAnswer, taxAnswer, type AdviceResult, type AdvisorId, type Filing } from './advisor';
+import { billAction, holdingsAnswer, taxDocAnswer } from './documents';
+import { loadRaw } from '../../health/facts.loader';
+import { buildFacts } from '../../health/facts';
+import { getRules } from '../../health/rules';
+import { getTaxRules } from '../../health/rules/tax';
+
+export type CommandResult = (ParseResult & { advisor?: AdvisorId }) | AdviceResult;
+const ACTION_ADVISOR = { add_transaction: 'ca', set_budget: 'ca', create_goal: 'cfa' } as const;
+const FILING_OF: Record<string, Filing> = { salaried: 'salaried', 'self-employed': 'self', self: 'self', business: 'business' };
 
 export const commandBody = z.object({
   text: z.string().max(500),
   locale: z.string().max(20).optional(),
   currency: z.string().max(3).optional(),
+  filing: z.enum(['salaried', 'self', 'business']).optional(),
   fill: z
     .object({
       amount: z.number().positive().optional(),
@@ -30,6 +41,12 @@ const today = () => {
 };
 
 // Same schemas the REST endpoints use, plus the future-date rule the preview already applied.
+export const documentBody = z.object({
+  kind: z.enum(['bill', 'tax', 'portfolio']),
+  text: z.string().max(20000),
+  currency: z.string().max(3).optional(),
+});
+
 export const confirmBody = z.object({
   action: z.discriminatedUnion('type', [
     z.object({
@@ -53,18 +70,54 @@ export class CommandService {
   ) {}
 
   /** Parse only. Writes nothing. */
-  async parse(userId: string, raw: unknown): Promise<ParseResult> {
+  async parse(userId: string, raw: unknown): Promise<CommandResult> {
     const body = this.check(commandBody, raw);
+    const topic = adviceTopic(body.text);
+    if (topic && isQuestion(body.text)) return this.advise(userId, topic, body);
     const rows = await this.prisma.transaction
       .groupBy({ by: ['category'], where: { userId }, _count: { category: true }, orderBy: { _count: { category: 'desc' } }, take: 8 })
       .catch(() => []);
-    return parseCommand(body.text, {
+    const parsed = parseCommand(body.text, {
       now: new Date(),
       locale: body.locale,
       currency: body.currency,
       fill: body.fill,
       categories: rows.map((r) => r.category),
     });
+    if (parsed.kind === 'none' && topic) return this.advise(userId, topic, body);
+    if (parsed.kind === 'action') return { ...parsed, advisor: ACTION_ADVISOR[parsed.action.type] };
+    return parsed;
+  }
+
+  /** Text that the user's device already read from a photo. Same preview-then-confirm rules as typed commands. */
+  async document(userId: string, raw: unknown): Promise<CommandResult> {
+    const body = this.check(documentBody, raw);
+    const { facts, taxRules, gate, currency, now } = await this.context(userId, body.currency);
+    if (body.kind === 'bill') {
+      const r = billAction(body.text, now, currency);
+      return r.kind === 'action' ? { ...r, advisor: 'ca' } : r;
+    }
+    if (body.kind === 'tax') return taxDocAnswer(body.text, taxRules, gate, now, currency);
+    void facts;
+    return holdingsAnswer(body.text, currency);
+  }
+
+  private async context(userId: string, cur?: string) {
+    const now = new Date();
+    const raw = await loadRaw(this.prisma, userId, now);
+    const region = raw.profile?.region ?? 'IN';
+    const facts = buildFacts(raw, now, region);
+    const got = getTaxRules(region, now);
+    const currency = cur ?? (raw.profile as { currency?: string } | null)?.currency ?? 'INR';
+    const gate = 'reason' in got ? ({ region: 'Tax checks are not available for your region yet.', expired: 'Tax rules for this year are out of date, so I am not guessing.', unreviewed: 'Tax checks are being reviewed by a CA, so the numbers are held back for now.' }[got.reason]) : '';
+    return { now, region, facts, currency, taxRules: 'rules' in got ? got.rules : null, gateReason: 'reason' in got ? got.reason : undefined, gate };
+  }
+
+  private async advise(userId: string, topic: NonNullable<ReturnType<typeof adviceTopic>>, body: z.infer<typeof commandBody>): Promise<CommandResult> {
+    const c = await this.context(userId, body.currency);
+    if (topic === 'portfolio') return portfolioAnswer(c.facts, getRules(c.region), c.currency);
+    const filing = body.filing ?? FILING_OF[c.facts.profile?.incomeType ?? ''] ?? 'salaried';
+    return taxAnswer(topic, body.text, { rules: c.taxRules, gate: c.gateReason, filing, facts: c.facts, now: c.now, currency: c.currency, fillAmount: body.fill?.amount });
   }
 
   /** Re-validates, then calls the same service the REST endpoint calls. */

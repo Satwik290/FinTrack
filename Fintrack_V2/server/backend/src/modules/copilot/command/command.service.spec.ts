@@ -30,3 +30,27 @@ describe('CommandService', () => {
     await expect(svc.confirm('u1', { action: { type: 'delete_all', data: {} } })).rejects.toBeInstanceOf(BadRequestException);
   });
 });
+
+describe('CommandService advisors', () => {
+  // Empty account: every model answers with no rows.
+  const empty = new Proxy({}, { get: () => ({ findMany: async () => [], findFirst: async () => null, findUnique: async () => null, groupBy: async () => [] }) }) as never;
+  const svc2 = new CommandService(empty, { create } as never, { create } as never, { create } as never);
+
+  it('tax answers are held back while the rules table is unreviewed', async () => {
+    const r = await svc2.parse('u1', { text: 'Old or new regime on 14 lakh?' });
+    expect(r).toMatchObject({ kind: 'answer', advisor: 'ca', card: { big: 'Not yet' } });
+    expect(create).not.toHaveBeenCalled();
+  });
+  it('a portfolio question goes to the CFA', async () => {
+    expect(await svc2.parse('u1', { text: 'Is my portfolio balanced?' })).toMatchObject({ kind: 'answer', advisor: 'cfa' });
+  });
+  it('a goal command is tagged for the CFA, an expense for the CA', async () => {
+    expect(await svc2.parse('u1', { text: 'save 3 lakh for emergency fund by december 2027' })).toMatchObject({ advisor: 'cfa' });
+    expect(await svc2.parse('u1', { text: 'spent 450 on swiggy' })).toMatchObject({ advisor: 'ca' });
+  });
+  it('a document read never writes', async () => {
+    const r = await svc2.document('u1', { kind: 'bill', text: 'Cafe Roma\nGrand Total 450.00' });
+    expect(r).toMatchObject({ kind: 'action', advisor: 'ca' });
+    expect(create).not.toHaveBeenCalled();
+  });
+});

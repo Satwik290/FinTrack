@@ -3,7 +3,7 @@ import { DEFAULT_CATEGORIES, EXPENSE_WORDS, INCOME_WORDS, lookupCategory } from 
 /** Pure rule-based command parser. No I/O, no model. Same input, same output. */
 
 export type Action =
-  | { type: 'add_transaction'; currency?: string; data: { amount: number; category: string; type: 'income' | 'expense'; merchant: string; date: string } }
+  | { type: 'add_transaction'; currency?: string; data: { amount: number; category: string; type: 'income' | 'expense'; merchant: string; date: string; note?: string } }
   | { type: 'set_budget'; currency?: string; data: { category: string; limit: number; period: 'monthly' | 'yearly' } }
   | { type: 'create_goal'; currency?: string; data: { title: string; target: number; deadline: string } };
 
@@ -27,8 +27,8 @@ const SYM: Record<string, string> = { INR: '₹', USD: '$', EUR: '€', GBP: '£
 const UNIT: Record<string, number> = { k: 1e3, thousand: 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, crore: 1e7, crores: 1e7, cr: 1e7, m: 1e6, mn: 1e6, million: 1e6 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const title = (s: string) => s.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+export const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const title = (s: string) => s.replace(/\b[a-z]/g, (c) => c.toUpperCase());
 const strip = (s: string, re: RegExp) => s.replace(re, ' ');
 
 function normalise(text: string): string {
@@ -77,7 +77,7 @@ interface AmountHit { amount?: number; currency?: string; rest: string }
 const SYMS = '₹|rs\\.?|inr|\\$|usd|€|eur|£|gbp';
 const AMOUNT_RE = new RegExp(`(?:(${SYMS})\\s*)?(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:(thousand|lakhs?|lacs?|crores?|million|mn|cr|k|m)(?![a-z]))?\\s*(?:(${SYMS}|rupees|dollars?|euros?|pounds?)(?![a-z]))?`);
 
-function parseAmount(text: string): AmountHit {
+export function parseAmount(text: string): AmountHit {
   const m = text.match(AMOUNT_RE);
   if (!m) return { rest: text };
   const n = Number(m[2].replace(/,/g, '')) * (m[3] ? UNIT[m[3]] : 1);

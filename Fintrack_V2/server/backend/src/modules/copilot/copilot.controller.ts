@@ -23,6 +23,12 @@ export class CopilotController {
     return this.command.parse(user.sub, body);
   }
 
+  /** Text read on the user's device from a bill, tax document or holdings screenshot. Parse only. */
+  @Post('command/document')
+  document(@CurrentUser() user: RequestUser, @Body() body: unknown) {
+    return this.command.document(user.sub, body);
+  }
+
   /** The only route that writes. Re-validates the (possibly edited) action. */
   @Post('command/confirm')
   confirm(@CurrentUser() user: RequestUser, @Body() body: unknown) {
