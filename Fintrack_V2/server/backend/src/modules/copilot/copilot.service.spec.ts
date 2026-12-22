@@ -43,3 +43,27 @@ describe('CopilotService without a model key', () => {
     expect(await svc.greeting('u1')).toContain('About 4 months of expenses covered');
   });
 });
+
+describe('CopilotService privacy', () => {
+  it('sensitive profile data never reaches the model prompt', async () => {
+    const sensitive: HealthReport = {
+      ...report,
+      pillars: [
+        { id: 'debt', name: 'Debt and credit', advisor: 'CA', status: 'good', headline: 'No loans, nothing to pay down',
+          metrics: [{ label: 'Credit score', value: '812' }, { label: 'Target equity', value: '64%' }] },
+        { id: 'habits', name: 'Habits and hygiene', advisor: 'CA', status: 'watch', headline: 'A few habits to tidy',
+          metrics: [{ label: 'Key papers noted', value: '1 of 3' }], note: 'Note where your will papers are kept: locker 4.' },
+      ],
+    };
+    let seen = '';
+    const svc = new CopilotService(prisma, config('k'), { getReport: async () => sensitive } as never);
+    (svc as any).genAI = {
+      getGenerativeModel: () => ({ generateContent: async (p: string) => { seen = p; return { response: { text: () => 'ok' } }; } }),
+    };
+    await svc.processQuery('u1', 'how am I doing');
+    expect(seen).not.toContain('812');
+    expect(seen).not.toContain('64%');
+    expect(seen).not.toContain('locker 4');
+    expect(seen).toContain('No loans, nothing to pay down'); // headlines still go through
+  });
+});

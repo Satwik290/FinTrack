@@ -58,7 +58,8 @@ export class CopilotService {
     if (!this.genAI) return this.fallback(transcript, report);
     const snapshot = {
       ...(await this.buildFullSnapshot(userId)),
-      health: (report?.pillars ?? []).map(({ id, status, headline, metrics }) => ({ id, status, headline, metrics })),
+      // Headlines only: metrics can carry credit score, age-derived targets or other private details.
+      health: (report?.pillars ?? []).map(({ id, status, headline }) => ({ id, status, headline })),
     };
 
     const systemPrompt = `
