@@ -86,3 +86,25 @@ describe('answerFrom', () => {
     expect(answerFrom('emergency fund?', nd)).toBeNull();
   });
 });
+
+describe('answerFrom tax, retirement and estate', () => {
+  const tre: Pillar = {
+    id: 'tax-retirement-estate', name: 'Tax, retirement and estate', advisor: 'CA', status: 'act',
+    headline: 'Tax: x', metrics: [], note: 'Estimate.',
+    sections: [
+      { id: 'tax', title: 'Tax', status: 'act', headline: 'The new regime would save about 2,000', metrics: [], note: 'Estimate for FY 2026-27, confirm with your CA before filing.' },
+      { id: 'retirement', title: 'Retirement', status: 'watch', headline: 'You are at 80% of the pace you need', metrics: [] },
+      { id: 'estate', title: 'Estate', status: 'nodata', headline: 'No accounts or will recorded yet', metrics: [] },
+    ],
+  };
+  it('"old or new regime" returns the tax section headline', () => {
+    expect(answerFrom('old or new regime for me', report([tre]))).toContain('The new regime would save about 2,000');
+  });
+  it('"how is my retirement" returns the retirement section', () => {
+    expect(answerFrom('how is my retirement', report([tre]))).toContain('80% of the pace');
+  });
+  it('a nodata pillar returns its gate message for a tax question', () => {
+    const gated: Pillar = { ...tre, status: 'nodata', headline: 'Tax checks are being reviewed', note: undefined, sections: undefined };
+    expect(answerFrom('which regime saves tax', report([gated]))).toContain('Tax checks are being reviewed');
+  });
+});

@@ -66,4 +66,23 @@ describe('CopilotService privacy', () => {
     expect(seen).not.toContain('locker 4');
     expect(seen).toContain('No loans, nothing to pay down'); // headlines still go through
   });
+
+  it('tax, retirement and estate values never reach the model prompt', async () => {
+    const tre: HealthReport = {
+      ...report,
+      pillars: [
+        { id: 'tax-retirement-estate', name: 'Tax, retirement and estate', advisor: 'CA', status: 'watch', headline: 'Retirement: you are behind',
+          metrics: [{ label: 'Income', value: '2345678' }], note: 'Balance 987654 nominee Meera',
+          sections: [{ id: 'estate', title: 'Estate', status: 'watch', headline: 'Nominee Meera 987654', metrics: [{ label: 'Gross', value: '2345678' }], note: 'Meera' }] },
+      ],
+    };
+    let seen = '';
+    const svc = new CopilotService(prisma, config('k'), { getReport: async () => tre } as never);
+    (svc as any).genAI = {
+      getGenerativeModel: () => ({ generateContent: async (p: string) => { seen = p; return { response: { text: () => 'ok' } }; } }),
+    };
+    await svc.processQuery('u1', 'how am I doing');
+    for (const v of ['2345678', '987654', 'Meera']) expect(seen).not.toContain(v);
+    expect(seen).toContain('Retirement: you are behind');
+  });
 });
