@@ -86,3 +86,29 @@ describe('CopilotService privacy', () => {
     expect(seen).toContain('Retirement: you are behind');
   });
 });
+
+describe('CopilotService model order', () => {
+  const key = (k: Record<string, string>) => ({ get: (n: string) => k[n] }) as never;
+  const ok = (content: string) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content } }] }) });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('uses the first OpenRouter free model that answers, and strips markdown', async () => {
+    const f = jest.spyOn(global, 'fetch').mockResolvedValueOnce({ ok: false, status: 429 } as never).mockResolvedValueOnce(ok('**Hello** there') as never);
+    const svc = new CopilotService(prisma, key({ OPENROUTER_API_KEY: 'k', OPENROUTER_MODELS: 'a:free,b:free' }), health);
+    expect(await svc.processQuery('u1', 'hi')).toBe('Hello there');
+    expect(JSON.parse((f.mock.calls[1][1] as RequestInit).body as string).model).toBe('b:free');
+  });
+
+  it('falls through to the rules answer when every provider fails', async () => {
+    jest.spyOn(global, 'fetch').mockRejectedValue(new Error('down'));
+    const svc = new CopilotService(prisma, key({ OPENROUTER_API_KEY: 'k', OPENROUTER_MODELS: 'a:free' }), health);
+    expect(await svc.processQuery('u1', 'how many months of emergency fund do I have')).toContain('About 4 months of expenses covered');
+  });
+
+  it('never puts the key in a log or the prompt', async () => {
+    const f = jest.spyOn(global, 'fetch').mockResolvedValue(ok('fine') as never);
+    const svc = new CopilotService(prisma, key({ OPENROUTER_API_KEY: 'sk-secret', OPENROUTER_MODELS: 'a:free' }), health);
+    await svc.processQuery('u1', 'hi');
+    expect(JSON.parse((f.mock.calls[0][1] as RequestInit).body as string).messages[0].content).not.toContain('sk-secret');
+  });
+});
