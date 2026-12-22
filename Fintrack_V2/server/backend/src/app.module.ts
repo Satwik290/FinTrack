@@ -16,6 +16,7 @@ import { InsuranceModule } from './modules/insurance/insurance.module';
 import { CopilotModule } from './modules/copilot/copilot.module';
 import { GoalsModule } from './modules/goals/goal.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { HealthModule } from './modules/health/health.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     CopilotModule,
     GoalsModule,
     DashboardModule,
+    HealthModule,
   ],
   controllers: [AppController],
   providers: [AppService],
