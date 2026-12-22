@@ -1,0 +1,74 @@
+import { greetingFrom, answerFrom } from './copy';
+import type { HealthReport, Pillar, Status } from './health.types';
+
+const p = (id: Pillar['id'], name: string, status: Status, headline: string, next?: string): Pillar => ({
+  id,
+  name,
+  advisor: 'CA',
+  status,
+  headline,
+  metrics: [],
+  next: next ? { label: next, kind: 'open', target: '/x' } : undefined,
+});
+const report = (pillars: Pillar[]): HealthReport => ({
+  score: 50,
+  covered: pillars.filter((x) => x.status !== 'nodata').length,
+  total: 6,
+  region: 'IN',
+  pillars,
+});
+
+describe('greetingFrom', () => {
+  it('names the act pillar first', () => {
+    const r = report([
+      p('cashflow', 'Income and cash flow', 'good', 'You keep 25% of what you earn'),
+      p('debt', 'Debt and credit', 'act', 'Loan payments take 45% of your income'),
+    ]);
+    expect(greetingFrom(r)).toContain('Loan payments take 45% of your income');
+  });
+
+  it('falls back to a good pillar', () => {
+    const r = report([p('cashflow', 'Income and cash flow', 'good', 'You keep 25% of what you earn')]);
+    expect(greetingFrom(r)).toContain('You keep 25% of what you earn');
+  });
+
+  it('uses a watch pillar before a good one', () => {
+    const r = report([
+      p('cashflow', 'Income and cash flow', 'good', 'You keep 25% of what you earn'),
+      p('liquidity', 'Saving and liquidity', 'watch', 'About 4 months of expenses covered'),
+    ]);
+    expect(greetingFrom(r)).toContain('About 4 months of expenses covered');
+  });
+
+  it('for an empty report asks the user to add transactions', () => {
+    const r = report([p('cashflow', 'Income and cash flow', 'nodata', 'Nothing to check yet')]);
+    expect(greetingFrom(r)).toBe('Add a few transactions and I will start checking your money.');
+  });
+});
+
+describe('answerFrom', () => {
+  const r = report([
+    p('liquidity', 'Saving and liquidity', 'watch', 'About 4 months of expenses covered', 'Build your emergency fund'),
+    p('investing', 'Investing', 'good', 'Your investments are spread out'),
+  ]);
+
+  it('routes an emergency-fund question to liquidity', () => {
+    const a = answerFrom('how many months of emergency fund do I have', r);
+    expect(a).toContain('Saving and liquidity');
+    expect(a).toContain('About 4 months of expenses covered');
+    expect(a).toContain('Build your emergency fund');
+  });
+
+  it('routes a mutual fund question to investing, not liquidity', () => {
+    expect(answerFrom('is my mutual fund portfolio ok', r)).toContain('Investing');
+  });
+
+  it('returns null for an unrelated question', () => {
+    expect(answerFrom('what is the capital of France', r)).toBeNull();
+  });
+
+  it('returns null when the matching pillar has no data', () => {
+    const nd = report([p('liquidity', 'Saving and liquidity', 'nodata', 'Nothing to check yet')]);
+    expect(answerFrom('emergency fund?', nd)).toBeNull();
+  });
+});
