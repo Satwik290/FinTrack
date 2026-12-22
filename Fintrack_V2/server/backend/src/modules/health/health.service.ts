@@ -23,7 +23,9 @@ export function buildReport(pillars: Pillar[], region: string): HealthReport {
   return { score, covered: scored.length, total: 6, region, pillars };
 }
 
-const isEmptyAccount = (raw: RawData): boolean => Object.values(raw).every((rows) => rows.length === 0);
+// Only the money tables decide emptiness; profile, scores and notes alone are not money data.
+const MONEY_TABLES = ['transactions', 'budgets', 'goals', 'assets', 'liabilities', 'stocks', 'funds', 'insurance'] as const;
+const isEmptyAccount = (raw: RawData): boolean => MONEY_TABLES.every((k) => raw[k].length === 0);
 
 /** A brand-new account gets an honest "nothing to check" instead of verdicts on absence. */
 const asNoData = (p: Pillar): Pillar => ({

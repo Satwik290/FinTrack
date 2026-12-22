@@ -50,11 +50,24 @@ export function buildFacts(raw: RawData, now: Date, region: string): Facts {
     }
   }
 
+  const fundClass = (c = ''): 'equity' | 'debt' | 'other' => {
+    const l = c.toLowerCase();
+    return l.includes('equity') ? 'equity' : l.includes('debt') || l.includes('liquid') ? 'debt' : 'other';
+  };
+  // Liquidity flag: if the user flagged any asset, trust the flags; else fall back to Manual (A's rule).
+  const flagged = raw.assets.some((a) => a.isLiquid != null);
+  const isCash = (a: RawData['assets'][number]) => (flagged ? a.isLiquid === true : a.type === 'Manual');
   const holdings: Facts['holdings'] = [
-    ...raw.stocks.map((s) => ({ name: s.companyName, type: 'stock' as const, value: s.quantity * s.currentPrice })),
-    ...raw.funds.map((f) => ({ name: f.schemeName, type: 'fund' as const, value: f.units * f.currentNAV })),
-    ...raw.assets.map((a) => ({ name: a.name, type: 'manual' as const, value: a.currentValueInCents / 100 })),
+    ...raw.stocks.map((s) => ({ name: s.companyName, type: 'stock' as const, value: s.quantity * s.currentPrice, assetClass: 'equity' as const })),
+    ...raw.funds.map((f) => ({ name: f.schemeName, type: 'fund' as const, value: f.units * f.currentNAV, assetClass: fundClass(f.category) })),
+    ...raw.assets
+      .filter((a) => !(flagged && a.isLiquid === true))
+      .map((a) => ({ name: a.name, type: 'manual' as const, value: a.currentValueInCents / 100, assetClass: 'other' as const })),
   ];
+  const age = raw.profile?.birthYear != null && raw.profile.birthYear <= now.getFullYear() ? now.getFullYear() - raw.profile.birthYear : null;
+  const limited = raw.liabilities.filter((l) => (l.creditLimitInCents ?? 0) > 0);
+  const limitSum = limited.reduce((s, l) => s + (l.creditLimitInCents ?? 0), 0);
+  const latestScore = [...(raw.creditScores ?? [])].sort((a, b) => +b.recordedAt - +a.recordedAt)[0];
   const sips = raw.funds.filter((f) => f.isSIP);
 
   return {
@@ -81,13 +94,14 @@ export function buildFacts(raw: RawData, now: Date, region: string): Facts {
       currentAmount: g.currentAmount,
       monthsLeft: g.targetDate ? Math.max(0, monthsBetween(now, g.targetDate)) : null,
     })),
-    liquid: raw.assets.filter((a) => a.type === 'Manual').reduce((s, a) => s + a.currentValueInCents / 100, 0),
+    liquid: raw.assets.filter(isCash).reduce((s, a) => s + a.currentValueInCents / 100, 0),
     liabilities: raw.liabilities.map((l) => ({
       name: l.loanName,
       category: l.category,
       balance: l.remainingBalanceInCents / 100,
       emi: (l.emiInCents ?? 0) / 100,
       rate: l.interestRate,
+      limit: l.creditLimitInCents ? l.creditLimitInCents / 100 : null,
     })),
     holdings,
     sipCount: sips.length,
@@ -100,5 +114,17 @@ export function buildFacts(raw: RawData, now: Date, region: string): Facts {
         premium: Number(i.premiumAmount) / 100,
         nextDueDate: i.nextDueDate,
       })),
+    profile: raw.profile ?? null,
+    age,
+    creditScore: latestScore ? { latest: latestScore.score, bureau: latestScore.bureau } : null,
+    cardUtilisation: limitSum > 0 ? limited.reduce((s, l) => s + l.remainingBalanceInCents, 0) / limitSum : null,
+    documentKinds: [...new Set((raw.documentNotes ?? []).map((d) => d.kind))],
+    snapshotAgeDays: raw.snapshotAt ? Math.floor((now.getTime() - raw.snapshotAt.getTime()) / 86_400_000) : null,
+    // Filled by derive/* in Task 7.
+    needsExpense: 0,
+    buckets: { need: 0, want: 0, saving: 0, unsorted: 0 },
+    passiveIncomeAvg: 0,
+    subscriptions: [],
+    lifestyleGap: null,
   };
 }

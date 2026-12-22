@@ -21,6 +21,10 @@ const fakePrisma = (insuranceRows: unknown[] = []) => {
     stockHolding: none,
     mutualFundHolding: none,
     insurance: { findMany: jest.fn().mockResolvedValue(insuranceRows) },
+    userProfile: { findUnique: jest.fn().mockResolvedValue(null) },
+    creditScoreEntry: none,
+    documentNote: none,
+    netWorthSnapshot: { findFirst: jest.fn().mockResolvedValue(null) },
   } as never;
 };
 

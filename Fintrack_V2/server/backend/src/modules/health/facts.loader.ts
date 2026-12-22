@@ -8,7 +8,7 @@ const windowStart = (now: Date): string => {
 };
 
 export async function loadRaw(prisma: PrismaService, userId: string, now = new Date()): Promise<RawData> {
-  const [transactions, budgets, goals, assets, liabilities, stocks, funds, insurance] = await Promise.all([
+  const [transactions, budgets, goals, assets, liabilities, stocks, funds, insurance, profile, creditScores, documentNotes, snapshot] = await Promise.all([
     prisma.transaction.findMany({ where: { userId, date: { gte: windowStart(now) } } }),
     prisma.budget.findMany({ where: { userId } }),
     prisma.goal.findMany({ where: { userId } }),
@@ -17,6 +17,14 @@ export async function loadRaw(prisma: PrismaService, userId: string, now = new D
     prisma.stockHolding.findMany({ where: { userId } }),
     prisma.mutualFundHolding.findMany({ where: { userId } }),
     prisma.insurance.findMany({ where: { userId, isActive: true } }),
+    prisma.userProfile.findUnique({ where: { userId } }),
+    prisma.creditScoreEntry.findMany({ where: { userId }, orderBy: { recordedAt: 'desc' }, take: 12 }),
+    prisma.documentNote.findMany({ where: { userId }, select: { kind: true } }),
+    prisma.netWorthSnapshot.findFirst({ where: { userId }, orderBy: { timestamp: 'desc' } }),
   ]);
-  return { transactions, budgets, goals, assets, liabilities, stocks, funds, insurance };
+  return {
+    transactions, budgets, goals, assets, liabilities, stocks, funds, insurance,
+    profile, creditScores, documentNotes,
+    snapshotAt: snapshot?.timestamp ?? null,
+  };
 }

@@ -112,3 +112,57 @@ describe('buildFacts', () => {
     expect(f.holdings.filter((h) => h.type === 'fund')).toHaveLength(3);
   });
 });
+
+describe('buildFacts capture inputs', () => {
+  it('isLiquid true counts as cash and is excluded from holdings', () => {
+    const raw = empty();
+    raw.assets = [
+      { name: 'Savings', type: 'Manual', currentValueInCents: 100_000, isLiquid: true },
+      { name: 'Plot', type: 'Manual', currentValueInCents: 900_000, isLiquid: false },
+    ];
+    const f = buildFacts(raw, NOW, 'IN');
+    expect(f.liquid).toBe(1000);
+    expect(f.holdings.map((h) => h.name)).toEqual(['Plot']);
+  });
+  it('all-null isLiquid falls back to Manual assets', () => {
+    const raw = empty();
+    raw.assets = [{ name: 'Cash', type: 'Manual', currentValueInCents: 20_000, isLiquid: null }];
+    const f = buildFacts(raw, NOW, 'IN');
+    expect(f.liquid).toBe(200);
+    expect(f.holdings).toHaveLength(1);
+  });
+  it('age is null for a future birthYear and set otherwise', () => {
+    const p = (birthYear: number) => ({ birthYear, riskProfile: null, incomeType: null, dependents: null, region: 'IN', confirmedNoLoans: false, confirmedNoInsurance: false });
+    const raw = empty();
+    raw.profile = p(2030);
+    expect(buildFacts(raw, NOW, 'IN').age).toBeNull();
+    raw.profile = p(1990);
+    expect(buildFacts(raw, NOW, 'IN').age).toBe(36);
+  });
+  it('cardUtilisation is balance over limit, null without limits', () => {
+    const raw = empty();
+    raw.liabilities = [
+      { loanName: 'Card', category: 'Credit card', remainingBalanceInCents: 30_000, emiInCents: null, interestRate: 40, creditLimitInCents: 100_000 },
+      { loanName: 'Home', category: 'Home', remainingBalanceInCents: 9_000_000, emiInCents: null, interestRate: 8 },
+    ];
+    expect(buildFacts(raw, NOW, 'IN').cardUtilisation).toBeCloseTo(0.3);
+    raw.liabilities = [raw.liabilities[1]];
+    expect(buildFacts(raw, NOW, 'IN').cardUtilisation).toBeNull();
+  });
+  it('snapshotAgeDays counts days since the latest snapshot', () => {
+    const raw = empty();
+    raw.snapshotAt = new Date(2026, 10, 22);
+    expect(buildFacts(raw, NOW, 'IN').snapshotAgeDays).toBe(30);
+  });
+  it('latest credit score and document kinds are exposed', () => {
+    const raw = empty();
+    raw.creditScores = [
+      { score: 700, bureau: 'CIBIL', recordedAt: new Date(2026, 5, 1) },
+      { score: 760, bureau: 'CIBIL', recordedAt: new Date(2026, 10, 1) },
+    ];
+    raw.documentNotes = [{ kind: 'will' }, { kind: 'will' }, { kind: 'tax' }];
+    const f = buildFacts(raw, NOW, 'IN');
+    expect(f.creditScore).toEqual({ latest: 760, bureau: 'CIBIL' });
+    expect(f.documentKinds.sort()).toEqual(['tax', 'will']);
+  });
+});
