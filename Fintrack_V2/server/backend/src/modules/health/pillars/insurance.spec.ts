@@ -66,3 +66,29 @@ describe('checkInsurance', () => {
     expect(noBadNumbers(p)).toBe(true);
   });
 });
+
+describe('checkInsurance dependants and profile', () => {
+  const profile = (over = {}) => ({ birthYear: null, riskProfile: null, incomeType: null, dependents: null, region: 'IN', confirmedNoLoans: false, confirmedNoInsurance: false, ...over });
+  it('term cover is not required when dependents is 0', () => {
+    const p = checkInsurance(baseFacts({ profile: profile({ dependents: 0 }), insurance: [pol('HEALTH', 2_000_000)] }), IN);
+    expect(p.status).toBe('good');
+  });
+  it('term cover is required when dependents is 2', () => {
+    const p = checkInsurance(baseFacts({ profile: profile({ dependents: 2 }), insurance: [pol('HEALTH', 2_000_000)] }), IN);
+    expect(p.status).toBe('act');
+  });
+  it('health cover below the minimum is watch when a profile exists', () => {
+    const p = checkInsurance(baseFacts({ profile: profile({ dependents: 0 }), insurance: [pol('HEALTH', 300_000)] }), IN);
+    expect(p.status).toBe('watch');
+    expect(p.note).toMatch(/health cover/i);
+  });
+  it('confirmedNoInsurance with no policies is a calm watch naming health cover first', () => {
+    const p = checkInsurance(baseFacts({ profile: profile({ confirmedNoInsurance: true }) }), IN);
+    expect(p.status).toBe('watch');
+    expect(p.note).toMatch(/health cover/i);
+  });
+  it('unknown dependents adds a profile note', () => {
+    const p = checkInsurance(baseFacts({ profile: profile(), insurance: [pol('HEALTH', 2_000_000), pol('TERM_LIFE', 5_000_000)] }), IN);
+    expect(p.note).toMatch(/depend/i);
+  });
+});

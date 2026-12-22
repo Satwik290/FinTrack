@@ -63,3 +63,30 @@ describe('checkDebt', () => {
     expect(noBadNumbers(p)).toBe(true);
   });
 });
+
+describe('checkDebt capture additions', () => {
+  const profile = (over = {}) => ({ birthYear: null, riskProfile: null, incomeType: null, dependents: null, region: 'IN', confirmedNoLoans: false, confirmedNoInsurance: false, ...over });
+  const small = [loan('Car', 100_000, 5000, 9)];
+
+  it('confirmedNoLoans with no loans is good', () => {
+    const p = checkDebt(baseFacts({ profile: profile({ confirmedNoLoans: true }) }), IN);
+    expect(p.status).toBe('good');
+  });
+  it('score bands: 780 good, 720 watch, 650 act', () => {
+    const at = (latest: number) => checkDebt(baseFacts({ liabilities: small, creditScore: { latest, bureau: 'CIBIL' } }), IN).status;
+    expect(at(780)).toBe('good');
+    expect(at(720)).toBe('watch');
+    expect(at(650)).toBe('act');
+  });
+  it('card utilisation of 45% is at least watch', () => {
+    const p = checkDebt(baseFacts({ liabilities: small, cardUtilisation: 0.45 }), IN);
+    expect(p.status).toBe('watch');
+    expect(p.metrics.find((m) => m.label === 'Card utilisation')?.value).toBe('45%');
+  });
+  it('no score recorded adds an add-your-score action, not a verdict', () => {
+    const p = checkDebt(baseFacts({ liabilities: small }), IN);
+    expect(p.status).toBe('good');
+    expect(p.next?.label).toMatch(/credit score/i);
+    expect(p.metrics.find((m) => m.label === 'Credit score')?.value).toBe('Not added');
+  });
+});

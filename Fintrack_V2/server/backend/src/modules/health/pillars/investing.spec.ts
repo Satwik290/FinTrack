@@ -67,3 +67,36 @@ describe('checkInvesting', () => {
     expect(get('Stocks') + get('Funds') + get('Other')).toBe(100);
   });
 });
+
+describe('checkInvesting target allocation', () => {
+  const eq = (name: string, value: number): Facts['holdings'][number] => ({ name, type: 'fund', value, assetClass: 'equity' });
+  const db = (name: string, value: number): Facts['holdings'][number] => ({ name, type: 'fund', value, assetClass: 'debt' });
+  const profile = (risk: string) => ({ birthYear: 1996, riskProfile: risk, incomeType: null, dependents: null, region: 'IN', confirmedNoLoans: false, confirmedNoInsurance: false });
+  const spread = (e: number, d: number) => [eq('A', e / 2), eq('B', e / 2), db('C', d / 2), db('D', d / 2)];
+
+  it('reports target equity and drift when age and risk are known', () => {
+    const p = checkInvesting(baseFacts({ age: 30, profile: profile('balanced'), holdings: spread(70, 30) }), IN);
+    expect(p.metrics.find((m) => m.label === 'Target equity')?.value).toBe('70%');
+    expect(p.metrics.find((m) => m.label === 'Your equity')?.value).toBe('70%');
+  });
+  it('drift 15 above target says direct new SIPs to debt, not sell', () => {
+    const p = checkInvesting(baseFacts({ age: 30, profile: profile('balanced'), holdings: spread(85, 15) }), IN);
+    expect(p.status).toBe('watch');
+    expect(p.note).toMatch(/new (SIPs|money).*debt/i);
+    expect(p.note).not.toMatch(/\bsell\b/i);
+  });
+  it('drift 15 below target says direct new SIPs to equity', () => {
+    const p = checkInvesting(baseFacts({ age: 30, profile: profile('balanced'), holdings: spread(55, 45) }), IN);
+    expect(p.note).toMatch(/new (SIPs|money).*equity/i);
+  });
+  it('missing age or risk asks for the profile, no NaN', () => {
+    const p = checkInvesting(baseFacts({ holdings: spread(70, 30) }), IN);
+    expect(p.note).toMatch(/profile/i);
+    expect(p.next?.target).toBe('/settings?tab=profile');
+    expect(noBadNumbers(p)).toBe(true);
+  });
+  it('never returns act', () => {
+    const p = checkInvesting(baseFacts({ age: 30, profile: profile('conservative'), holdings: spread(100, 0) }), IN);
+    expect(p.status).not.toBe('act');
+  });
+});

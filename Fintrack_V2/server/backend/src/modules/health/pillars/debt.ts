@@ -2,8 +2,25 @@ import type { Facts, Pillar, Rules, Status } from '../health.types';
 import { fmt, pct } from './format';
 
 const base = { id: 'debt', name: 'Debt and credit', advisor: 'CA' } as const;
+const RANK: Record<Status, number> = { nodata: 0, good: 1, watch: 2, act: 3 };
+const worse = (a: Status, b: Status): Status => (RANK[b] > RANK[a] ? b : a);
 
 export function checkDebt(f: Facts, r: Rules): Pillar {
+  const score = f.creditScore?.latest ?? null;
+  const scoreStatus: Status =
+    score === null ? 'good' : score >= r.scoreBands.good ? 'good' : score >= r.scoreBands.watch ? 'watch' : 'act';
+  const scoreMetric = { label: 'Credit score', value: score === null ? 'Not added' : String(score) };
+  const addScore = { label: 'Add your credit score', kind: 'open', target: '/settings?tab=records' } as const;
+
+  if (f.liabilities.length === 0 && f.profile?.confirmedNoLoans) {
+    return {
+      ...base,
+      status: scoreStatus,
+      headline: 'No loans, nothing to pay down',
+      metrics: [scoreMetric],
+      next: score === null ? addScore : undefined,
+    };
+  }
   if (f.liabilities.length === 0) {
     // No rows can mean "no debt" or "not entered yet". I cannot tell, so I do not judge.
     return {
@@ -28,6 +45,8 @@ export function checkDebt(f: Facts, r: Rules): Pillar {
     status = ratio > r.emiToIncomeLimit ? 'act' : ratio > r.emiToIncomeWatch ? 'watch' : 'good';
   }
   if (highBal > 0 && status === 'good') status = 'watch';
+  status = worse(status, scoreStatus);
+  if (f.cardUtilisation !== null && f.cardUtilisation > r.utilisationWatch) status = worse(status, 'watch');
 
   const order = [...f.liabilities].sort((a, b) => b.rate - a.rate || a.balance - b.balance);
   const smallest = [...f.liabilities].sort((a, b) => a.balance - b.balance)[0];
@@ -45,11 +64,15 @@ export function checkDebt(f: Facts, r: Rules): Pillar {
       { label: 'EMI-to-income', value: ratio !== null ? pct(ratio) : 'n/a' },
       { label: 'High-interest balance', value: pct(highShare) },
       { label: 'Total owed', value: fmt(totalBal) },
+      scoreMetric,
+      ...(f.cardUtilisation !== null ? [{ label: 'Card utilisation', value: pct(f.cardUtilisation) }] : []),
     ],
     note,
     next:
       status === 'good'
-        ? undefined
+        ? score === null
+          ? addScore
+          : undefined
         : { label: 'See your payoff order', kind: 'ask', target: 'Which loan should I pay off first?' },
   };
 }
