@@ -34,10 +34,19 @@ describe('checkInsurance', () => {
     expect(checkInsurance(baseFacts({ insurance: [pol('TERM_LIFE', 15_000_000)] }), IN).status).toBe('act');
   });
 
-  it('is watch with a note to add policies when none are recorded', () => {
+  it('is nodata with a prompt to add policies when none are recorded', () => {
     const p = checkInsurance(baseFacts(), IN);
+    expect(p.status).toBe('nodata');
+    expect(p.dataNeeded?.join(' ')).toMatch(/polic/i);
+  });
+
+  it('thin history: does not judge cover size from a partial month of income', () => {
+    const p = checkInsurance(
+      baseFacts({ thin: true, completedMonths: 0, avgIncome: 5000, insurance: [pol('HEALTH', 500000), pol('TERM_LIFE', 1_000_000)] }),
+      IN,
+    );
     expect(p.status).toBe('watch');
-    expect(p.note).toMatch(/add/i);
+    expect(p.note).toMatch(/income/i);
   });
 
   it('reports premiums due within 30 days', () => {

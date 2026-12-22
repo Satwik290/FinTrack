@@ -22,10 +22,11 @@ export function checkInsurance(f: Facts, r: Rules): Pillar {
   if (f.insurance.length === 0) {
     return {
       ...base,
-      status: 'watch',
+      status: 'nodata',
       headline: 'No insurance recorded yet',
-      metrics,
+      metrics: [],
       note: 'Add your health and term life policies under Wealth so I can check your cover.',
+      dataNeeded: ['Health and term life policies under Wealth'],
       next,
     };
   }
@@ -42,7 +43,7 @@ export function checkInsurance(f: Facts, r: Rules): Pillar {
   }
 
   const annual = f.avgIncome * 12;
-  if (annual <= 0) {
+  if (annual <= 0 || f.thin) {
     return {
       ...base,
       status: 'watch',

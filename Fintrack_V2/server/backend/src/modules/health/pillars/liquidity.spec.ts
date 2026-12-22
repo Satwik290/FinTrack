@@ -24,6 +24,13 @@ describe('checkLiquidity', () => {
     expect(noBadNumbers(p)).toBe(true);
   });
 
+  it('is nodata when no savings or cash is recorded, not "0 months"', () => {
+    const p = checkLiquidity(baseFacts({ avgExpense: 50000, liquid: 0 }), IN);
+    expect(p.status).toBe('nodata');
+    expect(JSON.stringify(p)).not.toMatch(/About 0 months/);
+    expect(p.dataNeeded?.join(' ')).toMatch(/savings/i);
+  });
+
   it('is nodata when history is thin', () => {
     expect(checkLiquidity(baseFacts({ thin: true }), IN).status).toBe('nodata');
   });

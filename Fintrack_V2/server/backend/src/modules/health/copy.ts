@@ -24,5 +24,5 @@ export function answerFrom(transcript: string, report: HealthReport): string | n
   const route = ROUTES.find(([re]) => re.test(transcript));
   const p = route && report.pillars.find((x) => x.id === route[1]);
   if (!p || p.status === 'nodata') return null;
-  return `${p.name}: ${p.headline}.${p.next ? ` Next step: ${p.next.label}.` : ''}`;
+  return `${p.name}: ${p.headline}.${p.note ? ` ${p.note}` : ''}${p.next ? ` Next step: ${p.next.label}.` : ''}`;
 }

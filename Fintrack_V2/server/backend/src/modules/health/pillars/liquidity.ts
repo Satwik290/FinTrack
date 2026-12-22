@@ -15,6 +15,17 @@ export function checkLiquidity(f: Facts, r: Rules): Pillar {
     };
   }
 
+  if (f.liquid <= 0) {
+    return {
+      ...base,
+      status: 'nodata',
+      headline: 'No savings or cash recorded yet',
+      metrics: [],
+      note: 'Add your savings and cash accounts under Wealth so I can count your months of cover.',
+      dataNeeded: ['Savings or cash accounts under Wealth'],
+    };
+  }
+
   const covered = f.liquid / f.avgExpense;
   const status: Status =
     covered >= r.emergencyMonthsTarget ? 'good' : covered >= r.emergencyMonthsMin ? 'watch' : 'act';

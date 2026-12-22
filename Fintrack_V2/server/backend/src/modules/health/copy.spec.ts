@@ -59,6 +59,13 @@ describe('answerFrom', () => {
     expect(a).toContain('Build your emergency fund');
   });
 
+  it('includes the pillar note, so the payoff order is not lost', () => {
+    const withNote = report([
+      { ...p('debt', 'Debt and credit', 'act', 'Loan payments take 45% of your income', 'See your payoff order'), note: 'Pay extra on loans in this order: B (20%), A (10%).' },
+    ]);
+    expect(answerFrom('which loan should I pay off first', withNote)).toContain('B (20%), A (10%)');
+  });
+
   it('routes a mutual fund question to investing, not liquidity', () => {
     expect(answerFrom('is my mutual fund portfolio ok', r)).toContain('Investing');
   });

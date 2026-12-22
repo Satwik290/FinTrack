@@ -5,12 +5,14 @@ const base = { id: 'debt', name: 'Debt and credit', advisor: 'CA' } as const;
 
 export function checkDebt(f: Facts, r: Rules): Pillar {
   if (f.liabilities.length === 0) {
+    // No rows can mean "no debt" or "not entered yet". I cannot tell, so I do not judge.
     return {
       ...base,
-      status: 'good',
-      headline: 'No loans on record',
+      status: 'nodata',
+      headline: 'No loans recorded yet',
       metrics: [],
-      note: 'If you have loans or card balances, add them under Wealth so I can check them.',
+      note: 'If you have loans or card balances, add them under Wealth. If you have none, there is nothing to do here.',
+      dataNeeded: ['Loans or card balances under Wealth, if you have any'],
     };
   }
 
@@ -18,7 +20,8 @@ export function checkDebt(f: Facts, r: Rules): Pillar {
   const totalBal = f.liabilities.reduce((s, l) => s + l.balance, 0);
   const highBal = f.liabilities.filter((l) => l.rate >= r.highInterestRate).reduce((s, l) => s + l.balance, 0);
   const highShare = totalBal > 0 ? highBal / totalBal : 0;
-  const ratio = f.avgIncome > 0 ? totalEmi / f.avgIncome : null;
+  // A partial month of income would make the ratio meaningless, so thin history uses the rate check only.
+  const ratio = f.avgIncome > 0 && !f.thin ? totalEmi / f.avgIncome : null;
 
   let status: Status = 'good';
   if (ratio !== null) {

@@ -11,12 +11,22 @@ const loan = (name: string, balance: number, emi: number, rate: number) => ({
 });
 
 describe('checkDebt', () => {
-  it('no loans recorded is good, with a note to add loans', () => {
+  it('no loans recorded is nodata, not a verdict on absence', () => {
     const p = checkDebt(baseFacts(), IN);
-    expect(p.status).toBe('good');
+    expect(p.status).toBe('nodata');
     expect(p.advisor).toBe('CA');
     expect(p.id).toBe('debt');
-    expect(p.note).toMatch(/add them/i);
+    expect(p.dataNeeded?.length).toBeGreaterThan(0);
+  });
+
+  it('thin history: no EMI-to-income verdict from a partial month', () => {
+    const p = checkDebt(
+      baseFacts({ thin: true, completedMonths: 0, avgIncome: 5000, liabilities: [loan('Car', 500_000, 30000, 9)] }),
+      IN,
+    );
+    expect(p.status).toBe('good');
+    expect(JSON.stringify(p)).not.toMatch(/600%/);
+    expect(p.metrics.find((m) => m.label === 'EMI-to-income')?.value).toBe('n/a');
   });
 
   it('is good at 15% EMI-to-income', () => {
