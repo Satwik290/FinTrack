@@ -39,10 +39,12 @@ export class CopilotController {
   async chat(
     @CurrentUser() user: RequestUser,
     @Body('transcript') transcript: string,
+    @Body('aiConsent') aiConsent?: boolean,
   ) {
     const response = await this.copilotService.processQuery(
       user.sub,
       transcript,
+      aiConsent === true,
     );
     return { response };
   }

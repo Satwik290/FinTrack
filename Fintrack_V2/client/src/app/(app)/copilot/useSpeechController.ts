@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback } from "react";
 import toast from "react-hot-toast";
 import api from "@/lib/api";
+import { hasAiConsent } from "@/lib/copilot/consent";
 
 export type CopilotState = "idle" | "listening" | "thinking" | "speaking";
 
@@ -114,7 +115,7 @@ export function useSpeechController(
 
     try {
       if (await onCommandRef.current?.(text)) { setStatusSynced("idle"); return; }
-      const res = await api.post("/copilot/chat", { transcript: text });
+      const res = await api.post("/copilot/chat", { transcript: text, aiConsent: hasAiConsent() });
 
       // TransformInterceptor wraps as { success: true, data: { response: "..." } }
       const aiText: string =

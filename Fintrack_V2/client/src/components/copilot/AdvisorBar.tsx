@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Paperclip, Receipt, TrendingUp, FileText, ChevronsUpDown } from 'lucide-react';
 import { useProfile } from '@/hooks/useProfile';
+import { setAiConsent, useAiConsent } from '@/lib/copilot/consent';
 import type { Advisor, Filing } from '@/lib/copilot/command';
 import type { DocKind } from '@/lib/copilot/useCommandMessages';
 
@@ -19,6 +20,7 @@ export function useAdvisor() {
 }
 
 export function AdvisorBar({ advisor, setAdvisor, filing, cycleFiling }: ReturnType<typeof useAdvisor>) {
+  const ai = useAiConsent();
   return (
     <div className="ft-cpx-controls">
       <div className="ft-cpx-seg" role="group" aria-label="Choose your advisor">
@@ -36,6 +38,13 @@ export function AdvisorBar({ advisor, setAdvisor, filing, cycleFiling }: ReturnT
           </button>
         </div>
       )}
+      <label className="ft-cpx-consent">
+        <input type="checkbox" checked={ai} onChange={(e) => setAiConsent(e.target.checked)} />
+        <span>
+          <b>Smart answers for open questions</b>
+          <small>{ai ? 'On: a free third-party AI model reads a summary of your numbers with no names (no merchants, funds, lenders or goal names). Actions and tax answers never use it.' : 'Off: open questions get rules-based answers only. Turn on to let a free third-party AI model read a summary of your numbers, with no names.'}</small>
+        </span>
+      </label>
     </div>
   );
 }

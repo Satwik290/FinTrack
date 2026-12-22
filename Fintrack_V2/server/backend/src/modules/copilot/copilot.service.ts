@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { HealthService } from '../health/health.service';
 import { answerFrom, greetingFrom } from '../health/copy';
 import type { HealthReport } from '../health/health.types';
+import { minimise } from './minimise';
 import type {
   Goal,
   Insurance,
@@ -63,11 +64,12 @@ export class CopilotService {
     );
   }
 
-  async processQuery(userId: string, transcript: string): Promise<string> {
+  /** `aiConsent`: the user agreed to send a names-free summary of their numbers to a third-party model. Without it only rules answer. */
+  async processQuery(userId: string, transcript: string, aiConsent = false): Promise<string> {
     const report = await this.health.getReport(userId).catch((): HealthReport | null => null);
-    if (!this.openRouterKey && !this.genAI) return this.fallback(transcript, report);
+    if (!aiConsent || (!this.openRouterKey && !this.genAI)) return this.fallback(transcript, report);
     const snapshot = {
-      ...(await this.buildFullSnapshot(userId)),
+      ...minimise(await this.buildFullSnapshot(userId)),
       // Headlines only: metrics can carry credit score, age-derived targets or other private details.
       health: (report?.pillars ?? []).map(({ id, status, headline }) => ({ id, status, headline })),
     };
