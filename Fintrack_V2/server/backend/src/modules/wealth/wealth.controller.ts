@@ -30,6 +30,7 @@ interface AddAssetBody {
   ticker?: string;
   quantity?: number;
   currentValueInCents: number;
+  isLiquid?: boolean | null;
 }
 
 interface AddLiabilityBody {
@@ -39,6 +40,7 @@ interface AddLiabilityBody {
   interestRate: number;
   remainingBalanceInCents: number;
   emiInCents?: number;
+  creditLimitInCents?: number;
   dueDate?: string;
 }
 
