@@ -5,6 +5,7 @@ export const profileSchema = z.object({
   riskProfile: z.enum(['conservative', 'balanced', 'growth']).nullable().optional(),
   incomeType: z.enum(['salaried', 'self_employed', 'business']).nullable().optional(),
   dependents: z.number().int().min(0).max(20).nullable().optional(),
+  retirementAge: z.number().int().min(40).max(80).nullable().optional(),
   region: z.string().length(2).toUpperCase().optional(),
   currency: z.string().length(3).toUpperCase().optional(),
   confirmedNoLoans: z.boolean().optional(),
