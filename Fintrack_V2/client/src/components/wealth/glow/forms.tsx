@@ -12,7 +12,7 @@ const cur = () => `(${currencySymbol()})`;
 
 function Field({ label, value, onChange, type = 'text', placeholder = '' }: { label: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string }) {
   return (
-    <label className="wp-field">{label}
+    <label className="wg-field">{label}
       <input type={type} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
@@ -20,7 +20,7 @@ function Field({ label, value, onChange, type = 'text', placeholder = '' }: { la
 
 function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: (string | [string, string])[] }) {
   return (
-    <label className="wp-field">{label}
+    <label className="wg-field">{label}
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{l}</option>; })}
       </select>
@@ -33,10 +33,10 @@ function Find({ label, query, setQuery, results, onSelect, chosen }: { label: st
     <div>
       <Field label={label} value={query} onChange={setQuery} placeholder="Type to search…" />
       {!chosen && results.length > 0 && (
-        <ul style={{ listStyle: 'none', margin: '-6px 0 10px', padding: 0, border: '1px solid var(--wp-ink)', maxHeight: 156, overflowY: 'auto' }}>
+        <ul style={{ listStyle: 'none', margin: '-6px 0 10px', padding: 0, border: '1px solid var(--wg-line)', borderRadius: 12, maxHeight: 156, overflowY: 'auto' }}>
           {results.map((r) => (
-            <li key={r.key}><button type="button" onClick={() => onSelect(r)} style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, padding: '8px 10px', fontSize: 13 }}>
-              <b>{r.primary}</b> <small style={{ color: 'var(--wp-muted)' }}>{r.secondary}</small>
+            <li key={r.key}><button type="button" onClick={() => onSelect(r)} style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, padding: '10px 14px', minHeight: 44, fontSize: 14, color: 'inherit', font: 'inherit', cursor: 'pointer' }}>
+              <b>{r.primary}</b> <small style={{ color: 'var(--wg-muted)' }}>{r.secondary}</small>
             </button></li>
           ))}
         </ul>
@@ -48,8 +48,8 @@ function Find({ label, query, setQuery, results, onSelect, chosen }: { label: st
 function Actions({ onCancel, onSubmit, disabled, loading, label }: { onCancel: () => void; onSubmit: () => void; disabled: boolean; loading: boolean; label: string }) {
   return (
     <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-      <button type="button" className="wp-pill" style={{ flex: 1 }} onClick={onCancel}>Cancel</button>
-      <button type="button" className="wp-pill" style={{ flex: 2, background: 'var(--wp-ink)', color: 'var(--wp-paper)' }} onClick={onSubmit} disabled={disabled || loading}>{loading ? 'Saving…' : label}</button>
+      <button type="button" className="wg-btn is-quiet" style={{ flex: 1 }} onClick={onCancel}>Cancel</button>
+      <button type="button" className="wg-btn is-solid" style={{ flex: 2 }} onClick={onSubmit} disabled={disabled || loading}>{loading ? 'Saving…' : label}</button>
     </div>
   );
 }
