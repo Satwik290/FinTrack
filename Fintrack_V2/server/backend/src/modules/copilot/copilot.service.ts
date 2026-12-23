@@ -4,6 +4,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { ConfigService } from '@nestjs/config';
 import { HealthService } from '../health/health.service';
 import { answerFrom, greetingFrom } from '../health/copy';
+import { quickAnswer } from './quick-answer';
 import type { HealthReport } from '../health/health.types';
 import { minimise } from './minimise';
 import type {
@@ -67,6 +68,8 @@ export class CopilotService {
 
   /** `aiConsent`: the user agreed to send a names-free summary of their numbers to a third-party model. Without it only rules answer. */
   async processQuery(userId: string, transcript: string, aiConsent = false): Promise<string> {
+    const quick = quickAnswer(transcript, () => this.buildFullSnapshot(userId));
+    if (quick) return quick;
     const report = await this.health.getReport(userId).catch((): HealthReport | null => null);
     if (!aiConsent || (!this.openRouterKey && !this.genAI)) return this.fallback(transcript, report);
     const snapshot = {

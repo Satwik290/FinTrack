@@ -11,7 +11,7 @@ export function greetingFrom(report: HealthReport): string {
 
 // Order matters: 'mutual fund' must reach investing before liquidity's bare 'fund'.
 const ROUTES: [RegExp, PillarId][] = [
-  [/document|where is my|where are my|scam|snapshot|net worth/i, 'habits'],
+  [/document|where is my|where are my|scam|snapshot/i, 'habits'],
   [/\binvest|portfolio|\bsips?\b|mutual|stock|allocation/i, 'investing'],
   [/emergency|\bfund\b|liquid/i, 'liquidity'],
   [/\bdebt|\bloan|\bemi\b|credit card/i, 'debt'],

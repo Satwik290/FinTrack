@@ -10,7 +10,7 @@ import { Card } from './Card';
 function when(date: string): string {
   const d = localDate(date);
   const days = Math.round((new Date().setHours(0, 0, 0, 0) - d.getTime()) / 86_400_000);
-  if (days <= 0) return 'Today';
+  if (days === 0) return 'Today';
   if (days === 1) return 'Yesterday';
   return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
@@ -39,7 +39,7 @@ export function ActivityList() {
                   <small>{t.category} · {when(t.date)}</small>
                 </span>
                 <span className={`ft-activity-amt${income ? ' is-income' : ''}`}>
-                  {income && !masked ? '+' : ''}{formatMoney(t.amount, { masked })}
+                  {masked ? '' : income ? '+' : '−'}{formatMoney(t.amount, { masked })}
                 </span>
               </li>
             );

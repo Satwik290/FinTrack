@@ -4,7 +4,7 @@ export function validate(inputs: InputDef[], v: Values): string | null {
   for (const i of inputs) {
     const x = v[i.key];
     if (!Number.isFinite(x) || x < i.min || x > i.max) {
-      return `${i.label} must be between ${i.min} and ${i.max}`;
+      return `${i.label} must be between ${i.min?.toLocaleString()} and ${i.max?.toLocaleString()}`;
     }
   }
   return null;

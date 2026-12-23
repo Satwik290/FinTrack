@@ -1,7 +1,7 @@
 'use client';
 import { useFormState, useWatch, type UseFormReturn } from 'react-hook-form';
 import { currencySymbol } from '@/lib/format';
-import { CATEGORY_OPTIONS } from '@/lib/dashboard/categories';
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '@/lib/dashboard/categories';
 import type { TxnForm } from '@/lib/transactions/schema';
 
 /** Shared by the inline edit row and the add sheet. */
@@ -11,7 +11,8 @@ export function TxnFormFields({ form, idPrefix }: { form: UseFormReturn<TxnForm>
   const { errors } = useFormState({ control });
   const type = useWatch({ control, name: 'type' });
   const current = useWatch({ control, name: 'category' });
-  const options = current && !CATEGORY_OPTIONS.includes(current) ? [...CATEGORY_OPTIONS, current] : CATEGORY_OPTIONS;
+  const list = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const options = current && !list.includes(current) ? [...list, current] : list;
   const id = (n: string) => `${idPrefix}-${n}`;
 
   return (
@@ -19,7 +20,7 @@ export function TxnFormFields({ form, idPrefix }: { form: UseFormReturn<TxnForm>
       <div className="ft-tx-kind" role="radiogroup" aria-label="Type">
         {(['expense', 'income'] as const).map((t) => (
           <label key={t} className={type === t ? 'is-on' : ''}>
-            <input type="radio" value={t} {...register('type')} />
+            <input type="radio" value={t} {...register('type', { onChange: (e) => form.setValue('category', e.target.value === 'income' ? 'Salary' : 'Food') })} />
             {t === 'expense' ? 'Spent' : 'Earned'}
           </label>
         ))}
@@ -42,7 +43,7 @@ export function TxnFormFields({ form, idPrefix }: { form: UseFormReturn<TxnForm>
       </div>
       <div className="ft-tx-field">
         <label htmlFor={id('date')}>Date</label>
-        <input id={id('date')} type="date" {...register('date')} aria-invalid={!!errors.date} />
+        <input id={id('date')} type="date" max={new Date().toLocaleDateString('en-CA')} {...register('date')} aria-invalid={!!errors.date} />
         {errors.date && <p role="alert">{errors.date.message}</p>}
       </div>
       {type === 'income' && (

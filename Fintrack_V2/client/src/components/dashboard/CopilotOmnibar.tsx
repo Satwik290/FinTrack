@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Command, Send, ArrowRight } from 'lucide-react';
+import { Sparkles, Send, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 const V = { indigo: 'var(--accent-blue)', violet: 'var(--accent-teal)' };
@@ -86,7 +86,6 @@ export function CopilotOmnibar() {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); setOpen(o => !o); }
       if (e.key === 'Escape') setOpen(false);
     };
     window.addEventListener('keydown', handler);
@@ -126,9 +125,6 @@ export function CopilotOmnibar() {
           }}>
           <Sparkles size={13} color={V.indigo} />
           <span>Ask Copilot</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 2, marginLeft: 4, padding: '2px 6px', borderRadius: 5, background: 'var(--bg-surface-2)', fontSize: 10, color: 'var(--text-muted)', fontFamily: MONO }}>
-            <Command size={9} /> K
-          </span>
         </motion.button>
       </div>
 

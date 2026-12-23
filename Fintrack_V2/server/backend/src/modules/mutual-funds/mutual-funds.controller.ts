@@ -15,32 +15,9 @@ import {
   ApiQuery,
 } from '@nestjs/swagger';
 import { MutualFundsService } from './mutual-funds.service';
+import { LumpsumDto, SipDto } from '../../common/holdings.schema';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-
-// Inline the DTO interfaces here — importing types from service causes
-// TS1272 when isolatedModules + emitDecoratorMetadata are both on.
-interface AddLumpsumBody {
-  schemeCode: string;
-  schemeName: string;
-  fundHouse?: string;
-  category?: string;
-  units: number;
-  avgNAV: number;
-  investedAt?: string;
-}
-
-interface AddSipBody {
-  schemeCode: string;
-  schemeName: string;
-  fundHouse?: string;
-  category?: string;
-  sipAmount: number;
-  sipDay: number;
-  sipStartDate: string;
-  units?: number;
-  avgNAV?: number;
-}
 
 interface ReqUser {
   sub: string;
@@ -79,13 +56,13 @@ export class MutualFundsController {
 
   @Post('holdings/lumpsum')
   @ApiOperation({ summary: 'Add a lumpsum holding' })
-  addLumpsum(@CurrentUser() user: ReqUser, @Body() dto: AddLumpsumBody) {
+  addLumpsum(@CurrentUser() user: ReqUser, @Body() dto: LumpsumDto) {
     return this.svc.addLumpsum(user.sub, dto);
   }
 
   @Post('holdings/sip')
   @ApiOperation({ summary: 'Add a SIP holding' })
-  addSip(@CurrentUser() user: ReqUser, @Body() dto: AddSipBody) {
+  addSip(@CurrentUser() user: ReqUser, @Body() dto: SipDto) {
     return this.svc.addSip(user.sub, dto);
   }
 

@@ -139,6 +139,8 @@ function deadlineOptions(now: Date): Option[] {
 export function parseCommand(input: string, ctx: Ctx): ParseResult {
   const text = normalise(input);
   if (!text) return { kind: 'none' };
+  // "How much did I spend?" asks about money already recorded; it is not a new payment.
+  if (/^(how|what|where|which|when|why)\b/.test(text) && !/\d/.test(text)) return { kind: 'none' };
 
   const actual = /\b(spent|paid|bought|ordered|debited|credited|received|earned)\b/.test(text);
   const wantsBudget = !actual && /\b(budget|limit)\b/.test(text);

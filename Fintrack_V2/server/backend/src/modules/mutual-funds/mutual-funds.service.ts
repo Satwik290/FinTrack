@@ -3,6 +3,7 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MarketDataService } from '../shared/market-data.service';
+import { sipDates, sipUnits } from './sip';
 
 export interface AddLumpsumDto {
   schemeCode: string;
@@ -24,17 +25,6 @@ export interface AddSipDto {
   sipStartDate: string;
   units?: number;
   avgNAV?: number;
-}
-
-function calcSipInstallments(startDate: string): number {
-  const start = new Date(startDate);
-  const now = new Date();
-  if (start > now) return 0;
-  return (
-    (now.getFullYear() - start.getFullYear()) * 12 +
-    (now.getMonth() - start.getMonth()) +
-    1
-  );
 }
 
 function nextSipDate(sipDay: number): string {
@@ -84,7 +74,8 @@ export class MutualFundsService {
   async addSip(userId: string, dto: AddSipDto) {
     const navData = await this.market.fetchMfNav(dto.schemeCode);
     const currentNAV = navData?.nav ?? dto.avgNAV ?? 0;
-    const installments = calcSipInstallments(dto.sipStartDate);
+    const dates = sipDates(dto.sipStartDate, dto.sipDay);
+    const units = dto.units ?? (await this.unitsFor(dto.schemeCode, dates, dto.sipAmount, currentNAV));
 
     return this.prisma.mutualFundHolding.create({
       data: {
@@ -93,17 +84,23 @@ export class MutualFundsService {
         schemeName: dto.schemeName,
         fundHouse: dto.fundHouse ?? '',
         category: dto.category ?? 'Equity',
-        units: dto.units ?? 0,
-        avgNAV: dto.avgNAV ?? currentNAV,
+        units,
+        avgNAV: dto.avgNAV ?? (units > 0 ? (dto.sipAmount * dates.length) / units : currentNAV),
         currentNAV,
         isSIP: true,
         sipAmount: dto.sipAmount,
         sipDay: dto.sipDay,
         sipStartDate: dto.sipStartDate,
-        totalSipInstallments: installments,
+        totalSipInstallments: dates.length,
         navLastUpdated: navData ? new Date() : null,
       },
     });
+  }
+
+  /** Units from NAV history; if that is unavailable, priced at today's NAV (no gain or loss). */
+  private async unitsFor(schemeCode: string, dates: string[], amount: number, nav: number): Promise<number> {
+    const units = sipUnits(dates, amount, await this.getNavHistory(schemeCode, '10Y'));
+    return units ?? (nav > 0 ? (amount * dates.length) / nav : 0);
   }
 
   /* ── Portfolio with P&L ─────────────────────────── */
@@ -118,7 +115,8 @@ export class MutualFundsService {
         ? (h.sipAmount ?? 0) * h.totalSipInstallments
         : h.units * h.avgNAV;
 
-      const currentValue = h.units * h.currentNAV;
+      // No units means no NAV was available: show cost, not a 100% loss.
+      const currentValue = h.isSIP && h.units === 0 ? investedAmount : h.units * h.currentNAV;
       const pnl = currentValue - investedAmount;
       const pnlPct = investedAmount > 0 ? (pnl / investedAmount) * 100 : 0;
 
@@ -155,7 +153,7 @@ export class MutualFundsService {
   // Now uses injected HttpService + firstValueFrom correctly.
   async getNavHistory(
     schemeCode: string,
-    period: '1Y' | '3Y' | '5Y' = '1Y',
+    period: '1Y' | '3Y' | '5Y' | '10Y' = '1Y',
   ): Promise<{ date: string; nav: number }[]> {
     try {
       const res = await firstValueFrom(
@@ -166,7 +164,7 @@ export class MutualFundsService {
       );
 
       const allData = res.data?.data ?? [];
-      const years = period === '1Y' ? 1 : period === '3Y' ? 3 : 5;
+      const years = parseInt(period, 10);
       const cutoff = new Date();
       cutoff.setFullYear(cutoff.getFullYear() - years);
 
@@ -210,9 +208,21 @@ export class MutualFundsService {
         (h) => h.schemeCode === code && h.isSIP && h.sipStartDate,
       );
       for (const h of sipHoldings) {
+        const dates = sipDates(h.sipStartDate!, h.sipDay ?? 1);
+        const amount = h.sipAmount ?? 0;
+        const added = Math.max(dates.length - h.totalSipInstallments, 0);
+        // Buy the new instalments; a holding saved without units is rebuilt from the start.
+        const units =
+          h.units > 0
+            ? h.units + (added * amount) / navData.nav
+            : await this.unitsFor(code, dates, amount, navData.nav);
         await this.prisma.mutualFundHolding.update({
           where: { id: h.id },
-          data: { totalSipInstallments: calcSipInstallments(h.sipStartDate!) },
+          data: {
+            units,
+            totalSipInstallments: dates.length,
+            ...(h.units === 0 && units > 0 ? { avgNAV: (amount * dates.length) / units } : {}),
+          },
         });
       }
     }

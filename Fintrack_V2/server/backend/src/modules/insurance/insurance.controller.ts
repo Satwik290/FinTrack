@@ -10,7 +10,8 @@ import {
 import { ApiBearerAuth, ApiTags, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { InsuranceService, CreateInsuranceDto } from './insurance.service';
+import { InsuranceService } from './insurance.service';
+import { InsuranceDto } from '../../common/holdings.schema';
 
 interface ReqUser {
   sub: string;
@@ -26,7 +27,7 @@ export class InsuranceController {
 
   @Post()
   @ApiOperation({ summary: 'Add a new insurance policy' })
-  addPolicy(@CurrentUser() user: ReqUser, @Body() body: CreateInsuranceDto) {
+  addPolicy(@CurrentUser() user: ReqUser, @Body() body: InsuranceDto) {
     return this.svc.create(user.sub, body);
   }
 
