@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { estateItemSchema, estateItemPatchSchema } from './tax.schema';
 import { retirementAccountSchema, taxProfileSchema } from './tax.schema';
 import { TaxProfileService } from './tax-profile.service';
 import { EstateItemsService } from './estate-items.service';
@@ -49,5 +51,17 @@ describe('tax services', () => {
     const prisma: any = { retirementAccount: { findMany: jest.fn().mockResolvedValue([]) } };
     await new RetirementAccountsService(prisma).list('u1');
     expect(prisma.retirementAccount.findMany.mock.calls[0][0].where).toEqual({ userId: 'u1' });
+  });
+});
+
+// Swagger builds JSON Schema from every DTO at boot; a bare z.date() there kills the server.
+describe('estate schema in Swagger', () => {
+  it('converts to JSON Schema and still parses lastReviewed to a Date', () => {
+    expect(() => z.toJSONSchema(estateItemSchema, { io: 'input' })).not.toThrow();
+    expect(() => z.toJSONSchema(estateItemPatchSchema, { io: 'input' })).not.toThrow();
+    const base = { kind: 'will', label: 'Will' };
+    expect(estateItemSchema.parse({ ...base, lastReviewed: '2026-12-01' }).lastReviewed).toBeInstanceOf(Date);
+    expect(estateItemSchema.parse({ ...base, lastReviewed: '2026-12-01T10:00:00+05:30' }).lastReviewed).toBeInstanceOf(Date);
+    expect(estateItemSchema.parse({ ...base, lastReviewed: null }).lastReviewed).toBeNull();
   });
 });
