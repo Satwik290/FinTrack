@@ -9,24 +9,41 @@ export function useAuth() {
   const router = useRouter();
   const setUser = useAppStore((s) => s.setUser);
 
+  function loggedIn({ token }: { token: string }) {
+    localStorage.setItem('fintrack_token', token);
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      setUser({ id: payload.sub, email: payload.email || '' });
+    } catch {
+      setUser({ id: 'user', email: '' });
+    }
+    toast.success('Welcome back! 👋');
+    router.push('/dashboard');
+  }
+
   const loginMutation = useMutation({
-    mutationFn: async ({ email, password }: { email: string; password: string }) => {
-      const res = await api.post('/auth/login', { email, password });
-      return res.data.data as { token: string };
+    mutationFn: async (body: { email: string; password: string; code?: string }) => {
+      const res = await api.post('/auth/login', body);
+      return res.data.data as { token?: string; otpRequired?: boolean };
     },
     onSuccess: (data) => {
-      localStorage.setItem('fintrack_token', data.token);
-      try {
-        const payload = JSON.parse(atob(data.token.split('.')[1]));
-        setUser({ id: payload.sub, email: payload.email || '' });
-      } catch {
-        setUser({ id: 'user', email: '' });
-      }
-      toast.success('Welcome back! 👋');
-      router.push('/dashboard');
+      // Two-factor is on: the form now asks for the code and submits again.
+      if (data.token) loggedIn({ token: data.token });
     },
-    onError: () => {
-      toast.error('Invalid email or password');
+    onError: (err: { response?: { status?: number; data?: { message?: string } } }) => {
+      const { status, data } = err.response ?? {};
+      toast.error(status === 400 || status === 429 ? data?.message ?? 'Could not log in' : 'Invalid email or password');
+    },
+  });
+
+  const googleMutation = useMutation({
+    mutationFn: async (credential: string) => {
+      const res = await api.post('/auth/google', { credential });
+      return res.data.data as { token: string };
+    },
+    onSuccess: loggedIn,
+    onError: (err: { response?: { data?: { message?: string } } }) => {
+      toast.error(err.response?.data?.message ?? 'Google sign-in failed');
     },
   });
 
@@ -50,5 +67,5 @@ export function useAuth() {
     router.push('/auth');
   };
 
-  return { loginMutation, signupMutation, logout };
+  return { loginMutation, signupMutation, googleMutation, logout };
 }

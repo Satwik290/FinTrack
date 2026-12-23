@@ -39,7 +39,7 @@ export default async function CalculatorPage({ params }: Props) {
       <CalcClient slug={calc.slug} />
       <Explainer calc={calc} />
       <p className="ft-pub-signup">
-        Want this filled in from your own accounts? <Link href="/auth">Create a free FinTrack account.</Link>
+        Want this filled in from your own accounts? <Link href="/auth?mode=signup">Create a free FinTrack account.</Link>
       </p>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
     </>

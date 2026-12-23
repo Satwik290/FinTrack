@@ -21,7 +21,8 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401 && typeof window !== 'undefined') {
+    // A wrong password is a 401 too; reloading there would wipe the error message.
+    if (err.response?.status === 401 && err.config?.url !== '/auth/login' && typeof window !== 'undefined') {
       localStorage.removeItem('fintrack_token');
       window.location.href = '/auth';
     }
