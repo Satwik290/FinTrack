@@ -11,5 +11,5 @@ test('case-insensitive, unknown falls back', () => {
 test('hrefs', () => {
   assert.equal(sectionHref('markets', 'funds'), '/wealth?s=markets&f=funds');
   assert.equal(sectionHref('front'), '/wealth');
-  assert.equal(SECTION_ANCHOR.debt, 'wp-debt');
+  assert.equal(SECTION_ANCHOR.debt, 'wg-loans');
 });

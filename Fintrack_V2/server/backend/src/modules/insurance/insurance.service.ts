@@ -18,7 +18,7 @@ export class InsuranceService {
 
   async create(userId: string, data: CreateInsuranceDto): Promise<any> {
     const startDate = new Date(data.startDate);
-    const nextDueDate = this.calculateNextDueDate(startDate, data.frequency);
+    const nextDueDate = this.firstDueDate(startDate, data.frequency);
 
     const ins = await this.prisma.insurance.create({
       data: {
@@ -64,9 +64,10 @@ export class InsuranceService {
 
     // 1. Calculate new next due date
     const currentDue = new Date(insurance.nextDueDate);
-    const newDueDate = this.calculateNextDueDate(
+    const newDueDate = this.addMonths(
       currentDue,
-      insurance.frequency,
+      this.periodMonths(insurance.frequency),
+      new Date(insurance.startDate).getUTCDate(),
     );
 
     // 2. Insert into Transactions
@@ -98,23 +99,35 @@ export class InsuranceService {
     };
   }
 
-  private calculateNextDueDate(from: Date, frequency: string): Date {
-    const next = new Date(from);
+  /** The first due date on or after today, at least one period after the start. */
+  private firstDueDate(start: Date, frequency: string): Date {
+    const today = new Date().setUTCHours(0, 0, 0, 0);
+    const step = this.periodMonths(frequency);
+    let months = step;
+    while (this.addMonths(start, months).getTime() < today) months += step;
+    return this.addMonths(start, months);
+  }
+
+  private periodMonths(frequency: string): number {
     switch (frequency.toLowerCase()) {
       case 'monthly':
-        next.setMonth(next.getMonth() + 1);
-        break;
+        return 1;
       case 'quarterly':
-        next.setMonth(next.getMonth() + 3);
-        break;
-      case 'yearly':
-      case 'annual':
-      case 'annually':
-        next.setFullYear(next.getFullYear() + 1);
-        break;
+        return 3;
+      case 'semi_annual':
+        return 6;
       default:
-        next.setFullYear(next.getFullYear() + 1);
+        return 12;
     }
+  }
+
+  /** Moves on whole months, using a short month's last day when `day` does not exist in it. */
+  private addMonths(from: Date, months: number, day = from.getUTCDate()): Date {
+    const y = from.getUTCFullYear();
+    const m = from.getUTCMonth() + months;
+    const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    const next = new Date(from);
+    next.setUTCFullYear(y, m, Math.min(day, last));
     return next;
   }
 }

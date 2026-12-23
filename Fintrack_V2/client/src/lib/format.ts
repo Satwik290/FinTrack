@@ -2,6 +2,8 @@ export interface MoneyOpts {
   currency?: string;
   locale?: string;
   compact?: boolean;
+  /** Decimals in compact form; 1 unless set. */
+  digits?: number;
   masked?: boolean;
 }
 
@@ -15,7 +17,7 @@ export function formatMoney(amount: number, opts: MoneyOpts = {}): string {
     style: 'currency',
     currency: opts.currency ?? DEFAULT_CURRENCY,
     ...(opts.compact
-      ? { notation: 'compact', maximumFractionDigits: 1 }
+      ? { notation: 'compact', maximumFractionDigits: opts.digits ?? 1 }
       : { maximumFractionDigits: 0 }),
   }).format(amount);
 }

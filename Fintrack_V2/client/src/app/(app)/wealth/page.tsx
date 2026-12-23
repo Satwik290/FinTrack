@@ -1,121 +1,89 @@
 'use client';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useWealth } from '@/hooks/usewealth';
 import { useWealthHistory } from '@/hooks/useWealthHistory';
 import { useDashboardStore } from '@/hooks/useDashboard';
-import { useAppStore } from '@/store/useAppStore';
-import { useIsPhone } from '@/components/dashboard/useIsPhone';
-import { formatMoney } from '@/lib/format';
+import { monthBars } from '@/lib/wealth/bars';
+import { lifeCover } from '@/lib/wealth/cover';
 import { toRows, type Filter } from '@/lib/wealth/rows';
-import { buildEdition } from '@/lib/wealth/edition';
-import { chartNotes } from '@/lib/wealth/notes';
-import { parseSection, sectionHref, SECTION_ANCHOR, type Section } from '@/lib/wealth/section';
-import { Masthead } from '@/components/wealth/daily/Masthead';
-import { Tape } from '@/components/wealth/daily/Tape';
-import { WealthSkeleton } from '@/components/wealth/daily/WealthSkeleton';
-import { LeadStory } from '@/components/wealth/daily/LeadStory';
-import { NetWorthChart } from '@/components/wealth/daily/NetWorthChart';
-import { Breakdown, Rail } from '@/components/wealth/daily/Rail';
-import { Listings } from '@/components/wealth/daily/Listings';
-import { DebtDesk } from '@/components/wealth/daily/DebtDesk';
-import { CoverDesk } from '@/components/wealth/daily/CoverDesk';
-import { Classifieds } from '@/components/wealth/daily/Classifieds';
-import { AddSheet, type AddKind } from '@/components/wealth/daily/AddSheet';
-import { PhoneSections } from '@/components/wealth/daily/PhoneSections';
+import { parseSection, sectionHref, SECTION_ANCHOR } from '@/lib/wealth/section';
+import { AddSheet, type AddKind } from '@/components/wealth/glow/AddSheet';
+import { OwnRing, Tiles, Yours } from '@/components/wealth/glow/Cards';
+import { Holdings } from '@/components/wealth/glow/Holdings';
+import { NetWorth, type WorthRange } from '@/components/wealth/glow/NetWorth';
+import { ComingUp, CoverPanel, LoansPanel } from '@/components/wealth/glow/Panel';
+import { GlowSkeleton, Welcome } from '@/components/wealth/glow/Welcome';
 
-const hm = (d: Date) => d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+/** "14:00", or "22 Dec, 14:00" when the last check was not today. */
+const checked = (iso: string, now: Date) => {
+  const d = new Date(iso);
+  return d.toLocaleString(undefined, { hour: '2-digit', minute: '2-digit', ...(d.toDateString() !== now.toDateString() && { day: 'numeric', month: 'short' }) });
+};
 
-function Paper() {
+function Wealth() {
   const params = useSearchParams();
   const router = useRouter();
-  const phone = useIsPhone();
-  const { data, isLoading, isError, refetch, isFetching } = useWealth();
-  const { data: history = [] } = useWealthHistory('1Y');
-  const { isMasked } = useDashboardStore();
-  const userId = useAppStore((s) => s.user?.id);
-  const initial = parseSection(params.get('s'), params.get('f'));
-  const [section, setSection] = useState<Section>(initial.section);
-  const [filter, setFilter] = useState<Filter>(initial.filter);
+  const start = parseSection(params.get('s'), params.get('f'));
+  const [filter, setFilter] = useState<Filter>(start.filter);
+  const [range, setRange] = useState<WorthRange>('1Y');
   const [add, setAdd] = useState<{ open: boolean; kind: AddKind | null }>({ open: false, kind: null });
   const [now] = useState(() => new Date());
-  const loaded = !!data;
+  const { data, isLoading, refetch, isFetching } = useWealth();
+  const history = useWealthHistory(range);
+  const { isMasked, togglePrivacyMode } = useDashboardStore();
+  const settled = !!data && !history.isLoading; // the chart changes the page height
 
+  const scrolled = useRef(false);
   useEffect(() => {
-    if (phone || !loaded || initial.section === 'front') return;
-    const id = initial.section === 'markets' ? (initial.filter === 'funds' ? 'wp-funds' : 'wp-stocks') : SECTION_ANCHOR[initial.section];
-    document.getElementById(id)?.scrollIntoView({ block: 'start' });
+    if (!settled || scrolled.current) return;
+    scrolled.current = true;
+    if (start.section !== 'front') document.getElementById(SECTION_ANCHOR[start.section])?.scrollIntoView({ block: 'start' });
+    // Only the address the page was opened with scrolls it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phone, loaded]);
+  }, [settled]);
 
-  const go = (s: Section, f: Filter = filter) => { setSection(s); router.replace(sectionHref(s, f), { scroll: false }); };
+  if (isLoading) return <GlowSkeleton />;
+  if (!data) {
+    return <div className="wg"><div className="wg-title"><h1>Wealth</h1></div><div className="wg-card wg-quiet"><p>Couldn&rsquo;t load your wealth.</p><button type="button" className="wg-btn is-solid" onClick={() => refetch()}>Try again</button></div></div>;
+  }
+
+  const rows = toRows(data);
+  const loans = data.liabilities ?? [];
+  const empty = !rows.length && !loans.length && !(data.insurancePolicies ?? []).length;
+  const bars = monthBars(history.data ?? [], data);
+  const stamp = [data.lastSynced?.stocks, data.lastSynced?.mutualFunds].filter((x): x is string => !!x).sort((a, b) => +new Date(a) - +new Date(b)).at(-1);
   const openAdd = (kind: AddKind | null = null) => setAdd({ open: true, kind });
 
-  if (isLoading) return <WealthSkeleton />;
-  if (isError || !data) {
-    return (
-      <div className="ft-paper"><div className="wp-empty">Couldn&rsquo;t load your paper<br />
-        <button type="button" className="wp-pill" onClick={() => refetch()}>Try again</button></div></div>
-    );
-  }
-
-  const m = (n: number) => formatMoney(n, { masked: isMasked });
-  const rows = toRows(data);
-  const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const edition = buildEdition(data, { seedKey: `${userId ?? 'guest'}:${localDate}`, date: now, money: m });
-  const from = new Date(now); from.setMonth(from.getMonth() - 12);
-  const notes = chartNotes(data, from, now);
-  const stamps = [data.lastSynced?.stocks, data.lastSynced?.mutualFunds].filter(Boolean) as string[];
-  const asOf = stamps.length ? stamps.sort().at(-1)! : null;
-  const chart = (v: 'desktop' | 'phone') => <NetWorthChart history={history} now={data.netWorth} notes={notes} variant={v} />;
-  const head = { no: edition.no, date: now, asOf, weather: edition.story.weather, netWorth: data.netWorth, onRefresh: () => { refetch(); }, refreshing: isFetching };
-  const filed = hm(now);
-
-  if (phone) {
-    return (
-      <div className="ft-paper" id={SECTION_ANCHOR.front}>
-        <PhoneSections section={section} onSection={go} header={<Masthead {...head} compact />}>
-          {{
-            front: (<>
-              <Tape rows={rows} loans={data.liabilities} />
-              <LeadStory story={edition.story} chart={chart('phone')} filedAt={filed} collapsible />
-              <div style={{ marginTop: 18 }}><Rail s={data} rows={rows} variant="phone" /></div>
-              <Classifieds ads={edition.ads} max={2} />
-            </>),
-            markets: (<><Breakdown allocation={data.allocation ?? []} />
-              <Listings rows={rows} filter={filter} onFilter={(f) => { setFilter(f); router.replace(sectionHref('markets', f), { scroll: false }); }} variant="phone" totalAssets={data.totalAssets} onAdd={() => openAdd()} /></>),
-            debt: <DebtDesk liabilities={data.liabilities ?? []} />,
-            cover: <CoverDesk s={data} onAdd={() => openAdd('policy')} />,
-          }}
-        </PhoneSections>
-        <button type="button" className="wp-add" onClick={() => openAdd()}>+ Add</button>
-        <AddSheet open={add.open} kind={add.kind} onClose={() => setAdd({ open: false, kind: null })} />
-      </div>
-    );
-  }
-
   return (
-    <div className="ft-paper" id={SECTION_ANCHOR.front}>
-      <Masthead {...head} />
-      <Tape rows={rows} loans={data.liabilities} />
-      <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 12 }}>
-        <button type="button" className="wp-pill" onClick={() => openAdd()}>+ Add</button>
+    <div className="wg" id={SECTION_ANCHOR.front}>
+      <div className="wg-title">
+        <h1>Wealth</h1>
+        {stamp && <span>Prices as of {checked(stamp, now)}</span>}
+        <div>
+          <button type="button" className="wg-btn" aria-pressed={isMasked} onClick={togglePrivacyMode}>{isMasked ? 'Show amounts' : 'Hide amounts'}</button>
+          <button type="button" className="wg-btn" disabled={isFetching} onClick={() => { refetch(); history.refetch(); }}>{isFetching ? 'Refreshing…' : 'Refresh'}</button>
+          <button type="button" className="wg-btn is-solid" onClick={() => openAdd()}>Add</button>
+        </div>
       </div>
-      <div className="wp-front" style={{ paddingTop: 10 }}>
-        <div className="wp-lead"><LeadStory story={edition.story} chart={chart('desktop')} filedAt={filed} /></div>
-        <Rail s={data} rows={rows} variant="desktop" />
-      </div>
-      <div className="wp-fold" id={SECTION_ANCHOR.markets}>
-        <Listings rows={rows} filter="all" onFilter={() => {}} variant="desktop" totalAssets={data.totalAssets} onAdd={() => openAdd()} />
-        <DebtDesk liabilities={data.liabilities ?? []} />
-        <CoverDesk s={data} onAdd={() => openAdd('policy')} />
-      </div>
-      <Classifieds ads={edition.ads} max={3} />
+      {empty ? <Welcome onAdd={openAdd} /> : (
+        <div className="wg-grid">
+          <Tiles s={data} coverGap={lifeCover(data)?.gap ?? 0} />
+          <NetWorth bars={bars} netWorth={data.netWorth} range={range} onRange={setRange} status={history.isLoading ? 'loading' : history.isError ? 'error' : 'ready'} />
+          <aside className="wg-aside wg-glow" aria-label="Cover, loans and what is due">
+            <CoverPanel s={data} onAdd={() => openAdd('policy')} />
+            <LoansPanel loans={loans} today={now} />
+            <ComingUp s={data} today={now} />
+          </aside>
+          {rows.length > 0 && <div className="wg-cards"><Yours s={data} bars={bars} /><OwnRing rows={rows} total={data.totalAssets} /></div>}
+          <Holdings rows={rows} filter={filter} onFilter={(f) => { setFilter(f); router.replace(sectionHref('markets', f), { scroll: false }); }} total={data.totalAssets} onAdd={() => openAdd()} />
+        </div>
+      )}
       <AddSheet open={add.open} kind={add.kind} onClose={() => setAdd({ open: false, kind: null })} />
     </div>
   );
 }
 
 export default function WealthPage() {
-  return <Suspense fallback={<WealthSkeleton />}><Paper /></Suspense>;
+  return <Suspense fallback={<GlowSkeleton />}><Wealth /></Suspense>;
 }

@@ -1,7 +1,7 @@
 import type { Filter } from './rows.ts';
 
 export type Section = 'front' | 'markets' | 'debt' | 'cover';
-export const SECTION_ANCHOR: Record<Section, string> = { front: 'wp-front', markets: 'wp-markets', debt: 'wp-debt', cover: 'wp-cover' };
+export const SECTION_ANCHOR: Record<Section, string> = { front: 'wg-top', markets: 'wg-list', debt: 'wg-loans', cover: 'wg-cover' };
 
 const SECTIONS: Section[] = ['front', 'markets', 'debt', 'cover'];
 const FILTERS: Filter[] = ['all', 'stocks', 'funds', 'crypto', 'home'];

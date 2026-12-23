@@ -2,7 +2,7 @@
 import { Sheet } from '@/components/ui/Sheet';
 import { PaymentForm } from '@/components/quickadd/PaymentForm';
 import { BudgetForm } from '@/components/quickadd/BudgetForm';
-import { AssetForm, FundForm, LoanForm, PolicyForm, StockForm } from '@/components/wealth/daily/forms';
+import { AssetForm, FundForm, LoanForm, PolicyForm, StockForm } from '@/components/wealth/glow/forms';
 import { useQuickAddStore, type QuickKind } from '@/store/useQuickAddStore';
 
 export const QUICK_TITLES: Record<QuickKind, string> = {
@@ -20,7 +20,7 @@ export function QuickAddHost() {
       {kind === 'payment' && <PaymentForm onDone={close} />}
       {kind === 'budget' && <BudgetForm onDone={close} />}
       {kind !== 'payment' && kind !== 'budget' && (
-        <div className="ft-paper ft-qa-paper">
+        <div className="wg-form">
           {kind === 'stock' && <StockForm onDone={close} />}
           {(kind === 'fund' || kind === 'sip') && <FundForm sip={kind === 'sip'} onDone={close} />}
           {kind === 'asset' && <AssetForm onDone={close} />}

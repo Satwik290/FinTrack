@@ -1,5 +1,5 @@
 'use client';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import type { Range } from '@/lib/dashboard/period';
 
@@ -20,5 +20,6 @@ export function useWealthHistory(range: Range) {
       return Array.isArray(data) ? data : [];
     },
     staleTime: 10 * 60_000,
+    placeholderData: keepPreviousData, // the old chart stays up while another range loads
   });
 }
