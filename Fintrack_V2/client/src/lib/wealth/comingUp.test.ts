@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { comingUp } from './comingUp.ts';
+import { comingUp, loanDue } from './comingUp.ts';
 import type { WealthSummary } from '../../hooks/usewealth.ts';
 
 const today = new Date(2026, 11, 23, 15, 0);
@@ -21,8 +21,8 @@ test('a first payment later than next month is not pulled forward', () => {
 test('day 31 falls on the last day of a short month', () => {
   assert.equal(day(comingUp(loan('31'), new Date(2027, 1, 1)).items[0].date), '2027-2-28');
 });
-test('loans without a date, an EMI or a balance are left out', () => {
-  for (const x of [loan(), loan('abc'), loan('0'), loan('15', { emiInCents: undefined }), loan('15', { remainingBalanceInCents: 0 })]) assert.equal(comingUp(x, today).items.length, 0);
+test('loans without a date or a balance are left out', () => {
+  for (const x of [loan(), loan('abc'), loan('0'), loan('15', { remainingBalanceInCents: 0 })]) assert.equal(comingUp(x, today).items.length, 0);
 });
 test('SIP on its day', () => {
   const r = comingUp(s({ mfHoldings: [{ id: 'f', schemeName: 'Index', isSIP: true, sipDay: 5, sipAmount: 15000 }, { id: 'g', schemeName: 'Lump', isSIP: false }] }), today);
@@ -43,4 +43,13 @@ test('sorted by date with a total', () => {
   const r = comingUp({ ...loan('10'), insurancePolicies: policy('2027-01-14').insurancePolicies, mfHoldings: [{ id: 'f', schemeName: 'I', isSIP: true, sipDay: 5, sipAmount: 15000 }] } as unknown as WealthSummary, today);
   assert.deepEqual(r.items.map((i) => i.kind), ['sip', 'emi', 'premium']);
   assert.equal(r.total, 75400);
+});
+test('a dated loan or card with no monthly amount still shows, outside the total', () => {
+  const r = comingUp(loan('5', { emiInCents: undefined }), today);
+  assert.deepEqual(r.items.map((i) => [day(i.date), i.amount]), [['2027-1-5', null]]);
+  assert.equal(r.total, 0);
+});
+test('the next due date of one loan', () => {
+  assert.equal(day(loanDue(loan('5').liabilities[0], today) ?? undefined), '2027-1-5');
+  assert.equal(loanDue(loan('abc').liabilities[0], today), null);
 });

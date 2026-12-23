@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useWealth } from '@/hooks/usewealth';
 import { useWealthHistory } from '@/hooks/useWealthHistory';
@@ -34,8 +34,11 @@ function Wealth() {
   const { isMasked, togglePrivacyMode } = useDashboardStore();
   const settled = !!data && !history.isLoading; // the chart changes the page height
 
+  const scrolled = useRef(false);
   useEffect(() => {
-    if (settled && start.section !== 'front') document.getElementById(SECTION_ANCHOR[start.section])?.scrollIntoView({ block: 'start' });
+    if (!settled || scrolled.current) return;
+    scrolled.current = true;
+    if (start.section !== 'front') document.getElementById(SECTION_ANCHOR[start.section])?.scrollIntoView({ block: 'start' });
     // Only the address the page was opened with scrolls it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settled]);

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useDeleteInsurance, useDeleteLiability, usePayPremium, type InsurancePolicy, type Liability, type WealthSummary } from '@/hooks/usewealth';
-import { comingUp, type DueItem } from '@/lib/wealth/comingUp';
+import { comingUp, loanDue, parseDay, type DueItem } from '@/lib/wealth/comingUp';
 import { lifeCover } from '@/lib/wealth/cover';
 import { addMonths, extraSteps, loanView, monthsToClear } from '@/lib/wealth/payoff';
 import { payoffLine } from '@/lib/wealth/payoffLine';
@@ -24,7 +24,7 @@ function Policy({ p }: { p: InsurancePolicy }) {
   return (
     <li>
       <div className="wg-pair"><b>{p.policyName}</b><b>{m(p.sumInsured)}</b></div>
-      <div className="wg-pair"><span>{m(p.premiumAmount)} {p.frequency.toLowerCase().replace('_', '-')}</span><span>Due {dayMonth(new Date(p.nextDueDate))}</span></div>
+      <div className="wg-pair"><span>{m(p.premiumAmount)} {p.frequency.toLowerCase().replace('_', '-')}</span><span>Due {dayMonth(parseDay(p.nextDueDate) ?? new Date(p.nextDueDate))}</span></div>
       <div className="wg-acts"><MarkPaid id={p.id} name={p.policyName} />
         <button type="button" className="wg-btn is-clear" disabled={del.isPending} onClick={() => window.confirm(`Remove ${p.policyName}?`) && del.mutate(p.id)}>Remove</button></div>
     </li>
@@ -64,12 +64,14 @@ function Loan({ l, today }: { l: Liability; today: Date }) {
   const del = useDeleteLiability();
   const [extra, setExtra] = useState(0);
   const v = loanView(l, today);
+  const due = loanDue(l, today);
   const steps = v.emi ? extraSteps(v.emi) : [0];
   const fast = v.emi ? monthsToClear(v.balance, l.interestRate, v.emi, extra) : null;
   return (
     <li>
       <div className="wg-pair"><b>{l.loanName}</b><b>{m(v.balance)}</b></div>
       <div className="wg-pair"><span>{v.emi ? `${m(v.emi)} a month at ${l.interestRate}%` : `${l.interestRate}% interest`}</span><span>{Math.round(Math.max(0, v.done) * 100)}% repaid</span></div>
+      {due && <div className="wg-pair"><span>Next due</span><span>{dayMonth(due)}</span></div>}
       {v.base && fast && steps.length > 1 && (
         <label>
           <span className="wg-pair"><span>Pay extra each month</span><b>{m(extra)}</b></span>
@@ -130,20 +132,20 @@ export function ComingUp({ s, today }: { s: WealthSummary; today: Date }) {
   const m = useMoney();
   const [open, setOpen] = useState(false);
   const { items, total, nextPremium } = comingUp(s, today);
-  const max = Math.max(...items.map((i) => i.amount), 1);
+  const max = Math.max(...items.map((i) => i.amount ?? 0), 1);
   return (
     <section className="wg-part wg-due">
       <h2>Coming up</h2>
       <div className="wg-pill">
         <button type="button" className="wg-pillrow" aria-expanded={open} disabled={!items.length} onClick={() => setOpen(!open)}>
           <span><small>Next 30 days</small><strong>{m(total)}</strong><small>{items.length === 0 ? 'Nothing due' : items.length === 1 ? '1 payment' : `${items.length} payments`}</small></span>
-          <span className="wg-minis" aria-hidden>{items.slice(0, 6).map((i) => <i key={i.kind + i.id} style={{ height: `${Math.max(12, (i.amount / max) * 100)}%` }} />)}</span>
+          <span className="wg-minis" aria-hidden>{items.slice(0, 6).map((i) => <i key={i.kind + i.id} style={{ height: `${Math.max(12, ((i.amount ?? 0) / max) * 100)}%` }} />)}</span>
         </button>
-        {open && items.length > 0 && <ul>{items.map((i) => <li key={i.kind + i.id}><span>{i.overdue ? `Was due ${dayMonth(i.date)}` : dayMonth(i.date)}</span><span>{i.name} {KIND[i.kind]}</span><b>{m(i.amount)}</b></li>)}</ul>}
+        {open && items.length > 0 && <ul>{items.map((i) => <li key={i.kind + i.id}><span>{i.overdue ? `Was due ${dayMonth(i.date)}` : dayMonth(i.date)}</span><span>{i.name} {KIND[i.kind]}</span><b>{i.amount === null ? 'Amount not set' : m(i.amount)}</b></li>)}</ul>}
       </div>
       {nextPremium && (
         <div className="wg-pill wg-pillrow">
-          <span><small>{nextPremium.name} premium</small><strong>{m(nextPremium.amount)}</strong><small className={nextPremium.overdue ? 'is-late' : undefined}>{nextPremium.overdue ? 'Was due' : 'Due'} {dayMonth(nextPremium.date)}</small></span>
+          <span><small>{nextPremium.name} premium</small><strong>{m(nextPremium.amount ?? 0)}</strong><small className={nextPremium.overdue ? 'is-late' : undefined}>{nextPremium.overdue ? 'Was due' : 'Due'} {dayMonth(nextPremium.date)}</small></span>
           <MarkPaid id={nextPremium.id} name={nextPremium.name} />
         </div>
       )}
