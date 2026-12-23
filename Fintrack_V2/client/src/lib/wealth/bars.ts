@@ -1,0 +1,41 @@
+import type { HistoryPoint } from '../../hooks/useWealthHistory.ts';
+
+export interface MonthBar { key: string; month: Date; from: number; to: number; share: number | null }
+
+/** Snapshots are taken at 00:00 server time on the 1st; two days later is that month in every time zone. */
+const monthOf = (iso: string) => {
+  const d = new Date(new Date(iso).getTime() + 2 * 864e5);
+  return { y: d.getUTCFullYear(), m: d.getUTCMonth() };
+};
+
+/** One bar per month, from the snapshot that opens it to the next one. The last bar ends at today's value. */
+export function monthBars(history: HistoryPoint[], live: Omit<HistoryPoint, 'timestamp'>): MonthBar[] {
+  return history.map((h, i) => {
+    const end = history[i + 1] ?? live;
+    const { y, m } = monthOf(h.timestamp);
+    return {
+      key: `${y}-${String(m + 1).padStart(2, '0')}`,
+      month: new Date(y, m, 1),
+      from: h.netWorth,
+      to: end.netWorth,
+      share: end.totalAssets > 0 ? Math.min(1, Math.max(0, end.netWorth / end.totalAssets)) : null,
+    };
+  });
+}
+
+/** A range that holds every bar, with 3 to 5 round-number ticks inside it. */
+export function barScale(bars: MonthBar[]): { lo: number; hi: number; ticks: number[] } {
+  const vs = bars.flatMap((b) => [b.from, b.to]);
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  const pad = (hi - lo) * 0.12 || Math.max(1, Math.abs(hi) * 0.1);
+  lo -= pad; hi += pad;
+  const ticksFor = (step: number) => {
+    const out: number[] = [];
+    for (let k = Math.ceil(lo / step); k * step <= hi; k++) out.push(k * step);
+    return out;
+  };
+  const base = 10 ** Math.floor(Math.log10(hi - lo));
+  // Largest step first: the first one to give 3 ticks also stays at 5 or under.
+  const step = [1, 0.5, 0.2, 0.1].map((f) => f * base).find((s) => ticksFor(s).length >= 3)!;
+  return { lo, hi, ticks: ticksFor(step) };
+}
