@@ -40,7 +40,7 @@ function cutoffFor(range: Exclude<Range, 'ALL'>, now: Date): number {
 export function inRange<T extends Txn>(txns: T[], range: Range, now: Date): T[] {
   if (range === 'ALL') return txns;
   const cutoff = cutoffFor(range, now);
-  return txns.filter((t) => localDate(t.date).getTime() > cutoff);
+  return txns.filter((t) => localDate(t.date).getTime() > cutoff && localDate(t.date) <= now);
 }
 
 export function periodTotals(txns: Txn[], range: Range, now: Date): Totals {

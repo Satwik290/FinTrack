@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { maskMoney } from '@/lib/format';
 import { useInsights, useDashboardStore, type InsightAlert } from '@/hooks/useDashboard';
 import { hashSeed, mulberry32 } from '@/lib/dashboard/seed';
 import { Card } from './Card';
@@ -42,6 +43,7 @@ function Headline({ text, animate }: { text: string; animate: boolean }) {
 }
 
 export function NoteDeck() {
+  const masked = useDashboardStore((st) => st.isMasked);
   const reduce = useReducedMotion() ?? false;
   const isPhone = useIsPhone();
   const dismissed = useDashboardStore((s) => s.dismissedInsights);
@@ -72,8 +74,8 @@ export function NoteDeck() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ type: 'spring', bounce: 0.2, duration: 0.6, delay: pos * 0.06 }}
             >
-              <h3 className="ft-note-title"><Headline text={n.title} animate={!reduce && isFront} /></h3>
-              <p className="ft-note-body">{n.body}</p>
+              <h3 className="ft-note-title"><Headline text={maskMoney(n.title, masked)} animate={!reduce && isFront} /></h3>
+              <p className="ft-note-body">{maskMoney(n.body, masked)}</p>
             </motion.article>
             </div>
           );

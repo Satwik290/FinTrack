@@ -72,6 +72,7 @@ function TransactionsView({ initialQuery, initialAdd }: { initialQuery: string; 
 
   const all = useMemo<Transaction[]>(() => data ?? [], [data]);
   const searching = query.trim() !== '';
+  const inWhen = range === 'ALL' ? 'in all time' : `in the ${RANGE_LABEL[range].toLowerCase()}`;
 
   const v = useMemo(() => {
     const inR = inRange(all, range, now);
@@ -89,7 +90,7 @@ function TransactionsView({ initialQuery, initialAdd }: { initialQuery: string; 
       matchIds,
       dimmed,
       riverDays: days.map((d) => ({ key: d.key, spend: d.spend, heavy: heavy.has(d.key) })),
-      answer: answer(all, range, query, now),
+      answer: answer(category ? all.filter((t) => t.category === category) : all, range, query, now, kind === 'all' ? undefined : kind),
     };
   }, [all, range, kind, category, query, searching, now]);
 
@@ -123,7 +124,7 @@ function TransactionsView({ initialQuery, initialAdd }: { initialQuery: string; 
     body = (
       <Card className="ft-tx-note">
         <p className="ft-tx-note-title">
-          {searching ? <>Nothing matches “{query.trim()}” in the {RANGE_LABEL[range].toLowerCase()}.</> : <>No payments match these filters in the {RANGE_LABEL[range].toLowerCase()}.</>}
+          {searching ? <>Nothing matches “{query.trim()}” {inWhen}.</> : <>No payments match these filters {inWhen}.</>}
         </p>
         {range !== 'ALL' && <button className="ft-tx-btn is-primary" onClick={() => setRange('ALL')}>Search all time</button>}
         {(kind !== 'all' || category) && <button className="ft-tx-btn" onClick={() => { setKind('all'); setCategory(null); }}>Clear filters</button>}

@@ -36,7 +36,7 @@ export function billAction(raw: string, now: Date, currency: string, pick?: stri
   const date = billDate(raw, now) ?? iso(now);
   const category = pick ?? lookupCategory(raw.toLowerCase(), EXPENSE_WORDS) ?? lookupCategory(merchant.toLowerCase(), EXPENSE_WORDS);
   if (!category) {
-    return { kind: 'clarify', missing: 'category', reply: `Which category fits ${merchant}?`, options: ['Food', 'Transport', 'Shopping', 'Entertainment', 'Healthcare', 'Utilities', 'Other'].map((c) => ({ label: c, value: c })) };
+    return { kind: 'clarify', missing: 'category', reply: `Which category fits ${merchant}?`, options: ['Food', 'Transport', 'Shopping', 'Entertainment', 'Health', 'Bills', 'Other'].map((c) => ({ label: c, value: c })) };
   }
   const steps = ['Read the text on this device', `Total ${money(total, currency)}${gstTotal ? `, GST ${money(gstTotal, currency)}` : ''} found`, `Merchant: ${merchant}, category: ${category}`];
   return {

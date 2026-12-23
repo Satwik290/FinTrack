@@ -12,36 +12,16 @@ import {
 import { ApiBearerAuth, ApiTags, ApiOperation } from '@nestjs/swagger';
 import {
   WealthService,
-  LiabilityCategory,
   HISTORY_RANGES,
   HistoryRange,
 } from './wealth.service';
+import { AssetDto, LiabilityDto } from '../../common/holdings.schema';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 
 interface ReqUser {
   sub: string;
   email: string;
-}
-
-interface AddAssetBody {
-  name: string;
-  type: string;
-  ticker?: string;
-  quantity?: number;
-  currentValueInCents: number;
-  isLiquid?: boolean | null;
-}
-
-interface AddLiabilityBody {
-  loanName: string;
-  category: LiabilityCategory;
-  totalPrincipalInCents: number;
-  interestRate: number;
-  remainingBalanceInCents: number;
-  emiInCents?: number;
-  creditLimitInCents?: number;
-  dueDate?: string;
 }
 
 @ApiTags('Wealth')
@@ -72,7 +52,7 @@ export class WealthController {
 
   @Post('assets')
   @ApiOperation({ summary: 'Add a manual asset' })
-  addAsset(@CurrentUser() user: ReqUser, @Body() body: AddAssetBody) {
+  addAsset(@CurrentUser() user: ReqUser, @Body() body: AssetDto) {
     return this.svc.addAsset(user.sub, body);
   }
 
@@ -84,7 +64,7 @@ export class WealthController {
 
   @Post('liabilities')
   @ApiOperation({ summary: 'Add a liability' })
-  addLiability(@CurrentUser() user: ReqUser, @Body() body: AddLiabilityBody) {
+  addLiability(@CurrentUser() user: ReqUser, @Body() body: LiabilityDto) {
     return this.svc.addLiability(user.sub, body);
   }
 

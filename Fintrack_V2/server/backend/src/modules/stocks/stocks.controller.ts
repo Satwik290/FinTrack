@@ -15,17 +15,9 @@ import {
   ApiQuery,
 } from '@nestjs/swagger';
 import { StocksService } from './stocks.service';
+import { StockDto } from '../../common/holdings.schema';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-
-// Inline to avoid TS1272 with isolatedModules + emitDecoratorMetadata
-interface AddStockBody {
-  ticker: string;
-  exchange: 'NSE' | 'US' | 'CRYPTO';
-  companyName: string;
-  quantity: number;
-  avgBuyPrice: number;
-}
 
 interface ReqUser {
   sub: string;
@@ -59,7 +51,7 @@ export class StocksController {
 
   @Post('holdings')
   @ApiOperation({ summary: 'Add a stock/crypto holding' })
-  add(@CurrentUser() user: ReqUser, @Body() dto: AddStockBody) {
+  add(@CurrentUser() user: ReqUser, @Body() dto: StockDto) {
     return this.svc.addHolding(user.sub, dto);
   }
 

@@ -30,7 +30,7 @@ export function Hero() {
   const { data: wealth } = useWealth();
   const { data: history = [] } = useWealthHistory(range);
   const { data: txns = [] } = useTransactions() as { data?: Txn[] };
-  const { data: budgets = [] } = useBudgets() as { data?: { limit: number }[] };
+  const { data: budgets = [] } = useBudgets() as { data?: { limit: number; spent: number }[] };
 
   const ref = useRef<HTMLElement>(null);
   const [offscreen, setOffscreen] = useState(false);
@@ -50,9 +50,7 @@ export function Hero() {
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
   const aggs = useMemo(() => monthAggs(txns), [txns]);
-  const thisMonth = aggs.find((a) => a.key === monthKey(now));
-  const monthSpend = thisMonth ? Object.values(thisMonth.byCategory).reduce((s, v) => s + v, 0) : 0;
-  const used = budgetUsedPct(budgets.map((b) => b.limit), monthSpend);
+  const used = budgetUsedPct(budgets.map((b) => b.limit), budgets.reduce((s, b) => s + b.spent, 0));
   const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
   const netWorthDeltaPct = snapshotDeltaPct(history);
 

@@ -14,12 +14,12 @@ export interface Answer {
 const sum = (xs: LedgerTxn[]) => xs.reduce((s, t) => s + t.amount, 0);
 
 /** Totals for the matches inside `range`; the 6-month series covers the matches at any date. */
-export function answer(all: LedgerTxn[], range: Range, query: string, now: Date): Answer {
-  const matches = searchTxns(all, query);
+export function answer(all: LedgerTxn[], range: Range, query: string, now: Date, only?: 'expense' | 'income'): Answer {
+  const matches = searchTxns(only ? all.filter((t) => t.type === only) : all, query);
   const inR = inRange(matches, range, now);
   const spend = inR.filter((t) => t.type === 'expense');
   const income = inR.filter((t) => t.type === 'income');
-  const kind = income.length > 0 && spend.length === 0 ? 'earned' : 'spent';
+  const kind = only === 'income' || (income.length > 0 && spend.length === 0) ? 'earned' : 'spent';
   const used = kind === 'earned' ? income : spend;
   const total = sum(used);
 

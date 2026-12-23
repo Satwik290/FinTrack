@@ -34,3 +34,8 @@ export function currencySymbol(opts: Pick<MoneyOpts, 'currency' | 'locale'> = {}
 export function needsCompact(amount: number, opts: Pick<MoneyOpts, 'currency' | 'locale'> = {}): boolean {
   return formatMoney(amount, opts).length > 11;
 }
+
+/** Hides money written inside a sentence, such as Copilot notes. */
+export function maskMoney(text: string, masked: boolean): string {
+  return masked ? text.replace(/[-−]?(?:₹|\$|€|£|\bRs\.?|\bINR)\s?\d[\d,.]*(?:\s?(?:lakh|crore|Cr|L|K)\b)?/gi, '••••') : text;
+}

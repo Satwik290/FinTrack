@@ -32,6 +32,7 @@ export default function BudgetPage() {
   const masked = useDashboardStore((s) => s.isMasked);
   const { data, isLoading, isError, refetch } = useBudgets();
   const [addOpen, setAddOpen] = useState(false);
+  const [editing, setEditing] = useState<Budget | null>(null);
   const [now] = useState(() => new Date());
 
   const m = monthProgress(now);
@@ -104,19 +105,22 @@ export default function BudgetPage() {
           </div>
           <ul className="ft-bg-list">
             {v.list.map(({ b, status, pct }, i) => (
-              <Row key={b.id} b={b} status={status} pct={pct} frac={m.frac} money={money} reduce={!!reduce} delay={i * 0.05} />
+              <Row key={b.id} b={b} status={status} pct={pct} frac={m.frac} money={money} reduce={!!reduce} delay={i * 0.05} onEdit={() => setEditing(b)} />
             ))}
           </ul>
         </Card>
       )}
 
       <AddBudget open={addOpen} onClose={() => setAddOpen(false)} />
+      {editing && (
+        <Sheet title="Edit budget" onClose={() => setEditing(null)}><BudgetForm budget={editing} onDone={() => setEditing(null)} /></Sheet>
+      )}
     </div>
   );
 }
 
-function Row({ b, status, pct, frac, money, reduce, delay }: {
-  b: Budget; status: Status; pct: number; frac: number; money: (n: number) => string; reduce: boolean; delay: number;
+function Row({ b, status, pct, frac, money, reduce, delay, onEdit }: {
+  onEdit: () => void; b: Budget; status: Status; pct: number; frac: number; money: (n: number) => string; reduce: boolean; delay: number;
 }) {
   const diff = b.limit - b.spent;
   return (
@@ -133,6 +137,7 @@ function Row({ b, status, pct, frac, money, reduce, delay }: {
       <Bar pct={pct} frac={frac} status={status} color={CATEGORY_COLORS[b.category] ?? 'var(--accent-blue)'} label={b.category} reduce={reduce} delay={delay} />
       <p className={`ft-bg-note is-${status}`}>
         {STATUS_LABEL[status]} · {diff >= 0 ? `${money(diff)} left` : `${money(-diff)} over`}
+        {' · '}<button type="button" className="ft-link" style={{ background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer' }} onClick={onEdit} aria-label={`Edit ${b.category} budget`}>Edit</button>
       </p>
     </li>
   );

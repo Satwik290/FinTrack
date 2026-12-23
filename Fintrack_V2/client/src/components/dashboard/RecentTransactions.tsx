@@ -75,7 +75,7 @@ export function RecentTransactions({ transactions }: Props) {
 function getCategoryEmoji(cat: string): string {
   const map: Record<string, string> = {
     Food: '🍔', Transport: '🚗', Shopping: '🛍️', Entertainment: '🎬',
-    Healthcare: '💊', Utilities: '⚡', Salary: '💼', Investment: '📈', Other: '📦',
+    Healthcare: '💊', Health: '💊', Utilities: '⚡', Bills: '⚡', Travel: '✈️', Salary: '💼', Investment: '📈', Other: '📦',
   };
   return map[cat] ?? '💳';
 }

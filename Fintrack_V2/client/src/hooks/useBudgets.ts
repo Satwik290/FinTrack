@@ -36,10 +36,42 @@ export function useCreateBudget() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['budgets'] });
-      toast.success('Budget created! 💰');
+      toast.success('Budget saved');
     },
     onError: () => {
       toast.error('Failed to create budget');
+    },
+  });
+}
+
+export function useUpdateBudget() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...patch }: { id: string; category: string; limit: number }) => {
+      await api.patch(`/budgets/${id}`, patch);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['budgets'] });
+      toast.success('Budget updated');
+    },
+    onError: () => {
+      toast.error("Couldn't update the budget");
+    },
+  });
+}
+
+export function useDeleteBudget() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/budgets/${id}`);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['budgets'] });
+      toast.success('Budget deleted');
+    },
+    onError: () => {
+      toast.error("Couldn't delete the budget");
     },
   });
 }

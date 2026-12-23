@@ -19,6 +19,9 @@ export const CATEGORY_COLORS: Record<string, string> = {
   Transport: '#3b82f6',
   Shopping: '#8b5cf6',
   Entertainment: '#ec4899',
+  Health: '#10b981',
+  Bills: '#64748b',
+  Travel: '#06b6d4',
   Healthcare: '#10b981',
   Utilities: '#64748b',
   Salary: '#059669',
@@ -50,6 +53,7 @@ export function useCreateTransaction() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['transactions'] });
+      qc.invalidateQueries({ queryKey: ['budgets'] });
       qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Payment added');
     },
@@ -67,6 +71,7 @@ export function useDeleteTransaction() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['transactions'] });
+      qc.invalidateQueries({ queryKey: ['budgets'] });
       qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Payment deleted');
     },
@@ -85,6 +90,7 @@ export function useUpdateTransaction() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['transactions'] });
+      qc.invalidateQueries({ queryKey: ['budgets'] });
       qc.invalidateQueries({ queryKey: ['health'] });
       toast.success('Payment updated');
     },

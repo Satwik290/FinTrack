@@ -7,7 +7,7 @@ const p = (text: string, extra = {}) => parseCommand(text, { now, ...extra });
 // [sentence, type, expected data subset]
 const actions: [string, string, Record<string, unknown>][] = [
   ['spent 450 on swiggy yesterday', 'add_transaction', { amount: 450, category: 'Food', merchant: 'Swiggy', type: 'expense', date: '2026-12-21' }],
-  ['paid 1200 for electricity bill', 'add_transaction', { amount: 1200, category: 'Utilities', type: 'expense', date: '2026-12-22' }],
+  ['paid 1200 for electricity bill', 'add_transaction', { amount: 1200, category: 'Bills', type: 'expense', date: '2026-12-22' }],
   ['spent 2k on uber', 'add_transaction', { amount: 2000, category: 'Transport', merchant: 'Uber' }],
   ['spent 1.5 lakh on amazon', 'add_transaction', { amount: 150000, category: 'Shopping' }],
   ['spent $20 on netflix', 'add_transaction', { amount: 20, category: 'Entertainment' }],

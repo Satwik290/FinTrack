@@ -16,6 +16,8 @@ export const OTHER_TINT: Tint = ['#ECE8E1', '#55534F'];
 export const PALETTE: Tint[] = [...TABLE.map(([, t]) => t), ['#E0F2FE', '#075985']];
 
 export const CATEGORY_OPTIONS = ['Food', 'Transport', 'Travel', 'Shopping', 'Bills', 'Health', 'Entertainment', 'Salary', 'Investment', 'Advance tax', 'Other'];
+export const EXPENSE_CATEGORIES = ['Food', 'Transport', 'Travel', 'Shopping', 'Bills', 'Health', 'Entertainment', 'Investment', 'Advance tax', 'Other'];
+export const INCOME_CATEGORIES = ['Salary', 'Freelance', 'Business', 'Interest', 'Investment', 'Rent', 'Bonus', 'Refund', 'Gift', 'Other'];
 
 /** One fixed tint per category name, the same on every page and range. */
 export function tintFor(category: string): Tint {

@@ -5,7 +5,7 @@ import { useWealth } from '@/hooks/usewealth';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useBudgets } from '@/hooks/useBudgets';
 import { useDashboardStore } from '@/hooks/useDashboard';
-import { periodTotals, budgetUsedPct, monthAggs, type Txn } from '@/lib/dashboard/period';
+import { periodTotals, budgetUsedPct, type Txn } from '@/lib/dashboard/period';
 import { Card } from './Card';
 
 const clamp = (v: number) => Math.min(100, Math.max(0, v));
@@ -37,12 +37,11 @@ export function RingsCard() {
   const range = useDashboardStore((s) => s.range);
   const { data: wealth } = useWealth();
   const { data: txns = [] } = useTransactions() as { data?: Txn[] };
-  const { data: budgets = [] } = useBudgets() as { data?: { limit: number }[] };
+  const { data: budgets = [] } = useBudgets() as { data?: { limit: number; spent: number }[] };
 
   const now = new Date();
   const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const month = monthAggs(txns).find((a) => a.key === ym);
-  const used = budgetUsedPct(budgets.map((b) => b.limit), month ? Object.values(month.byCategory).reduce((s, v) => s + v, 0) : 0);
+  const used = budgetUsedPct(budgets.map((b) => b.limit), budgets.reduce((s, b) => s + b.spent, 0));
 
   const rings = [
     { id: 'savings', label: 'Savings rate', value: clamp(periodTotals(txns, range, now).savingsRate), color: 'var(--success)' },
