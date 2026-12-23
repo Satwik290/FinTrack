@@ -24,7 +24,8 @@ export const estateItemSchema = z.object({
   label: z.string().trim().min(1).max(80),
   hasNominee: z.boolean().optional(),
   nomineeName: z.string().trim().max(80).nullable().optional(),
-  lastReviewed: z.coerce.date().nullable().optional(),
+  // string in, Date out: a bare z.date() cannot go into Swagger's JSON Schema
+  lastReviewed: z.union([z.iso.date(), z.iso.datetime({ offset: true })]).pipe(z.coerce.date()).nullable().optional(),
 });
 export const estateItemPatchSchema = estateItemSchema.partial();
 
