@@ -124,7 +124,7 @@ export function LoansPanel({ loans, today }: { loans: Liability[]; today: Date }
 }
 
 /* ── Coming up ── */
-const KIND: Record<DueItem['kind'], string> = { emi: 'loan payment', sip: 'SIP', premium: 'premium' };
+const KIND: Record<DueItem['kind'], string> = { emi: 'payment', sip: 'SIP', premium: 'premium' };
 
 export function ComingUp({ s, today }: { s: WealthSummary; today: Date }) {
   const m = useMoney();

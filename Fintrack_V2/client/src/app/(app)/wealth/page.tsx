@@ -32,13 +32,13 @@ function Wealth() {
   const { data, isLoading, refetch, isFetching } = useWealth();
   const history = useWealthHistory(range);
   const { isMasked, togglePrivacyMode } = useDashboardStore();
-  const loaded = !!data;
+  const settled = !!data && !history.isLoading; // the chart changes the page height
 
   useEffect(() => {
-    if (loaded && start.section !== 'front') document.getElementById(SECTION_ANCHOR[start.section])?.scrollIntoView({ block: 'start' });
+    if (settled && start.section !== 'front') document.getElementById(SECTION_ANCHOR[start.section])?.scrollIntoView({ block: 'start' });
     // Only the address the page was opened with scrolls it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded]);
+  }, [settled]);
 
   if (isLoading) return <GlowSkeleton />;
   if (!data) {

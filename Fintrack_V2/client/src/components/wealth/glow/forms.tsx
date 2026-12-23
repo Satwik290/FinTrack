@@ -35,7 +35,7 @@ function Find({ label, query, setQuery, results, onSelect, chosen }: { label: st
       {!chosen && results.length > 0 && (
         <ul style={{ listStyle: 'none', margin: '-6px 0 10px', padding: 0, border: '1px solid var(--wg-line)', borderRadius: 12, maxHeight: 156, overflowY: 'auto' }}>
           {results.map((r) => (
-            <li key={r.key}><button type="button" onClick={() => onSelect(r)} style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, padding: '10px 14px', minHeight: 44, fontSize: 14, color: 'inherit', font: 'inherit', cursor: 'pointer' }}>
+            <li key={r.key}><button type="button" onClick={() => onSelect(r)} style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, padding: '10px 14px', minHeight: 44, font: 'inherit', fontSize: 14, color: 'inherit', cursor: 'pointer' }}>
               <b>{r.primary}</b> <small style={{ color: 'var(--wg-muted)' }}>{r.secondary}</small>
             </button></li>
           ))}

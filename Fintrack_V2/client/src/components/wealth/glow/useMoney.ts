@@ -8,5 +8,6 @@ export function useMoney() {
   return (n: number, compact = false) => formatMoney(n, { masked, compact });
 }
 
-export const dayMonth = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
+/** The year shows only when the date is too far off to be obvious. */
+export const dayMonth = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(Math.abs(+d - Date.now()) > 300 * 864e5 && { year: 'numeric' }) });
 export const monthYear = (d: Date) => d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
