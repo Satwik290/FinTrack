@@ -3,16 +3,19 @@ import { useEffect, useId, useState } from 'react';
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import toast from 'react-hot-toast';
+import Link from 'next/link';
+import { nameSchema } from '@/lib/authSchema';
+import { GoogleButton } from '@/components/GoogleButton';
 import { useAuth } from '@/hooks/useAuth';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email'),
   password: z.string().min(1, 'Enter your password'),
+  code: z.string().trim().optional(),
 });
 const signupSchema = z.object({
-  firstName: z.string().min(1, 'Required'),
-  lastName: z.string().min(1, 'Required'),
+  firstName: nameSchema,
+  lastName: nameSchema,
   email: z.string().email('Enter a valid email'),
   password: z.string().min(8, 'Use 8 or more characters'),
 });
@@ -84,8 +87,11 @@ export default function AuthPage() {
   const [s, setS] = useState<Sample | null>(null);
   const [left, setLeft] = useState(0);
   const [evt, setEvt] = useState<{ k: number; name: string; amt: number } | null>(null);
-  useEffect(() => { const m = makeSample(); setS(m); setLeft(m.left); }, []);
-  const { loginMutation, signupMutation } = useAuth();
+  useEffect(() => {
+    const m = makeSample(); setS(m); setLeft(m.left);
+    if (new URLSearchParams(window.location.search).get('mode') === 'signup') setMode('signup');
+  }, []);
+  const { loginMutation, signupMutation, googleMutation } = useAuth();
   const isLogin = mode === 'login';
 
   // A small purchase lands every few seconds and the odometer rolls. Off for reduced motion.
@@ -103,9 +109,6 @@ export default function AuthPage() {
   const loginForm = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
   const signupForm = useForm<SignupForm>({ resolver: zodResolver(signupSchema) });
   const busy = isLogin ? loginMutation.isPending : signupMutation.isPending;
-
-  // ponytail: OAuth buttons are inert until the auth backend is chosen
-  const oauth = (p: string) => toast(`${p} sign-in is coming soon`);
 
   const glow = (e: React.PointerEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -158,17 +161,8 @@ export default function AuthPage() {
             </p>
           </div>
 
-          <div className="au-oauth">
-            <button type="button" className="au-ghost" onClick={() => oauth('Google')}>
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.27-2.09 3.58-5.17 3.58-8.8z" /><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z" /><path fill="#FBBC05" d="M5.27 14.28a7.2 7.2 0 0 1 0-4.56v-3.1H1.27a12 12 0 0 0 0 10.76l4-3.1z" /><path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.59 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4 3.1C6.22 6.86 8.87 4.75 12 4.75z" /></svg>
-              Google
-            </button>
-            <button type="button" className="au-ghost" onClick={() => oauth('Apple')}>
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" /></svg>
-              Apple
-            </button>
-          </div>
-          <div className="au-or"><span />or with email<span /></div>
+
+          <GoogleButton onCredential={googleMutation.mutate} />
 
           {isLogin ? (
             <form className="au-form" noValidate
@@ -177,6 +171,11 @@ export default function AuthPage() {
                 reg={loginForm.register('email')} error={loginForm.formState.errors.email?.message} />
               <Field label="Password" type="password" autoComplete="current-password"
                 reg={loginForm.register('password')} error={loginForm.formState.errors.password?.message} />
+              <Link href="/auth/reset" className="au-forgot">Forgot password?</Link>
+              {loginMutation.data?.otpRequired && (
+                <Field label="Code from your authenticator app" autoComplete="one-time-code" autoFocus
+                  reg={loginForm.register('code')} />
+              )}
               <button type="submit" className="au-primary" disabled={busy}>
                 <span>{busy ? 'Logging in…' : 'Log in'}</span><Arrow />
               </button>
@@ -199,6 +198,7 @@ export default function AuthPage() {
               <button type="submit" className="au-primary" disabled={busy}>
                 <span>{busy ? 'Creating account…' : 'Create account'}</span><Arrow />
               </button>
+              <p className="au-legal">By creating an account you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>
             </form>
           )}
         </div>
@@ -248,17 +248,12 @@ const CSS = `
 .au-w>span{display:inline-block;animation:au-word .9s var(--ease-out) backwards;animation-delay:calc(.15s + var(--i)*.08s)}
 .au-sub{margin:0;font-size:15px;line-height:1.5;color:var(--text-secondary)}
 
-.au-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:99px;background:#E6E1D9;align-self:flex-start;width:230px}
-.au-seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:99px;background:#fff;box-shadow:0 2px 8px rgba(20,20,22,.12);transition:transform .45s var(--spring)}
+.au-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:99px;background:var(--track);align-self:flex-start;width:230px}
+.au-seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:99px;background:var(--bg-surface);box-shadow:0 2px 8px rgba(20,20,22,.12);transition:transform .45s var(--spring)}
 .au[data-mode=signup] .au-seg i{transform:translateX(100%)}
 .au-seg button{position:relative;height:38px;border:0;background:none;border-radius:99px;font:600 14px var(--font-sans),system-ui,sans-serif;color:var(--text-secondary);cursor:pointer;transition:color .25s}
 .au-seg button[aria-pressed=true]{color:var(--ink)}
 
-.au-oauth{display:flex;gap:10px}
-.au-ghost{flex:1;height:52px;display:flex;align-items:center;justify-content:center;gap:10px;background:transparent;border:1.5px solid var(--border-strong);border-radius:99px;font:600 14px var(--font-sans),system-ui,sans-serif;color:var(--text-primary);cursor:pointer;transition:background .25s,border-color .25s,transform .25s var(--spring)}
-.au-ghost:hover{background:#fff;border-color:var(--ink);transform:translateY(-2px)}
-.au-or{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-muted)}
-.au-or span{flex:1;height:1px;background:var(--border-strong)}
 
 .au-form{display:flex;flex-direction:column;gap:20px}
 .au-names{display:flex;gap:16px}.au-names>*{flex:1;min-width:0}
@@ -273,18 +268,21 @@ const CSS = `
 .au-field input:-webkit-autofill{-webkit-text-fill-color:var(--text-primary);transition:background-color 99999s}
 .au-eye{position:absolute;right:0;top:20px;border:0;background:none;padding:4px 0;font:600 13px var(--font-sans),system-ui,sans-serif;color:var(--text-secondary);cursor:pointer}
 .au-eye:hover{color:var(--ink)}
+.au-forgot{align-self:flex-end;margin-top:-10px;font-size:13px;color:var(--text-secondary)}
+.au-legal{margin:0;font-size:12px;text-align:center;color:var(--text-muted)}
+.au-legal a{color:var(--text-primary)}
 .au-err{margin:6px 0 0;font-size:12px;color:var(--danger-text)}
 
-.au-primary{position:relative;overflow:hidden;height:60px;margin-top:6px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 28px;background:var(--ink);color:#fff;border:0;border-radius:99px;font:600 16px var(--font-sans),system-ui,sans-serif;cursor:pointer;box-shadow:0 14px 30px rgba(20,20,22,.2);transition:color .35s,transform .3s var(--spring)}
+.au-primary{position:relative;overflow:hidden;height:60px;margin-top:6px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 28px;background:var(--ink);color:var(--text-inverse);border:0;border-radius:99px;font:600 16px var(--font-sans),system-ui,sans-serif;cursor:pointer;box-shadow:0 14px 30px rgba(20,20,22,.2);transition:color .35s,transform .3s var(--spring)}
 .au-primary::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--accent-teal),var(--accent-ember));transform:translateX(-101%);transition:transform .6s var(--ease-out)}
 .au-primary>*{position:relative}
-.au-primary svg{width:40px;height:40px;padding:11px;box-sizing:border-box;border-radius:50%;background:rgba(255,255,255,.14);transition:transform .45s var(--spring),background .3s}
+.au-primary svg{width:40px;height:40px;padding:11px;box-sizing:border-box;border-radius:50%;background:color-mix(in srgb,currentColor 14%,transparent);transition:transform .45s var(--spring),background .3s}
 .au-primary:hover::before{transform:none}
-.au-primary:hover{color:var(--ink)}
+.au-primary:hover{color:#141416}
 .au-primary:hover svg{transform:translateX(-2px) rotate(-45deg);background:rgba(11,10,18,.12)}
 .au-primary:active{transform:scale(.985)}
 .au-primary:disabled{opacity:.6;cursor:not-allowed}
-.au-ghost:focus-visible,.au-primary:focus-visible,.au-seg button:focus-visible,.au-eye:focus-visible{outline:2px solid var(--info);outline-offset:3px}
+.au-primary:focus-visible,.au-seg button:focus-visible,.au-eye:focus-visible{outline:2px solid var(--info);outline-offset:3px}
 
 @keyframes au-spin{to{transform:rotate(360deg)}}
 @keyframes au-reel{to{transform:translateX(-50%)}}
@@ -311,7 +309,6 @@ const CSS = `
 @media (max-width:380px){
   .au-seg{width:100%}
   .au-names{gap:12px}
-  .au-ghost{height:48px}
   .au-primary{height:56px;padding-left:22px}
 }
 @media (min-width:860px) and (max-height:640px){

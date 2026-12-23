@@ -10,6 +10,7 @@ import { RecordsList } from '@/components/settings/RecordsList';
 import { TaxProfileForm } from '@/components/settings/TaxProfileForm';
 import { RetirementList } from '@/components/settings/RetirementList';
 import { EstateChecklist } from '@/components/settings/EstateChecklist';
+import { TwoFactor } from '@/components/settings/TwoFactor';
 import { parseTabParam } from '@/lib/health/profileView';
 
 const TABS = [
@@ -123,9 +124,7 @@ export default function SettingsPage() {
 
           {tab === 'security' && (
             <>
-              <Row label="Two-factor sign-in" hint="Add a second step when you sign in.">
-                <Soon />
-              </Row>
+              <TwoFactor />
               <Row label="Change password" hint="Update the password for this account.">
                 <Soon />
               </Row>

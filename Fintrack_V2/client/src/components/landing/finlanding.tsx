@@ -106,7 +106,7 @@ function Nav() {
             <Sun size={18} className="fl-sun" aria-hidden />
           </button>
           <Link href="/auth" className="fl-hide-sm" style={{ padding: '12px 14px', fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)', textDecoration: 'none' }}>Sign in</Link>
-          <Link href="/auth" className="fl-ink" style={{ padding: '12px 20px', fontSize: 14 }}>Get started free</Link>
+          <Link href="/auth?mode=signup" className="fl-ink" style={{ padding: '12px 20px', fontSize: 14 }}>Get started free</Link>
         </div>
       </nav>
     </header>
@@ -129,7 +129,7 @@ function Hero() {
               FinTrack tracks every rupee to the paisa, checks your finances across seven areas, and gives you a copilot that does the work: log a bill, compare tax regimes, plan retirement.
             </p>
             <div className="js-hero-fade" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 40 }}>
-              <Link href="/auth" className="fl-light-btn">Check my Money Health <ArrowRight size={18} aria-hidden /></Link>
+              <Link href="/auth?mode=signup" className="fl-light-btn">Check my Money Health <ArrowRight size={18} aria-hidden /></Link>
               <a href="#copilot" className="fl-ghost-btn"><Play size={16} fill="currentColor" aria-hidden />Watch the copilot</a>
             </div>
             <ul className="js-hero-fade" style={{ display: 'flex', gap: 28, flexWrap: 'wrap', fontSize: 14, color: 'rgba(246,244,240,0.72)', listStyle: 'none' }}>
@@ -359,8 +359,8 @@ function Copilot() {
                 ))}
               </dl>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <Link href="/auth" className="fl-ink" style={{ minHeight: 44, padding: '0 18px', fontSize: 14 }}>{v.confirm}</Link>
-                <Link href="/auth" className="fl-outline" style={{ minHeight: 44, padding: '0 18px', fontSize: 14 }}>Edit</Link>
+                <Link href="/auth?mode=signup" className="fl-ink" style={{ minHeight: 44, padding: '0 18px', fontSize: 14 }}>{v.confirm}</Link>
+                <Link href="/auth?mode=signup" className="fl-outline" style={{ minHeight: 44, padding: '0 18px', fontSize: 14 }}>Edit</Link>
               </div>
             </div>
             <div className="js-chat" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -469,7 +469,7 @@ function Closing() {
           </h2>
           <p style={{ margin: '0 auto 36px', maxWidth: 520, fontSize: 18, lineHeight: 1.6, color: 'rgba(246,244,240,0.72)' }}>Add a few accounts, answer a short profile, and see all seven areas at once.</p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Link href="/auth" className="fl-light-btn">Start free <ArrowRight size={18} aria-hidden /></Link>
+            <Link href="/auth?mode=signup" className="fl-light-btn">Start free <ArrowRight size={18} aria-hidden /></Link>
             <a href={REPO} target="_blank" rel="noopener noreferrer" className="fl-ghost-btn">View source</a>
           </div>
         </div>
@@ -484,7 +484,8 @@ function Footer() {
           <span>Fin<em className="fl-em" style={{ fontSize: 16 }}>track</em> v2 · Not financial advice. Confirm tax figures with your CA.</span>
           <div style={{ display: 'flex', gap: 20 }}>
             <a href="/docs/api" className="fl-foot">API docs</a>
-            <a href="#privacy" className="fl-foot">Privacy</a>
+            <Link href="/privacy" className="fl-foot">Privacy</Link>
+            <Link href="/terms" className="fl-foot">Terms</Link>
             <a href={REPO} target="_blank" rel="noopener noreferrer" className="fl-foot">GitHub</a>
           </div>
         </div>

@@ -18,6 +18,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       <footer className="ft-pub-footer">
         <span>Estimates only, not financial advice.</span>
         <Link href="/calculators">All calculators</Link>
+        <Link href="/privacy">Privacy</Link>
+        <Link href="/terms">Terms</Link>
       </footer>
     </div>
   );

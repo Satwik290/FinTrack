@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Instrument_Serif } from 'next/font/google';
 import './globals.css';
+import { SITE_URL } from '@/lib/site';
 import { Providers } from '@/components/Providers';
 
 const sans = Geist({
@@ -24,6 +25,8 @@ const serif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  openGraph: { type: 'website', siteName: 'FinTrack', title: 'FinTrack — Your Financial Control Center', description: 'Track expenses, manage budgets, and get AI-powered insights to master your finances.' },
   title: 'FinTrack — Your Financial Control Center',
   description:
     'Track expenses, manage budgets, and get AI-powered insights to master your finances.',
