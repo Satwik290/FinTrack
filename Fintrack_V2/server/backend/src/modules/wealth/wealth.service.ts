@@ -47,25 +47,55 @@ export class WealthService {
     range: HistoryRange,
     now: Date = new Date(),
   ): Promise<HistoryPoint[]> {
-    const where =
-      range === 'ALL'
-        ? { userId }
-        : {
-            userId,
-            timestamp: {
-              gte: new Date(now.getTime() - RANGE_DAYS[range] * 86_400_000),
-            },
-          };
+    // Months saved before includesInvestments existed left out stocks and funds.
+    const [stocks, funds] = await Promise.all([
+      this.prisma.stockHolding.count({ where: { userId } }),
+      this.prisma.mutualFundHolding.count({ where: { userId } }),
+    ]);
+    const where = {
+      userId,
+      ...(stocks + funds > 0 && { includesInvestments: true }),
+      ...(range !== 'ALL' && {
+        timestamp: {
+          gte: new Date(now.getTime() - RANGE_DAYS[range] * 86_400_000),
+        },
+      }),
+    };
     const rows = await this.prisma.netWorthSnapshot.findMany({
       where,
       orderBy: { timestamp: 'asc' },
     });
     return rows.map((r) => ({
       timestamp: r.timestamp.toISOString(),
-      netWorth: r.netWorthInCents / 100,
-      totalAssets: r.totalAssetsInCents / 100,
-      totalLiabilities: r.totalLiabsInCents / 100,
+      netWorth: Number(r.netWorthInCents) / 100,
+      totalAssets: Number(r.totalAssetsInCents) / 100,
+      totalLiabilities: Number(r.totalLiabsInCents) / 100,
     }));
+  }
+
+  /** Totals for the monthly snapshot. Rejects if any source fails, so a partial total is never saved. */
+  async snapshotTotals(
+    userId: string,
+  ): Promise<{ assetsInCents: number; liabsInCents: number }> {
+    const [funds, stocks, assets, liabilities] = await Promise.all([
+      this.mfService.getPortfolio(userId),
+      this.stocksService.getPortfolio(userId),
+      this.prisma.asset.findMany({ where: { userId } }),
+      this.prisma.liability.findMany({ where: { userId } }),
+    ]);
+    const invested = Math.round(
+      (funds.summary.totalCurrent + stocks.summary.totalCurrent) * 100,
+    );
+    return {
+      assetsInCents: assets.reduce(
+        (s, a) => s + Number(a.currentValueInCents),
+        invested,
+      ),
+      liabsInCents: liabilities.reduce(
+        (s, l) => s + Number(l.remainingBalanceInCents),
+        0,
+      ),
+    };
   }
 
   /* ─────────────────────────────────────────────────

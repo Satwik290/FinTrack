@@ -96,10 +96,11 @@ model NetWorthSnapshot {
   id                 String   @id @default(uuid())
   userId             String
   user               User     @relation(fields: [userId], references: [id])
-  totalAssetsInCents Int
-  totalLiabsInCents  Int
-  netWorthInCents    Int
+  totalAssetsInCents BigInt
+  totalLiabsInCents  BigInt
+  netWorthInCents    BigInt
   timestamp          DateTime @default(now())
+  includesInvestments Boolean @default(false) // false = older row that left out stocks and funds
 }
 
 model MutualFundHolding {
